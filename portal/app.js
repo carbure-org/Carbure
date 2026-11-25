@@ -157,6 +157,9 @@ const app = createApp({
             demoAccount: serverDemo() ? DEMO_ACCOUNT : null,
             // Currency of the amounts of the instance (GET /api/health: setting currency)
             currency: serverCurrency(),
+            // Ways to log in next to the password offered by the instance (GET /api/health:
+            // login_methods), each shown as a button under the login form
+            loginMethods: serverLoginMethods(),
             // Money flow of the selected month (Budget tab)
             budgetFlow: null,
             // Node of the flow diagram whose transactions are shown, and these transactions
@@ -202,6 +205,15 @@ const app = createApp({
          */
         intlLocale() {
             return intlLocale(this.locale);
+        },
+
+        /**
+         * Ways to log in next to the password shown under the login form: the ones of
+         * the instance that this browser can use
+         * @returns {string[]}
+         */
+        loginAlternatives() {
+            return this.loginMethods;
         },
 
         /**
@@ -748,16 +760,17 @@ const app = createApp({
         },
 
         /**
-         * Opens the session of the user of the login form (the API has set the session cookie)
+         * Opens the session of a user (the API has set the session cookie)
+         * @param {string} [username] - His username (the one of the login form by default)
          * @returns {Promise<void>}
          */
-        async openSession() {
+        async openSession(username = this.loginForm.username) {
             this.isAuthenticated = true;
 
             // The name only (shown at the next visit while the session is checked): the
             // session itself is the HttpOnly cookie, out of reach of the scripts
-            localStorage.setItem('username', this.loginForm.username);
-            this.username = this.loginForm.username;
+            localStorage.setItem('username', username);
+            this.username = username;
 
             // Clear password
             this.loginForm.password = '';
