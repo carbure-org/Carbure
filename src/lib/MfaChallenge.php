@@ -5,9 +5,8 @@
  *
  * Token of the second step of a login (two-factor authentication): given after the
  * password, it only lets its holder send the code of his authenticator app, within
- * 5 minutes. It is not a session: two parts (payload.signature) instead of the three
- * of a JWT, and a signing key derived from the JWT secret for this single purpose, so
- * that it is never accepted as a JWT (and a JWT never as a challenge).
+ * 5 minutes. A SignedToken of its own purpose: never accepted as a JWT (and a JWT never
+ * as a challenge).
  *
  * @author     Ludovic Toinel
  * @copyright  2026 Carbure App
@@ -36,18 +35,12 @@ final class MfaChallenge {
     public static function create(int $userId, ?int $now = null, ?int $after = null): array
     {
         $now ??= time();
-        $exp = $now + self::LIFETIME;
-        $payload = self::encode(json_encode([
+        // A revocation of the sessions after it (password change, "sign out everywhere")
+        // also closes the login it starts
+        return SignedToken::create(self::PURPOSE, [
             'sub' => $userId,
-            'exp' => $exp,
-            // A revocation of the sessions after it (password change, "sign out
-            // everywhere") also closes the login it starts
             'iat' => max($now, $after === null ? 0 : $after + 1),
-            'pur' => self::PURPOSE,
-            // Two challenges of the same second differ
-            'jti' => bin2hex(random_bytes(8)),
-        ], JSON_THROW_ON_ERROR));
-        return ['token' => $payload . '.' . self::encode(self::sign($payload)), 'exp' => $exp];
+        ], self::LIFETIME, $now);
     }
 
     /**
@@ -59,8 +52,8 @@ final class MfaChallenge {
      */
     public static function userId(string $token, ?int $now = null): ?int
     {
-        $data = self::payload($token, $now);
-        return $data === null ? null : (int)$data['sub'];
+        $data = SignedToken::read(self::PURPOSE, $token, $now);
+        return isset($data['sub']) ? (int)$data['sub'] : null;
     }
 
     /**
@@ -74,50 +67,7 @@ final class MfaChallenge {
      */
     public static function issuedAt(string $token, ?int $now = null): ?int
     {
-        $data = self::payload($token, $now);
-        return $data === null ? null : (int)($data['iat'] ?? 0);
-    }
-
-    /**
-     * Payload of a challenge, if it is valid: signed for this purpose, not expired.
-     *
-     * @param string   $token The challenge
-     * @param int|null $now   Unix time (now by default; tests)
-     * @return array<string, mixed>|null The payload, null if the challenge is not valid
-     */
-    private static function payload(string $token, ?int $now): ?array
-    {
-        $parts = explode('.', $token);
-        if (count($parts) !== 2 || !hash_equals(self::encode(self::sign($parts[0])), $parts[1])) {
-            return null;
-        }
-        $data = json_decode((string)base64_decode(strtr($parts[0], '-_', '+/')), true);
-        if (!is_array($data) || ($data['pur'] ?? null) !== self::PURPOSE || !isset($data['sub'], $data['exp'])) {
-            return null;
-        }
-        return (int)$data['exp'] > ($now ?? time()) ? $data : null;
-    }
-
-    /**
-     * Signature of a payload, with a key of its own derived from the JWT secret.
-     *
-     * @param string $payload The encoded payload
-     * @return string The HMAC (bytes)
-     */
-    private static function sign(string $payload): string
-    {
-        $key = hash_hmac('sha256', self::PURPOSE, (string)Config::get('jwtsecret'), true);
-        return hash_hmac('sha256', $payload, $key, true);
-    }
-
-    /**
-     * Base64url without padding.
-     *
-     * @param string $data The bytes
-     * @return string
-     */
-    private static function encode(string $data): string
-    {
-        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+        $data = SignedToken::read(self::PURPOSE, $token, $now);
+        return isset($data['sub']) ? (int)($data['iat'] ?? 0) : null;
     }
 }

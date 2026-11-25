@@ -21,6 +21,7 @@ use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
+use Carbure\Lib\LoginCookie;
 use Carbure\Lib\Webservice;
 use Error;
 
@@ -79,7 +80,8 @@ final class TrustedBrowser {
             VALUES (?, ?, ?, NOW(), NOW() + INTERVAL " . self::DAYS . " DAY)", "iss", $userId, hash('sha256', $token), $label);
         // The expired ones of the user are not kept
         Db::execute("DELETE FROM mfa_trusted_browser WHERE user_id = ? AND expires_at <= NOW()", "i", $userId);
-        self::sendCookie($userId, $token);
+        // HttpOnly, SameSite=Strict, Secure over HTTPS, sent only to the login routes
+        LoginCookie::send(self::COOKIE . $userId, $token, self::DAYS * 86400);
         return $token;
     }
 
@@ -109,28 +111,6 @@ final class TrustedBrowser {
     public static function revokeAll(int $userId): void
     {
         Db::execute("DELETE FROM mfa_trusted_browser WHERE user_id = ?", "i", $userId);
-    }
-
-    /**
-     * Send the cookie of a trusted browser: HttpOnly (out of reach of the scripts),
-     * SameSite=Strict, Secure over HTTPS, sent only to the login routes.
-     *
-     * @param int    $userId The user
-     * @param string $token  The token
-     * @return void
-     */
-    private static function sendCookie(int $userId, string $token): void
-    {
-        if (headers_sent()) {
-            return;
-        }
-        setcookie(self::COOKIE . $userId, $token, [
-            'expires' => time() + self::DAYS * 86400,
-            'path' => self::cookiePath(),
-            'secure' => self::isHttps(),
-            'httponly' => true,
-            'samesite' => 'Strict',
-        ]);
     }
 
     /**

@@ -1024,6 +1024,7 @@
     "loggingIn": "Connexion...",
     "loginRequired": "Nom d'utilisateur et mot de passe requis",
     "loginError": "Erreur de connexion",
+    "loginOr": "ou",
     "sessionExpired": "Votre session a expiré ou a été fermée, veuillez vous reconnecter.",
     "logout": "Déconnexion",
     "myProfile": "Mon profil",

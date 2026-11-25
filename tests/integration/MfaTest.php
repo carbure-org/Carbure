@@ -386,6 +386,9 @@ class MfaTest extends DatabaseTestCase
         $this->assertSame('/api/user/login', TrustedBrowser::cookiePath());
         $_SERVER['REQUEST_URI'] = '/carbure/api/user/login/mfa?x=1';
         $this->assertSame('/carbure/api/user/login', TrustedBrowser::cookiePath());
+        // The return of a single sign-on, whose query also holds /user/login
+        $_SERVER['REQUEST_URI'] = '/carbure/api/user/login/oidc/callback?code=1&state=/user/login';
+        $this->assertSame('/carbure/api/user/login', TrustedBrowser::cookiePath());
     }
 
     public function testListAndRevokeTrustedBrowsers()
