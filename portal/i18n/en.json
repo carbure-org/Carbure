@@ -1024,6 +1024,7 @@
     "loggingIn": "Logging in...",
     "loginRequired": "Username and password required",
     "loginError": "Login error",
+    "loginOr": "or",
     "sessionExpired": "Your session has expired or was closed, please log in again.",
     "logout": "Log out",
     "myProfile": "My profile",
