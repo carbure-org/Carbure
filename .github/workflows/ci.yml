@@ -197,7 +197,8 @@ jobs:
   e2e:
     name: End-to-end tests (portal)
     needs: e2e-shard
-    if: always()
+    # Not when the run is cancelled (a new push): the other required checks are cancelled too
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
