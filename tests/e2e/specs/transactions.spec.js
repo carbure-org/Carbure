@@ -67,6 +67,23 @@ test('searches the transactions of every month by label', async ({ adminPage: pa
     await expect(page.locator('.transactions-hint')).toHaveText(tr('noSearchResults'));
 });
 
+test('searches the transactions of an amount typed in the search bar (#613)', async ({ adminPage: page }) => {
+    const search = page.getByRole('searchbox', { name: tr('searchPlaceholder') });
+    await search.fill('82,40');
+    await expect(page.locator('.transaction-item')).toHaveCount(1);
+    await expect(page.locator('.transaction-item')).toContainText('CB SUPERMARCHE CASINO');
+
+    // Without sign, of every month
+    await search.fill('-950');
+    await expect(page.locator('.transaction-item')).toHaveCount(3);
+    await expect(page.locator('.search-total strong')).toHaveText(euros(-2850));
+
+    // A single digit: the amounts from 6.00 to 6.99
+    await search.fill('6');
+    await expect(page.locator('.transaction-item')).toHaveCount(1);
+    await expect(page.locator('.transaction-item')).toContainText('CB BOULANGERIE PAUL');
+});
+
 test('searches with the criteria of the advanced search, removable one by one', async ({ adminPage: page }) => {
     const button = page.locator('.transaction-search-main').getByRole('button', { name: tr('advancedSearch') });
     await button.click();

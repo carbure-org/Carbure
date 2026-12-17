@@ -159,9 +159,9 @@ tâches ou l'écran d'accueil.
   un mois passé), avec son montant (« ≈ » s'il varie). En haut, le nombre et le total des
   reçues et des attendues. Sur téléphone, le calendrier devient la liste des jours qui ont
   des récurrentes.
-- **Recherche** : le champ de recherche (2 caractères minimum) interroge
+- **Recherche** : le champ de recherche (2 caractères minimum, ou un montant) interroge
   `GET /transaction/search` sur tous les mois et affiche le **total** des transactions
-  trouvées ; les filtres (non vérifiées, sans catégorie) s'appliquent aussi aux résultats. La croix efface la recherche.
+  trouvées. Un montant tapé (`42,50`, `-42.5`, `42,50 €`) trouve aussi les transactions de ce montant, dépenses comme revenus ; un montant entier (`42`) celles de 42,00 à 42,99 ; les filtres (non vérifiées, sans catégorie) s'appliquent aussi aux résultats. La croix efface la recherche.
 - **Catégorisation manuelle** : une transaction sans catégorie propose un sélecteur
   « Catégoriser… » (icônes, couleurs, recherche) ; la transaction est aussi pointée. Ce
   sélecteur, comme ceux du détail, de la saisie manuelle et de la répartition, présente

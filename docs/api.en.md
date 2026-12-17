@@ -704,7 +704,7 @@ needed (`400 search_too_short` otherwise).
 
 | Parameter | Required | Description |
 |---|---|---|
-| `query` | no | Text searched in the label or the comment (2 characters minimum, case-insensitive); `#name`: the transactions of the tag |
+| `query` | no | Text searched in the label or the comment (2 characters minimum, case-insensitive); `#name`: the transactions of the tag; an amount (`42,50`, `-42.5`, `42,50 €`, from one digit) also finds the transactions of this amount without sign, a whole amount (`42`) the ones from 42.00 to 42.99 (except with `in=label`) |
 | `min`, `max` | no | Smallest and largest amount, without sign: `min=50` finds an expense of -50 as well as an income of 50 (`400 search_amount_invalid` if negative or `min` > `max`) |
 | `in` | no | `label`: the text of `query` in the label only, not in the comment (transactions similar to another one) |
 | `kind` | no | `debit`: expenses only, `credit`: incomes only |

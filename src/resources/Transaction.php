@@ -184,7 +184,8 @@ final class Transaction {
      * transactions of the tag of this name) and by the criteria of the advanced search. Each
      * criterion is optional, at least one is needed.
      *
-     * @param string|null           $query      The text to find in the label or the comment (2 characters minimum), or #tag
+     * @param string|null           $query      The text to find in the label or the comment (2 characters minimum), or #tag; an amount
+     *                                          (42,50 or 42) also finds the transactions of this amount, without sign
      * @param int|string            $limit      The maximum number of transactions (1 to 500)
      * @param int|float|string|null $min        Smallest amount, without sign (50: an expense of -50 or an income of 50)
      * @param int|float|string|null $max        Largest amount, without sign

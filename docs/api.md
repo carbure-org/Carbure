@@ -710,7 +710,7 @@ faut au moins un (`400 search_too_short` sinon).
 
 | Paramètre | Requis | Description |
 |---|---|---|
-| `query` | non | Texte recherché dans le libellé ou le commentaire (2 caractères minimum, insensible à la casse) ; `#nom` : les transactions du tag |
+| `query` | non | Texte recherché dans le libellé ou le commentaire (2 caractères minimum, insensible à la casse) ; `#nom` : les transactions du tag ; un montant (`42,50`, `-42.5`, `42,50 €`, dès un chiffre) trouve aussi les transactions de ce montant sans signe, un montant entier (`42`) celles de 42,00 à 42,99 (sauf avec `in=label`) |
 | `min`, `max` | non | Montant minimal et maximal, sans signe : `min=50` trouve une dépense de -50 comme un revenu de 50 (`400 search_amount_invalid` si négatif ou `min` > `max`) |
 | `in` | non | `label` : le texte de `query` dans le libellé seulement, pas dans le commentaire (transactions similaires à une autre) |
 | `kind` | non | `debit` : dépenses seules, `credit` : revenus seuls |
