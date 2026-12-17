@@ -149,7 +149,7 @@ test('filters the transactions without a category', async ({ adminPage: page }) 
     await expect(row(page, 'CB BOULANGERIE PAUL')).toBeVisible();
 
     // Once categorized, it leaves the filtered list
-    await pickCategory(row(page, 'CB BOULANGERIE PAUL'), 'Alimentation');
+    await pickCategory(row(page, 'CB BOULANGERIE PAUL'), 'Supermarché');
     await expect(page.locator('.transaction-item')).toHaveCount(0);
     await expect(page.locator('.transactions-hint')).toHaveText(tr('allCategorized'));
     await expect(toggle.locator('.toggle-label')).toHaveText(tr('uncategorizedCount', { count: 0 }));
@@ -174,11 +174,11 @@ test('checks and unchecks a transaction', async ({ adminPage: page, api }) => {
 
 test('categorizes a transaction and proposes a rule', async ({ adminPage: page }) => {
     const transaction = row(page, 'CB BOULANGERIE PAUL');
-    await pickCategory(transaction, 'Alimentation');
+    await pickCategory(transaction, 'Supermarché');
 
-    await expect(transaction.locator('.category-chip')).toHaveText('Alimentation');
+    await expect(transaction.locator('.category-chip')).toHaveText('Supermarché');
     const suggestion = page.locator('.rule-suggestion');
-    await expect(suggestion).toContainText(tr('ruleSuggestion', { label: 'CB BOULANGERIE PAUL', category: 'Alimentation' }));
+    await expect(suggestion).toContainText(tr('ruleSuggestion', { label: 'CB BOULANGERIE PAUL', category: 'Alimentation › Supermarché' }));
 
     // The rule modal opens on the rules tab, filled in
     await suggestion.getByRole('button', { name: tr('createRule') }).click();
@@ -188,15 +188,26 @@ test('categorizes a transaction and proposes a rule', async ({ adminPage: page }
     await expect(value).toHaveValue('CB BOULANGERIE PAUL');
     await expect(value).toBeFocused();
     await page.getByRole('button', { name: tr('save') }).click();
-    await expect(page.getByRole('button', { name: tr('ruleEditOf', { rule: 'CB BOULANGERIE PAUL', category: 'Alimentation' }) })).toBeVisible();
+    await expect(page.getByRole('button', { name: tr('ruleEditOf', { rule: 'CB BOULANGERIE PAUL', category: 'Supermarché' }) })).toBeVisible();
 });
 
 test('a user categorizes without being offered a rule', async ({ userPage: page }) => {
     const transaction = row(page, 'CB BOULANGERIE PAUL');
-    await pickCategory(transaction, 'Alimentation');
+    await pickCategory(transaction, 'Supermarché');
 
-    await expect(transaction.locator('.category-chip')).toHaveText('Alimentation');
+    await expect(transaction.locator('.category-chip')).toHaveText('Supermarché');
     await expect(page.locator('.rule-suggestion')).toHaveCount(0);
+});
+
+test('a category with sub-categories is not offered for a transaction, its sub-categories are (#609)', async ({ userPage: page }) => {
+    const transaction = row(page, 'CB BOULANGERIE PAUL');
+    await transaction.locator('.category-picker-button').click();
+    const option = name => transaction.locator('.category-picker-option')
+        .filter({ has: page.locator('.category-picker-name', { hasText: new RegExp(`(^|›)\\s*${name}\\s*$`) }) });
+    await expect(option('Supermarché')).toHaveCount(1);
+    await expect(option('Logement')).toHaveCount(1);
+    await expect(option('Alimentation')).toHaveCount(0);
+    await expect(option('Épargne')).toHaveCount(0);
 });
 
 test('the category list of a row closes when the page scrolls, not on a late scroll event', async ({ userPage: page }) => {
@@ -344,17 +355,17 @@ test('changes the category of the selected transactions from one of them, and ch
     const restaurant = row(page, 'CB RESTAURANT LE PETIT ZINC');
     await expect(restaurant.locator('.transaction-category')).toHaveAttribute('title', tr('selectionCategoryHelp', { count: 2 }));
     await expect(restaurant.locator('.category-picker-name')).toContainText('Restaurant');
-    await pickCategory(restaurant, 'Alimentation');
+    await pickCategory(restaurant, 'Logement');
 
-    await expect(page.locator('.toast')).toHaveText(tr('selectionCategorized', { count: 2, name: 'Alimentation' }));
+    await expect(page.locator('.toast')).toHaveText(tr('selectionCategorized', { count: 2, name: 'Logement' }));
     // The selection stays, both show the new category
     await expect(bar.locator('.tag-selection-count')).toHaveText(tr('tagSelected', { count: 2 }));
     for (const label of ['CB BOULANGERIE PAUL', 'CB RESTAURANT LE PETIT ZINC']) {
-        await expect(row(page, label).locator('.category-picker-name')).toContainText('Alimentation');
+        await expect(row(page, label).locator('.category-picker-name')).toContainText('Logement');
     }
     await bar.getByRole('button', { name: tr('selectionClose') }).click();
     for (const label of ['CB BOULANGERIE PAUL', 'CB RESTAURANT LE PETIT ZINC']) {
-        await expect(row(page, label).locator('.category-chip')).toHaveText('Alimentation');
+        await expect(row(page, label).locator('.category-chip')).toHaveText('Logement');
     }
     // The others did not change
     await expect(row(page, 'CB SUPERMARCHE CASINO').locator('.category-chip')).toHaveText('Supermarché');

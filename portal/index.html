@@ -788,11 +788,11 @@
                                     </div>
                                     <!-- Selected: its picker changes the category of the whole selection -->
                                     <div class="transaction-category" :title="selectingTransactions && selectedTransactionIds.includes(Number(transaction.id)) ? t('selectionCategoryHelp', { count: selectedTransactionIds.length }) : null">
-                                        <category-picker v-if="selectingTransactions && selectedTransactionIds.includes(Number(transaction.id)) && ruleCategories.length > 0" compact with-default
+                                        <category-picker leaves-only v-if="selectingTransactions && selectedTransactionIds.includes(Number(transaction.id)) && ruleCategories.length > 0" compact with-default
                                                          :model-value="isUncategorized(transaction) ? '' : Number(transaction.category)" :categories="ruleCategories" :t="t" :amount="transaction.amount"
                                                          :placeholder="t('chooseCategory')" :icon-for="categoryIcon" :color-for="categoryColor"
                                                          @update:model-value="categorizeSelectedTransactions($event)"></category-picker>
-                                        <category-picker v-else-if="isUncategorized(transaction) && ruleCategoryOptions.length > 0 && !isViewer" compact
+                                        <category-picker leaves-only v-else-if="isUncategorized(transaction) && ruleCategoryOptions.length > 0 && !isViewer" compact
                                                          model-value="" :categories="ruleCategories" :t="t" :placeholder="t('chooseCategory')" :amount="transaction.amount"
                                                          :icon-for="categoryIcon" :color-for="categoryColor"
                                                          @update:model-value="categorizeTransaction(transaction, $event)"></category-picker>
@@ -3426,7 +3426,7 @@
                     </div>
                     <div class="form-group">
                         <label>{{ t('categoryLabel') }}</label>
-                        <category-picker v-model="transactionDetailCategory" :categories="ruleCategories" :t="t" with-default :amount="transactionDetail.amount"
+                        <category-picker leaves-only v-model="transactionDetailCategory" :categories="ruleCategories" :t="t" with-default :amount="transactionDetail.amount"
                                          :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
                     </div>
                     </template>
@@ -3574,7 +3574,7 @@
                     </div>
                     <div v-if="manualForm.id === null" class="form-group">
                         <label>{{ t('categoryLabel') }}</label>
-                        <category-picker v-model="manualForm.category" :categories="ruleCategories" :t="t" with-default :amount="manualForm.direction === 'income' ? 1 : -1"
+                        <category-picker leaves-only v-model="manualForm.category" :categories="ruleCategories" :t="t" with-default :amount="manualForm.direction === 'income' ? 1 : -1"
                                          :placeholder="t('manualCategoryAuto')" :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
                     </div>
                     <div class="form-group">
@@ -3697,7 +3697,7 @@
                     </p>
                     <ul class="split-parts">
                         <li v-for="(part, index) in splitParts" :key="index" class="split-part">
-                            <category-picker v-model="part.category" :categories="ruleCategories" :t="t" with-default :amount="splitBankAmount"
+                            <category-picker leaves-only v-model="part.category" :categories="ruleCategories" :t="t" with-default :amount="splitBankAmount"
                                              :placeholder="t('chooseCategory')" :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
                             <input type="number" step="0.01" min="0" inputmode="decimal" v-model="part.amount"
                                    :aria-label="t('splitPartAmount', { number: index + 1 })" @keydown.enter="splitValid && saveSplit()" />
