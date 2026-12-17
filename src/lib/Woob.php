@@ -105,14 +105,13 @@ final class Woob {
         $home = self::home();
         $dir = rtrim((string)$home, '/') . '/.config/woob';
         if ($home && is_dir($dir)) {
-            if ((fileperms($dir) & 0077) !== 0) {
+            if (self::openToOthers($dir)) {
                 @chmod($dir, 0700);
             }
             $backends = "$dir/backends";
-            if (is_file($backends) && (fileperms($backends) & 0077) !== 0) {
+            if (is_file($backends) && self::openToOthers($backends)) {
                 @chmod($backends, 0600);
-                clearstatcache(true, $backends);
-                if ((fileperms($backends) & 0077) !== 0) {
+                if (self::openToOthers($backends)) {
                     throw new Exception("$backends is readable by other users and its permissions cannot be changed "
                         . "(ACL of a NAS shared folder?): allow only its owner to read it (chmod 600)");
                 }
@@ -121,6 +120,20 @@ final class Woob {
         self::protectCredentials();
         // An unset woob_path gives an empty command, as before
         return (string)$woob_path;
+    }
+
+    /**
+     * Whether a file or directory can be read or written by its group or by other users,
+     * read again from the disk (the stat cache is cleared: a chmod may have just changed it)
+     *
+     * @param string $path Path of the file or directory
+     * @return bool True when a permission is granted beyond the owner
+     * @phpstan-impure
+     */
+    private static function openToOthers(string $path): bool
+    {
+        clearstatcache(true, $path);
+        return (fileperms($path) & 0077) !== 0;
     }
 
     /**

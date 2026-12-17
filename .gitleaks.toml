@@ -2,7 +2,7 @@
 [extend]
 useDefault = true
 
-# Single [allowlist] table: understood by gitleaks 8.24 (GitHub action) and newer
+# Single [allowlist] table: understood by gitleaks 8.24 and newer (CLI run by the Security workflow)
 [allowlist]
 description = "Fake values used by the tests (not secrets)"
 regexes = [
