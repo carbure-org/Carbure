@@ -1,7 +1,7 @@
 # Conventional Commits titles (see CONTRIBUTING.md): "ci(deps): …", "chore(deps): …"
 # Cooldown: a new version is only proposed 7 days after its publication (time for a
 # compromised or broken release to be spotted and withdrawn); security updates are not
-# delayed.
+# delayed. Each ecosystem groups its updates in one pull request (fewer CI runs at a time).
 # Not covered: the mariadb image of the "services" of ci.yml (Dependabot does not read
 # the services of a workflow): updated by hand (10.11, an LTS older than the image of
 # docker-compose.yml).
@@ -28,6 +28,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -39,6 +42,9 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    groups:
+      docker-compose:
+        patterns: ["*"]
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -50,6 +56,9 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    groups:
+      composer:
+        patterns: ["*"]
     commit-message:
       prefix: "chore"
       include: "scope"
