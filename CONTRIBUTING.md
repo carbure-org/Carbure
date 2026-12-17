@@ -2,7 +2,7 @@
 
 Thank you for your interest! Questions and ideas go to the
 [Discord server](https://discord.gg/QsxYw4Rx9D); bugs and feature requests to
-the [issues](https://github.com/ltoinel/Carbure/issues/new/choose); vulnerabilities are
+the [issues](https://github.com/carbure-org/Carbure/issues/new/choose); vulnerabilities are
 reported privately (see [SECURITY.md](SECURITY.md)).
 
 ## Workflow

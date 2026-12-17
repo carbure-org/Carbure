@@ -98,7 +98,7 @@ découvrir.
 
 ## Signaler un bug
 
-[Ouvrez une issue](https://github.com/ltoinel/Carbure/issues/new/choose) avec le
+[Ouvrez une issue](https://github.com/carbure-org/Carbure/issues/new/choose) avec le
 formulaire **Bug report**. Pour un diagnostic rapide, indiquez :
 
 - la **version** de Carbure (pied de page du portail, ou tag de l'image Docker) et votre
@@ -113,8 +113,8 @@ l'application.
 ## Signaler une vulnérabilité
 
 **N'ouvrez pas d'issue publique.** Signalez-la en privé sur GitHub :
-[Report a vulnerability](https://github.com/ltoinel/Carbure/security/advisories/new)
-(voir la [politique de sécurité](https://github.com/ltoinel/Carbure/blob/main/SECURITY.md)).
+[Report a vulnerability](https://github.com/carbure-org/Carbure/security/advisories/new)
+(voir la [politique de sécurité](https://github.com/carbure-org/Carbure/blob/main/SECURITY.md)).
 
 ## Contact
 

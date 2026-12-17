@@ -6,7 +6,7 @@ keeps track of what was done).
 - [ ] **Production — push notifications moved to Carbure Push (#170), BEFORE upgrading
       Carbure**, otherwise the push notifications stop (Carbure no longer reads `[apns]` nor
       the `.p8` key):
-      1. deploy the relay (private repo `ltoinel/Carbure-push`, README "Déploiement"): its
+      1. deploy the relay (private repo `carbure-org/Carbure-push`, README "Déploiement"): its
          own container with the APNs `.p8` key and, for Android later, the Firebase service
          account; serve it in HTTPS on `https://api.carbure.org` (the default relay from 1.6.0,
          the only one from 1.8.0, no `push_url` setting any more; with Carbure 1.5.0, whose default is
@@ -163,7 +163,7 @@ keeps track of what was done).
       (`GET`/`PUT`/`DELETE /insight/alert`), and the kind `insight` in the notification
       preferences (`GET`/`PUT /user/notifications`, already returned by the server).
 
-- [ ] **YunoHost package (#45, `ltoinel/carbure_ynh`)**: after the 1.10.0 release, merge the
+- [ ] **YunoHost package (#45, `carbure-org/carbure_ynh`)**: after the 1.10.0 release, merge the
       pull request of its autoupdate Action (version and sha256 of the archive), then
       install it on a test YunoHost server (Debian 12): install, upgrade, backup/restore,
       change of domain, a real bank synchronization, the mobile apps on the domain; then
@@ -265,7 +265,7 @@ keeps track of what was done).
       of `main`, add the check "Conventional Commits title" (workflow PR title) to the
       required checks and set **GitHub Actions** as the source of every required check (not
       "any source"). After the next release, check on the NAS
-      `gh attestation verify oci://docker.io/ltoinel/carbure:<version> --owner ltoinel`.
+      `gh attestation verify oci://docker.io/ltoinel/carbure:<version> --owner carbure-org`.
 
 - [ ] **Production**: the migration `2026-10-20_user_notification` (table of the
       notification channels chosen by each user) is applied at container start. To send the

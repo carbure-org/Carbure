@@ -16,7 +16,7 @@ security fixes. Please update before reporting an issue.
 ## Reporting a vulnerability
 
 **Do not open a public issue.** Report it privately through GitHub:
-[**Report a vulnerability**](https://github.com/ltoinel/Carbure/security/advisories/new)
+[**Report a vulnerability**](https://github.com/carbure-org/Carbure/security/advisories/new)
 (Security tab → *Report a vulnerability*).
 
 Please include:

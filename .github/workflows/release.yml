@@ -347,7 +347,7 @@ jobs:
           echo "digest-demo=$digest_demo" >> "$GITHUB_OUTPUT"
 
       # Provenance signed by GitHub (Sigstore), pushed next to the image on Docker Hub:
-      # gh attestation verify oci://docker.io/ltoinel/carbure:<version> --owner ltoinel
+      # gh attestation verify oci://docker.io/ltoinel/carbure:<version> --owner carbure-org
       # No storage record: only available for the repositories of an organization
       - name: Attest the provenance of the image
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

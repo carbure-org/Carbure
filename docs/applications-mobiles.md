@@ -46,7 +46,7 @@ catégories, insights, utilisateurs, paramètres) et l'import de relevés resten
 
 Une note ou un avis sur les stores aide beaucoup à la visibilité du projet. Pour l'entraide,
 rendez-vous sur le [Discord](https://discord.gg/QsxYw4Rx9D) ; pour un bug, ouvrez une
-[issue sur GitHub](https://github.com/ltoinel/Carbure/issues).
+[issue sur GitHub](https://github.com/carbure-org/Carbure/issues).
 
 ## Connexion
 

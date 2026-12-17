@@ -8,7 +8,7 @@ icon: material/history
 
 Les versions de Carbure, de la plus récente à la plus ancienne. Le détail de chaque
 version (toutes les pull requests) est dans ses
-[notes de version sur GitHub](https://github.com/ltoinel/Carbure/releases).
+[notes de version sur GitHub](https://github.com/carbure-org/Carbure/releases).
 
 Avec Docker, la mise à jour se fait par `docker compose pull && docker compose up -d` (voir
 [Mettre à jour](installation.md#mettre-a-jour)) : les migrations de la base sont appliquées

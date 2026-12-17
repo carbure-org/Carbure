@@ -13,7 +13,7 @@ A question that isn't here? Ask it on the
 
 ??? question "Is Carbure free?"
     Yes. Carbure is **free and open source** (MIT license): the code is on
-    [GitHub](https://github.com/ltoinel/Carbure). There is no subscription, no ads and no
+    [GitHub](https://github.com/carbure-org/Carbure). There is no subscription, no ads and no
     paid version, and the mobile apps are free too. You host it yourself: the only cost is
     the machine that runs it (a NAS, a mini-PC, a server).
 
@@ -268,11 +268,11 @@ A question that isn't here? Ask it on the
     [Synology NAS tutorial](synology.md) details each step, up to HTTPS access.
 
 ??? question "Can it be installed on YunoHost?"
-    Yes: the [`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) package installs Carbure
+    Yes: the [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) package installs Carbure
     in a few clicks on a [YunoHost](https://yunohost.org) server, on a domain of its own, with
     woob and a daily synchronization of the accounts. It is not in the YunoHost catalog yet: it is installed from
     its repository, see [the YunoHost tutorial](yunohost.md). A problem with the
-    package? Open an issue in [its repository](https://github.com/ltoinel/carbure_ynh/issues).
+    package? Open an issue in [its repository](https://github.com/carbure-org/carbure_ynh/issues).
 
 ??? question "How do I reach it from outside or from my phone?"
     Put Carbure behind an **HTTPS reverse proxy** (the one of the NAS, Caddy, Traefik,
@@ -350,6 +350,6 @@ A question that isn't here? Ask it on the
 
 ??? question "Where can I get help or report a bug?"
     On the [Discord server](https://discord.gg/QsxYw4Rx9D); a bug is reported with an
-    [issue](https://github.com/ltoinel/Carbure/issues/new/choose) and a vulnerability
+    [issue](https://github.com/carbure-org/Carbure/issues/new/choose) and a vulnerability
     privately. Videos are also on the [YouTube channel](https://www.youtube.com/@carbure-org).
     See [Support](assistance.md).

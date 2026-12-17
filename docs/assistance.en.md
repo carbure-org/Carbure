@@ -97,7 +97,7 @@ discover it.
 
 ## Report a bug { #signaler-un-bug }
 
-[Open an issue](https://github.com/ltoinel/Carbure/issues/new/choose) with the
+[Open an issue](https://github.com/carbure-org/Carbure/issues/new/choose) with the
 **Bug report** form. For a quick diagnosis, include:
 
 - the Carbure **version** (portal footer, or Docker image tag) and your deployment
@@ -111,8 +111,8 @@ For the mobile app, also specify the device, the system version and the app vers
 ## Report a vulnerability { #signaler-une-vulnerabilite }
 
 **Do not open a public issue.** Report it privately on GitHub:
-[Report a vulnerability](https://github.com/ltoinel/Carbure/security/advisories/new)
-(see the [security policy](https://github.com/ltoinel/Carbure/blob/main/SECURITY.md)).
+[Report a vulnerability](https://github.com/carbure-org/Carbure/security/advisories/new)
+(see the [security policy](https://github.com/carbure-org/Carbure/blob/main/SECURITY.md)).
 
 ## Contact { #contact }
 

@@ -1,5 +1,5 @@
 # Carbure: household budget web portal and API, with woob bundled
-# https://github.com/ltoinel/Carbure
+# https://github.com/carbure-org/Carbure
 #
 # Alpine image: the build tools (compilers, headers) stay in the first stage and in
 # temporary packages, the final image only keeps what runs Carbure.
@@ -38,7 +38,7 @@ ARG CARBURE_VERSION=dev
 LABEL org.opencontainers.image.title="Carbure" \
       org.opencontainers.image.version="${CARBURE_VERSION}" \
       org.opencontainers.image.description="Household budget web portal and API, bank synchronization with woob" \
-      org.opencontainers.image.source="https://github.com/ltoinel/Carbure" \
+      org.opencontainers.image.source="https://github.com/carbure-org/Carbure" \
       org.opencontainers.image.licenses="MIT"
 
 # nginx, Python for woob (with the libraries of its compiled dependencies), gpgv (woob

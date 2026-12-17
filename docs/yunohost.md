@@ -6,7 +6,7 @@ icon: material/server
 
 # Tutoriel : Carbure sur YunoHost
 
-Le paquet [`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) installe Carbure sur un
+Le paquet [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) installe Carbure sur un
 serveur [YunoHost](https://yunohost.org), sans Docker. Tout se fait depuis l'interface
 d'administration de YunoHost : pas d'assistant d'installation, la base de données, le
 compte administrateur, woob et la synchronisation quotidienne sont préparés par le paquet.
@@ -25,7 +25,7 @@ Comptez une dizaine de minutes, dont quelques-unes pour construire woob.
 !!! note "Hors du catalogue de YunoHost"
     Le paquet n'est pas encore dans le catalogue de YunoHost : il s'installe depuis son
     dépôt. Vos retours sur une mise à jour, une sauvegarde et sa restauration sont les
-    bienvenus dans le [ticket #45](https://github.com/ltoinel/Carbure/issues/45).
+    bienvenus dans le [ticket #45](https://github.com/carbure-org/Carbure/issues/45).
 
 ## 1. Préparer le domaine
 
@@ -40,7 +40,7 @@ Dans **Applications → Installer**, en bas de la page, **Installer une applicat
 personnalisée**, avec l'adresse :
 
 ```text
-https://github.com/ltoinel/carbure_ynh
+https://github.com/carbure-org/carbure_ynh
 ```
 
 L'installation pose quelques questions :
@@ -56,7 +56,7 @@ L'installation pose quelques questions :
 En ligne de commande, la même installation :
 
 ```bash
-sudo yunohost app install https://github.com/ltoinel/carbure_ynh
+sudo yunohost app install https://github.com/carbure-org/carbure_ynh
 ```
 
 Le paquet installe PHP et MariaDB, crée la base, construit [woob](https://woob.tech) et les

@@ -8,7 +8,7 @@ Household budget/bank-transaction tracker: **portal** `portal/` (Vue 3 global bu
 bundler) + **PHP 8.2+ REST API** `src/` (no framework, no runtime dependency; Composer only
 for dev tools: PHPStan, PHPUnit), also used by the
 **iOS app**. Transactions synced via woob, categorized by keywords; push notifications
-through the external relay Carbure Push (private repo `ltoinel/Carbure-push`: APNs, FCM);
+through the external relay Carbure Push (private repo `carbure-org/Carbure-push`: APNs, FCM);
 read-only MCP server at `/api/mcp`. Production = Docker image (nginx + PHP-FPM + woob)
 built by the GitHub release workflow; committing/pushing is not deploying.
 

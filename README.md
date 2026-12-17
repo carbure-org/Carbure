@@ -29,9 +29,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ltoinel/Carbure/actions/workflows/ci.yml"><img src="https://github.com/ltoinel/Carbure/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/ltoinel/Carbure/actions/workflows/security.yml"><img src="https://github.com/ltoinel/Carbure/actions/workflows/security.yml/badge.svg?branch=main" alt="Sécurité"></a>
-  <a href="https://github.com/ltoinel/Carbure/releases"><img src="https://img.shields.io/github/v/release/ltoinel/Carbure" alt="Release"></a>
+  <a href="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure/actions/workflows/security.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/security.yml/badge.svg?branch=main" alt="Sécurité"></a>
+  <a href="https://github.com/carbure-org/Carbure/releases"><img src="https://img.shields.io/github/v/release/carbure-org/Carbure" alt="Release"></a>
   <a href="https://hub.docker.com/r/ltoinel/carbure"><img src="https://img.shields.io/docker/pulls/ltoinel/carbure?logo=docker&logoColor=white" alt="Docker pulls"></a>
   <a href="https://carbure.org/"><img src="https://img.shields.io/badge/docs-carbure.org-EF4860" alt="Docs"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
@@ -123,14 +123,14 @@ forts de chacun.
 | **Démo chez vous** | essayer avec un foyer d'exemple | `docker run --rm -p 8080:80 ltoinel/carbure:demo` |
 | **Docker** (recommandé) | gérer le vrai budget du foyer | voir ci-dessous |
 | **NAS Synology** | un NAS à la maison | [tutoriel pas à pas](https://carbure.org/synology/) |
-| **YunoHost** | un serveur YunoHost | paquet [`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) ([tutoriel](https://carbure.org/yunohost/)) |
+| **YunoHost** | un serveur YunoHost | paquet [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) ([tutoriel](https://carbure.org/yunohost/)) |
 | **Serveur web** | PHP 8.2 et MariaDB/MySQL déjà en place | [installation sans Docker](https://carbure.org/installation/#sur-un-serveur-web-existant) |
 
 Avec Docker, l'image [`ltoinel/carbure`](https://hub.docker.com/r/ltoinel/carbure) contient
 nginx, PHP et woob ; `docker/docker-compose.yml` y ajoute MariaDB :
 
 ```bash
-git clone https://github.com/ltoinel/Carbure.git && cd Carbure/docker
+git clone https://github.com/carbure-org/Carbure.git && cd Carbure/docker
 docker compose pull && docker compose up -d
 ```
 
@@ -144,7 +144,7 @@ proxy inverse en HTTPS.
 ## Développer
 
 ```bash
-git clone https://github.com/ltoinel/Carbure.git && cd Carbure
+git clone https://github.com/carbure-org/Carbure.git && cd Carbure
 ./start.sh
 ```
 
@@ -161,7 +161,7 @@ options. Tests et architecture : [documentation développeur](https://carbure.or
 
 Questions et entraide sur le [Discord](https://discord.gg/QsxYw4Rx9D), FAQ dans
 l'[assistance](https://carbure.org/assistance/). Un bug ?
-[Ouvrez une issue](https://github.com/ltoinel/Carbure/issues) ; une faille de sécurité se
+[Ouvrez une issue](https://github.com/carbure-org/Carbure/issues) ; une faille de sécurité se
 signale en privé ([SECURITY.md](SECURITY.md)).
 
 ## Contribuer
@@ -184,8 +184,8 @@ retours :
   <a href="https://github.com/algol-sec" title="algol-sec"><img src="https://github.com/algol-sec.png?size=96" width="48" height="48" alt="algol-sec"></a>
 </p>
 
-Et tous les autres, sur la [liste des contributeurs](https://github.com/ltoinel/Carbure/graphs/contributors)
-et dans les [issues](https://github.com/ltoinel/Carbure/issues).
+Et tous les autres, sur la [liste des contributeurs](https://github.com/carbure-org/Carbure/graphs/contributors)
+et dans les [issues](https://github.com/carbure-org/Carbure/issues).
 
 ## Licence
 

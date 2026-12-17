@@ -13,7 +13,7 @@ Une question qui n'est pas ici ? Posez-la sur le
 
 ??? question "Carbure est-il gratuit ?"
     Oui. Carbure est **gratuit et open source** (licence MIT) : le code est sur
-    [GitHub](https://github.com/ltoinel/Carbure). Il n'y a ni abonnement, ni publicité, ni
+    [GitHub](https://github.com/carbure-org/Carbure). Il n'y a ni abonnement, ni publicité, ni
     version payante, et les applications mobiles sont gratuites elles aussi. Vous
     l'hébergez vous-même : le seul coût est celui de la machine qui le fait tourner (un
     NAS, un mini-PC, un serveur).
@@ -279,12 +279,12 @@ Une question qui n'est pas ici ? Posez-la sur le
     [tutoriel NAS Synology](synology.md) détaille chaque étape, jusqu'à l'accès HTTPS.
 
 ??? question "Peut-on l'installer sur YunoHost ?"
-    Oui : le paquet [`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) installe Carbure
+    Oui : le paquet [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) installe Carbure
     en quelques clics sur un serveur [YunoHost](https://yunohost.org), sur un domaine dédié,
     avec woob et une synchronisation quotidienne des comptes. Il n'est pas encore au catalogue de YunoHost : il
     s'installe depuis son dépôt, voir [le tutoriel YunoHost](yunohost.md). Un
     problème avec le paquet ? Ouvrez un ticket sur
-    [son dépôt](https://github.com/ltoinel/carbure_ynh/issues).
+    [son dépôt](https://github.com/carbure-org/carbure_ynh/issues).
 
 ??? question "Comment y accéder depuis l'extérieur ou depuis mon téléphone ?"
     Placez Carbure derrière un **proxy inverse en HTTPS** (celui du NAS, Caddy, Traefik,
@@ -366,6 +366,6 @@ Une question qui n'est pas ici ? Posez-la sur le
 
 ??? question "Où obtenir de l'aide ou signaler un bug ?"
     Sur le [serveur Discord](https://discord.gg/QsxYw4Rx9D) ; un bug se
-    signale par une [issue](https://github.com/ltoinel/Carbure/issues/new/choose) et une
+    signale par une [issue](https://github.com/carbure-org/Carbure/issues/new/choose) et une
     vulnérabilité en privé. Des vidéos sont aussi sur la
     [chaîne YouTube](https://www.youtube.com/@carbure-org). Voir [Assistance](assistance.md).

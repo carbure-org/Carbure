@@ -32,7 +32,7 @@ class ReleaseCheckIntegrationTest extends DatabaseTestCase
             'enabled' => true,
             'current' => '1.9.1',
             'latest' => '1.10.0',
-            'url' => 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0',
+            'url' => 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0',
             'available' => true,
             'checked_at' => '2026-11-01 10:00:00',
         ], $status);

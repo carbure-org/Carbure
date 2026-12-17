@@ -119,7 +119,7 @@ Le journal contient le mot de passe `admin` : gardez-le lisible par vous seul.
 ## Avec Docker (recommandé)
 
 ```bash
-git clone https://github.com/ltoinel/Carbure.git && cd Carbure/docker
+git clone https://github.com/carbure-org/Carbure.git && cd Carbure/docker
 docker compose pull && docker compose up -d
 ```
 
@@ -293,7 +293,7 @@ sauvegardes Hyper Backup.
 ## Avec YunoHost
 
 Le [tutoriel YunoHost](yunohost.md) installe Carbure avec le paquet
-[`carbure_ynh`](https://github.com/ltoinel/carbure_ynh), depuis l'interface
+[`carbure_ynh`](https://github.com/carbure-org/carbure_ynh), depuis l'interface
 d'administration de YunoHost : un domaine dédié, l'administrateur créé à l'installation
 (sans assistant), woob et la synchronisation quotidienne inclus, les mises à jour et les
 sauvegardes de YunoHost.
@@ -447,5 +447,5 @@ qu'après un plantage de ce module, et Carbure ne peut pas répondre à sa quest
 
 Une question sur l'installation, la configuration ou l'utilisation ? Voyez d'abord la
 [FAQ](faq.md), puis posez-la sur le [serveur Discord](https://discord.gg/QsxYw4Rx9D)
-(voir [Assistance](assistance.md)). Réservez les [issues](https://github.com/ltoinel/Carbure/issues) aux bugs
+(voir [Assistance](assistance.md)). Réservez les [issues](https://github.com/carbure-org/Carbure/issues) aux bugs
 avérés, et signalez une faille de sécurité en privé (voir [Sécurité](securite.md)).

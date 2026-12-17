@@ -9,7 +9,7 @@ icon: material/home-outline
 *Take back control of your budget.*
 
 **Carbure** is a web portal for tracking the household budget and bank transactions,
-free, [open source](https://github.com/ltoinel/Carbure) and self-hosted: on a
+free, [open source](https://github.com/carbure-org/Carbure) and self-hosted: on a
 server, a Synology NAS or any machine with Docker, your data stays at
 home. Transactions are fetched automatically from French banks thanks to
 [woob](https://woob.tech/), cleaned up and categorized by keywords, then viewed:

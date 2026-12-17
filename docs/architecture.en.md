@@ -43,7 +43,7 @@ flowchart LR
 | `Setting` | Settings changed from the portal (`settings` table) |
 | `Db` | Single `mysqli` connection, prepared statements |
 | `Woob` | Runs woob (`proc_open`), sending SSE *heartbeats* while waiting |
-| `PushRelay` | Client of the external **Carbure Push** service (private repository `ltoinel/Carbure-push`), which holds the Apple (APNs) and Firebase (FCM) credentials: instance registration (proof of work, `push_api_key` API key), sending notifications with the platform of each token (`ios`, `android`), dead tokens reported then deleted; without a key, no push |
+| `PushRelay` | Client of the external **Carbure Push** service (private repository `carbure-org/Carbure-push`), which holds the Apple (APNs) and Firebase (FCM) credentials: instance registration (proof of work, `push_api_key` API key), sending notifications with the platform of each token (`ios`, `android`), dead tokens reported then deleted; without a key, no push |
 | `Mailer` | Built-in SMTP client (no dependency): sends email notifications |
 | `Messages` | Notification texts (push and email) in the recipient's language |
 | `BankFile`, `import/` | Reading imported statements (OFX/QFX, QIF, CAMT.053, CSV with one profile per bank) |

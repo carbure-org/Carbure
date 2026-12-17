@@ -1545,7 +1545,7 @@ test('rules: keep the existing categories, loaded, switched and reflected in the
 
 test('profile: banner of a new release for the administrators, hidden for that version', async () => {
     const { createProfileModule } = await import('../../portal/modules/profileModule.js');
-    let answer = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0', available: true };
+    let answer = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true };
     const api = { fetchRelease: async () => { if (!answer) { throw new Error('Forbidden'); } return answer; } };
     const stored = {};
     globalThis.localStorage = { getItem: key => stored[key] ?? null, setItem: (key, value) => { stored[key] = value; } };

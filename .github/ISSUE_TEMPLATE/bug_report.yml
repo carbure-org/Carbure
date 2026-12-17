@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thank you for reporting a bug! French or English are both welcome.
-        **A security vulnerability?** Do not open an issue: [report it privately](https://github.com/ltoinel/Carbure/security/advisories/new).
+        **A security vulnerability?** Do not open an issue: [report it privately](https://github.com/carbure-org/Carbure/security/advisories/new).
         **Never paste** bank data, credentials, tokens or `prod.ini`: redact them.
 
   - type: input

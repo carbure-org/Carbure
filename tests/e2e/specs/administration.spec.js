@@ -19,7 +19,7 @@ async function outdated(page) {
 }
 
 test('an administrator is told about a new release, until he hides it', async ({ page, adminPage }) => {
-    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
+    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
     await page.route('**/api/system/release', route => route.fulfill({ json: release }));
     await page.reload();
 
@@ -40,7 +40,7 @@ test('an administrator is told about a new release, until he hides it', async ({
 
     // A newer release: shown again
     release.latest = '1.11.0';
-    release.url = 'https://github.com/ltoinel/Carbure/releases/tag/v1.11.0';
+    release.url = 'https://github.com/carbure-org/Carbure/releases/tag/v1.11.0';
     await page.reload();
     await expect(page.locator('.release-banner')).toBeVisible();
 });
@@ -76,7 +76,7 @@ test('a user does not see the banners of the administrators', async ({ page, use
 });
 
 test('the banners of an administrator are not shown to the next user who logs in (#568)', async ({ page, adminPage }) => {
-    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
+    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
     await page.route('**/api/system/release', route => route.fulfill({ json: release }));
     await outdated(page);
     await page.reload();

@@ -7,7 +7,7 @@ icon: material/history
 # Changelog
 
 The versions of Carbure, newest first. The details of each version (every pull request)
-are in its [release notes on GitHub](https://github.com/ltoinel/Carbure/releases).
+are in its [release notes on GitHub](https://github.com/carbure-org/Carbure/releases).
 
 With Docker, upgrade with `docker compose pull && docker compose up -d` (see
 [Updating](installation.md#mettre-a-jour)): the migrations of the database are applied when

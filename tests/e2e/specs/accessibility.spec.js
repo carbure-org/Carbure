@@ -250,7 +250,7 @@ test('the API tab is readable, its link on hover included', async ({ adminPage: 
 });
 
 test('the banner of a new release is readable, its link and its close icon on hover included (#520)', async ({ page, adminPage }) => {
-    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
+    const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
     await page.route('**/api/system/release', route => route.fulfill({ json: release }));
     await page.reload();
     await expect(page.locator('.release-banner')).toBeVisible();

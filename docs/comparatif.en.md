@@ -77,7 +77,7 @@ advanced analysis and the import of almost every file format (ezBookkeeping).
 
 !!! note "Sources"
     Based on each project's documentation, as of October 2026. Spotted a mistake or an omission?
-    Report it in an [issue](https://github.com/ltoinel/Carbure/issues).
+    Report it in an [issue](https://github.com/carbure-org/Carbure/issues).
 
 To go further: the details of Carbure's [features](fonctionnalites.md), then
 its [installation with Docker](installation.md) or on a [Synology NAS](synology.md).

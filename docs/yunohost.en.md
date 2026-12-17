@@ -6,7 +6,7 @@ icon: material/server
 
 # Tutorial: Carbure on YunoHost
 
-The [`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) package installs Carbure on a
+The [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) package installs Carbure on a
 [YunoHost](https://yunohost.org) server, without Docker. Everything is done from the
 YunoHost administration interface: there is no installation wizard, the package prepares
 the database, the administrator account, woob and the daily synchronization. It takes
@@ -25,7 +25,7 @@ about ten minutes, a few of them to build woob.
 !!! note "Not in the YunoHost catalog"
     The package is not in the YunoHost catalog yet: it is installed from its repository.
     Your feedback on an upgrade, a backup and its restoration is welcome in
-    [issue #45](https://github.com/ltoinel/Carbure/issues/45).
+    [issue #45](https://github.com/carbure-org/Carbure/issues/45).
 
 ## 1. Prepare the domain { #1-preparer-le-domaine }
 
@@ -40,7 +40,7 @@ In **Applications → Install**, at the bottom of the page, **Install a custom a
 the address:
 
 ```text
-https://github.com/ltoinel/carbure_ynh
+https://github.com/carbure-org/carbure_ynh
 ```
 
 The installation asks a few questions:
@@ -56,7 +56,7 @@ The installation asks a few questions:
 The same installation from the command line:
 
 ```bash
-sudo yunohost app install https://github.com/ltoinel/carbure_ynh
+sudo yunohost app install https://github.com/carbure-org/carbure_ynh
 ```
 
 The package installs PHP and MariaDB, creates the database, builds

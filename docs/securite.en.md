@@ -655,17 +655,21 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image
 Since version 1.4.0, the **Release** workflow also publishes a **provenance
 attestation** signed by GitHub (Sigstore) for the image pushed to Docker Hub: it proves
 that the image (identified by its `sha256` digest) was built by the
-`release.yml` workflow of the `ltoinel/Carbure` repository, from the given tag. Before updating the
+`release.yml` workflow of the `carbure-org/Carbure` repository, from the given tag. Before updating the
 NAS, verify it with the [GitHub CLI](https://cli.github.com/) (`gh auth login`
 first), from the NAS or any machine:
 
 ```bash
-gh attestation verify oci://docker.io/ltoinel/carbure:1.4.0 --owner ltoinel
+gh attestation verify oci://docker.io/ltoinel/carbure:1.4.0 --owner carbure-org
 # Stricter: the repository and the workflow that signed
 gh attestation verify oci://docker.io/ltoinel/carbure:1.4.0 \
-  --repo ltoinel/Carbure \
-  --signer-workflow ltoinel/Carbure/.github/workflows/release.yml
+  --repo carbure-org/Carbure \
+  --signer-workflow carbure-org/Carbure/.github/workflows/release.yml
 ```
+
+Versions released before the repository moved to the `carbure-org` organization
+(December 2026) were signed by the `ltoinel/Carbure` repository: verify them with
+`--owner ltoinel` (or `--repo ltoinel/Carbure --signer-workflow ltoinel/Carbure/.github/workflows/release.yml`).
 
 The command fails if the image has no valid attestation (modified image, pushed by
 other means than the workflow, or version earlier than 1.4.0). The attestation is also

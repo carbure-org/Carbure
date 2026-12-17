@@ -35,7 +35,7 @@ class ReleaseCheckTest extends TestCase
 
     public function testParseTheLatestRelease()
     {
-        $this->assertSame(['version' => '1.10.0', 'url' => 'https://github.com/ltoinel/Carbure/releases/tag/v1.10.0'],
+        $this->assertSame(['version' => '1.10.0', 'url' => 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0'],
             ReleaseCheck::parse(['tag_name' => 'v1.10.0', 'html_url' => 'https://evil.example/']));
         // Anything else than a vX.Y.Z release is ignored
         foreach ([null, 'v1.10.0', [], ['tag_name' => '1.10.0'], ['tag_name' => 'v1.10'], ['tag_name' => 'v1.10.0-rc1'], ['tag_name' => ['v1']]] as $answer) {

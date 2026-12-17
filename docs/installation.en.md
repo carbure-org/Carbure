@@ -118,7 +118,7 @@ The log contains the `admin` password: keep it readable by you only.
 ## With Docker (recommended) { #avec-docker-recommande }
 
 ```bash
-git clone https://github.com/ltoinel/Carbure.git && cd Carbure/docker
+git clone https://github.com/carbure-org/Carbure.git && cd Carbure/docker
 docker compose pull && docker compose up -d
 ```
 
@@ -292,7 +292,7 @@ backups.
 ## With YunoHost { #avec-yunohost }
 
 The [YunoHost tutorial](yunohost.md) installs Carbure with the
-[`carbure_ynh`](https://github.com/ltoinel/carbure_ynh) package, from the YunoHost
+[`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) package, from the YunoHost
 administration interface: a domain of its own, the administrator created at the
 installation (no wizard), woob and the daily synchronization included, the YunoHost
 updates and backups.
@@ -446,5 +446,5 @@ after that module crashes, and Carbure cannot answer its prompt.
 
 A question about installation, configuration or usage? Check the [FAQ](faq.md)
 first, then ask it on the [Discord server](https://discord.gg/QsxYw4Rx9D)
-(see [Support](assistance.md)). Keep [issues](https://github.com/ltoinel/Carbure/issues) for confirmed
+(see [Support](assistance.md)). Keep [issues](https://github.com/carbure-org/Carbure/issues) for confirmed
 bugs, and report a security vulnerability privately (see [Security](securite.md)).

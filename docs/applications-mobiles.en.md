@@ -45,7 +45,7 @@ users, settings) and statement import remain in the [web portal](portail.md).
 
 A rating or a review on the stores helps the project a lot. For help, join the
 [Discord](https://discord.gg/QsxYw4Rx9D); for a bug, open an
-[issue on GitHub](https://github.com/ltoinel/Carbure/issues).
+[issue on GitHub](https://github.com/carbure-org/Carbure/issues).
 
 ## Login { #connexion }
 

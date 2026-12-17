@@ -4,12 +4,12 @@ site_description: >-
   bancaire automatique, catégories, budgets et tendances
 site_author: Ludovic Toinel
 site_url: https://carbure.org/
-repo_url: https://github.com/ltoinel/Carbure
-repo_name: ltoinel/Carbure
+repo_url: https://github.com/carbure-org/Carbure
+repo_name: carbure-org/Carbure
 # Footer: author and license (the years of LICENSE)
 copyright: >-
   Copyright &copy; 2023-2026 <a href="https://ludovic.toinel.com">Ludovic Toinel</a>
-  · Logiciel libre sous <a href="https://github.com/ltoinel/Carbure/blob/main/LICENSE">licence MIT</a>
+  · Logiciel libre sous <a href="https://github.com/carbure-org/Carbure/blob/main/LICENSE">licence MIT</a>
 edit_uri: edit/main/docs/
 
 theme:
@@ -79,7 +79,7 @@ plugins:
             synchronization, categories, budgets and trends
           copyright: >-
             Copyright &copy; 2023-2026 <a href="https://ludovic.toinel.com">Ludovic Toinel</a>
-            · Free software under the <a href="https://github.com/ltoinel/Carbure/blob/main/LICENSE">MIT license</a>
+            · Free software under the <a href="https://github.com/carbure-org/Carbure/blob/main/LICENSE">MIT license</a>
           theme:
             palette:
               - media: "(prefers-color-scheme: light)"
@@ -130,7 +130,7 @@ plugins:
             docker_image: ltoinel/carbure
             social:
               - icon: fontawesome/brands/github
-                link: https://github.com/ltoinel/Carbure
+                link: https://github.com/carbure-org/Carbure
                 name: Source code on GitHub
               - icon: fontawesome/brands/discord
                 link: https://discord.gg/QsxYw4Rx9D
@@ -158,7 +158,7 @@ extra:
   docker_image: ltoinel/carbure
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/ltoinel/Carbure
+      link: https://github.com/carbure-org/Carbure
       name: Code source sur GitHub
     - icon: fontawesome/brands/discord
       link: https://discord.gg/QsxYw4Rx9D
