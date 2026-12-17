@@ -269,6 +269,27 @@ export function createBudgetModule(getBudgetStore, getApiService) {
             },
 
             /**
+             * An expense category whose month is a net credit (a refund larger than the
+             * spending): it consumes nothing, and the amount received is shown (#611)
+             * @param {Object} item - Budget item (net: signed sum of its transactions)
+             * @returns {boolean}
+             */
+            budgetCredit(item) {
+                return item.type === 'DEBIT' && Number(item.net) > 0;
+            },
+
+            /**
+             * Amount shown as spent on a budget card: what it consumes, or "+" the amount
+             * received for an expense category in credit
+             * @param {Object} item - Budget item
+             * @returns {string}
+             */
+            budgetSpentText(item) {
+                const amount = this.budgetCredit(item) ? '+' + this.formatAmount(item.net) : this.formatAmount(item.consummed);
+                return `${amount} ${this.currencySymbol}`;
+            },
+
+            /**
              * Name of a budget item: the item of the transactions put on a parent
              * category itself (own) says that they are in none of its sub-categories
              * @param {Object} item - Budget item

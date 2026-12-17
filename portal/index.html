@@ -996,7 +996,7 @@
 
                                         <template v-if="group.key === 'expenses' && !item.own">
                                             <div class="budget-card-amounts">
-                                                <span class="spent">{{ formatAmount(item.consummed) }} {{ currencySymbol }}</span>
+                                                <span class="spent" :class="{ positive: budgetCredit(item) }">{{ budgetSpentText(item) }}</span>
                                                 <span class="of" :title="item.budget_mode === 'children' ? t('budgetSumOfChildren') : null">/ {{ item.budget_mode === 'children' ? 'Σ ' : '' }}{{ formatAmount(item.budget) }} {{ currencySymbol }}</span>
                                             </div>
                                             <div class="budget-card-foot">
@@ -1011,7 +1011,7 @@
                                         </template>
 
                                         <div v-else class="budget-card-amounts">
-                                            <span class="spent" :class="{ positive: group.key === 'incomes' }">{{ formatAmount(item.consummed) }} {{ currencySymbol }}</span>
+                                            <span class="spent" :class="{ positive: group.key === 'incomes' || budgetCredit(item) }">{{ budgetSpentText(item) }}</span>
                                             <span class="of" v-if="Number(item.budget) > 0">/ {{ formatAmount(item.budget) }} {{ currencySymbol }}</span>
                                         </div>
 
