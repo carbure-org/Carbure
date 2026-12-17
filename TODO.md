@@ -261,7 +261,7 @@ keeps track of what was done).
       **Settings → Actions → General**, tick "Require actions to be pinned to a full-length
       commit SHA" and restrict the allowed actions to those of GitHub, verified creators
       and the list used by the workflows (`shivammathur/setup-php`, `hadolint/hadolint-action`,
-      `aquasecurity/trivy-action`, `gitleaks/gitleaks-action`, `docker/*`); in the ruleset
+      `aquasecurity/trivy-action`, `docker/*`); in the ruleset
       of `main`, add the check "Conventional Commits title" (workflow PR title) to the
       required checks and set **GitHub Actions** as the source of every required check (not
       "any source"). After the next release, check on the NAS
