@@ -105,6 +105,72 @@ export function moveRule(list, from, to) {
     return moved;
 }
 
+/** Key of the view of the rules (by category or by priority) in localStorage */
+export const RULE_VIEW_KEY = 'rulesView';
+
+/** Views of the rules: grouped as the categories, or in their order of application */
+export const RULE_VIEWS = ['category', 'priority'];
+
+/** Types of category, in the order of the Categories tab */
+const CATEGORY_TYPES = ['DEBIT', 'CREDIT', 'HORS-BUDGET'];
+
+/**
+ * View of the rules kept in this browser: by category unless the priority one was chosen
+ * @returns {string} category or priority
+ */
+export function storedRuleView() {
+    try {
+        return globalThis.localStorage?.getItem(RULE_VIEW_KEY) === 'priority' ? 'priority' : 'category';
+    } catch {
+        return 'category';
+    }
+}
+
+/**
+ * The rules grouped as the Categories tab: by type (expenses, income, off-budget), each
+ * top-level category followed by its sub-categories, sorted by name. A category without
+ * rule (nor sub-category with rules) is left out; the rules of a category keep their order.
+ * @param {Array<{rule: Object, index: number}>} entries - The rules shown, with their place
+ * @param {Array<Object>} categories - Categories of the household: {id, name, parent_category, type}
+ * @param {string} [locale] - Locale of the sort by name
+ * @returns {Array<{type: string, count: number, nodes: Array<{category: Object, rules: Array, children: Array<{category: Object, rules: Array}>}>}>}
+ */
+export function ruleCategoryGroups(entries, categories, locale) {
+    const byCategory = new Map();
+    for (const entry of entries) {
+        const id = Number(entry.rule.category);
+        byCategory.set(id, [...(byCategory.get(id) || []), entry]);
+    }
+    const known = categories.map(c => Number(c.id));
+    // A category the list does not know yet (loaded since): at the top level, as an expense
+    const orphans = [...byCategory.keys()].filter(id => !known.includes(id))
+        .map(id => ({ id, name: String(byCategory.get(id)[0].rule.category_name ?? ''), parent_category: 0, type: 'DEBIT' }));
+    const all = [...categories, ...orphans];
+    const byName = (a, b) => String(a.name).localeCompare(String(b.name), locale);
+    const rulesOf = category => byCategory.get(Number(category.id)) || [];
+    const nodes = all
+        .filter(c => Number(c.parent_category) === 0 || Number(c.id) === 0)
+        .sort((a, b) => Number(a.id) === 0 ? -1 : Number(b.id) === 0 ? 1 : byName(a, b))
+        .map(category => ({
+            category,
+            rules: rulesOf(category),
+            children: Number(category.id) === 0 ? [] : all
+                .filter(c => Number(c.parent_category) === Number(category.id) && Number(c.id) !== Number(category.id))
+                .sort(byName)
+                .map(child => ({ category: child, rules: rulesOf(child) }))
+                .filter(child => child.rules.length)
+        }))
+        .filter(node => node.rules.length || node.children.length);
+    return CATEGORY_TYPES
+        .map(type => {
+            const typed = nodes.filter(node => (CATEGORY_TYPES.includes(node.category.type) ? node.category.type : 'DEBIT') === type);
+            const count = typed.reduce((sum, node) => sum + node.rules.length
+                + node.children.reduce((n, child) => n + child.rules.length, 0), 0);
+            return { type, count, nodes: typed };
+        })
+        .filter(group => group.nodes.length);
+}
+
 /**
  * Translation key of an operator, as offered in the editor
  * @param {string} field - label, amount or direction
@@ -128,6 +194,8 @@ export function createRulesModule(getApiService) {
                 ruleCategories: [],
                 loadingRules: false,
                 ruleFilter: '',
+                // category: grouped as the categories; priority: in their order of application
+                ruleView: storedRuleView(),
                 // Rule of the modal: {id (null for a new one), conditions, match, category, notify, enabled}
                 ruleForm: { id: null, conditions: [emptyCondition()], match: 'all', category: '', notify: false, enabled: true },
                 // Transactions matching the conditions of the modal: {matching, categorized, samples}
@@ -194,6 +262,34 @@ export function createRulesModule(getApiService) {
             },
 
             /**
+             * The rules shown, grouped as the Categories tab
+             * @returns {Array<{type: string, count: number, nodes: Array}>}
+             */
+            ruleGroups() {
+                return ruleCategoryGroups(this.displayedRules, this.ruleCategories, this.intlLocale);
+            },
+
+            /**
+             * Sections of the list: by category, one per type of category, each category
+             * (level 0) or sub-category (level 1) with its rules; by priority, one section
+             * of every rule shown, in their order
+             * @returns {Array<{type: string|null, count: number, categories: Array<{category: Object|null, level: number, rules: Array}>}>}
+             */
+            ruleSections() {
+                if (this.ruleView === 'priority') {
+                    return [{ type: null, count: this.displayedRules.length, categories: [{ category: null, level: 0, rules: this.displayedRules }] }];
+                }
+                return this.ruleGroups.map(group => ({
+                    type: group.type,
+                    count: group.count,
+                    categories: group.nodes.flatMap(node => [
+                        { category: node.category, level: 0, rules: node.rules },
+                        ...node.children.map(child => ({ category: child.category, level: 1, rules: child.rules }))
+                    ])
+                }));
+            },
+
+            /**
              * Whether one more condition can be added to the rule of the modal
              * @returns {boolean}
              */
@@ -203,6 +299,19 @@ export function createRulesModule(getApiService) {
         },
 
         methods: {
+            /**
+             * Shows the rules by category or by priority, kept in this browser
+             * @param {string} view - category or priority
+             */
+            setRuleView(view) {
+                this.ruleView = RULE_VIEWS.includes(view) ? view : 'category';
+                try {
+                    globalThis.localStorage?.setItem(RULE_VIEW_KEY, this.ruleView);
+                } catch {
+                    // Private mode: the choice lasts until the page is closed
+                }
+            },
+
             /**
              * Whether a rule is shown compactly, by its keyword (see simpleRule())
              * @param {Object} rule - The rule

@@ -10268,3 +10268,39 @@ h4.detail-section-title {
     color: inherit;
     text-decoration: underline;
 }
+
+/* ===== Rules: by category (#610), as the Categories tab ===== */
+.rules-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.rules-section + .rules-section {
+    margin-top: 20px;
+}
+
+.rules-by-category .rules-list {
+    margin-top: 0;
+    padding-left: 46px;
+}
+
+.rules-by-category .rules-list.rules-list-child {
+    padding-left: 92px;
+}
+
+.rule-category-head {
+    margin: 0;
+    font-size: inherit;
+}
+
+@media (max-width: 768px) {
+    .rules-by-category .rules-list {
+        padding-left: 12px;
+    }
+
+    .rules-by-category .rules-list.rules-list-child {
+        padding-left: 32px;
+    }
+}

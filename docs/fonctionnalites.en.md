@@ -327,8 +327,12 @@ keyword receives the category ("CARREFOUR" → Supermarket).
   credit). No regular expressions.
 - The rule applies when **all** its conditions are met, or **at least one**. Example:
   "label contains AMAZON, amount > 50, debit" → Equipment.
+- **Display**: the Rules tab sorts the rules **by category**, as the Categories tab
+  (expenses, income, off-budget, then each category followed by its sub-categories); each
+  rule keeps its number, its place in the order of application. The **By priority** view
+  lists them in that order; the browser remembers the chosen view.
 - **Order of the rules**: when several rules match a transaction, **the first one in the
-  order wins**. The order is changed in the Rules tab (move up and move down arrows, with
+  order wins**. The order is changed in the By priority view of the Rules tab (move up and move down arrows, with
   the keyboard as with the mouse); a new rule goes at the end, except a simple rule with an amount
   (keyword + amount), placed before the first rule without an amount. Two rules can
   thus share a keyword: "PAYPAL · 10.00" → Spotify, added after "PAYPAL" → Shopping, still

@@ -14,6 +14,13 @@ const condition = (modal, number) => modal.getByRole('group', { name: tr('ruleCo
 /** Summaries of the rules of the list, in their order */
 const summaries = page => page.locator('.rule-row .rule-conditions');
 
+/** Shows the rules by priority: in their order of application, with the arrows moving them */
+async function byPriority(page) {
+    const button = page.getByRole('button', { name: tr('rulesViewPriority'), exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+}
+
 /** Click the button applying the rules, named by its visible text and described by its mode */
 async function applyRules(page, help) {
     const button = page.getByRole('button', { name: tr('applyRules'), exact: true });
@@ -28,8 +35,36 @@ async function categories(api) {
     return label => Number(transactions.find(t => t.label === label).category);
 }
 
+test('lists the rules by category, as the Categories tab, each with its place (#610)', async ({ adminPage: page }) => {
+    await openTab(page, tr('tabRules'));
+
+    await expect(page.getByRole('button', { name: tr('rulesViewCategory'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(tr('ruleOrderByCategory'))).toBeVisible();
+    // Expenses then income; each parent followed by its sub-categories, sorted by name
+    await expect(page.locator('.rules-section h4')).toHaveText([new RegExp(tr('categoryTypes_DEBIT')), new RegExp(tr('categoryTypes_CREDIT'))]);
+    await expect(page.locator('.rule-category-head .category-row-name')).toHaveText(['Alimentation', 'Restaurant', 'Supermarché', 'Logement', 'Salaire']);
+    await expect(page.getByRole('heading', { name: 'Supermarché' })).toHaveAttribute('aria-level', '6');
+    await expect(summaries(page)).toHaveText(['RESTAURANT', 'SUPERMARCHE', 'LOYER', 'SALAIRE']);
+    // Their number stays their order of application; no arrow: the order changes by priority
+    await expect(page.locator('.rule-row .rule-position')).toHaveText(['2', '1', '3', '4']);
+    await expect(page.locator('.rule-move')).toHaveCount(0);
+    await expect(rule(page, 'LOYER', 'Logement')).toBeVisible();
+    // Filtered: only the categories of the rules found
+    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('loyer');
+    await expect(page.locator('.rule-category-head .category-row-name')).toHaveText(['Logement']);
+
+    // The choice of the view is kept by the browser
+    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('');
+    await byPriority(page);
+    await page.reload();
+    await openTab(page, tr('tabRules'));
+    await expect(page.getByRole('button', { name: tr('rulesViewPriority'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.rule-category-head')).toHaveCount(0);
+});
+
 test('lists the rules in their order, the simple ones by their keyword, with a filter', async ({ adminPage: page }) => {
     await openTab(page, tr('tabRules'));
+    await byPriority(page);
 
     await expect(page.getByRole('heading', { name: tr('rulesCount', { count: 4 }) })).toBeVisible();
     await expect(summaries(page)).toHaveText(['SUPERMARCHE', 'RESTAURANT', 'LOYER', 'SALAIRE']);
@@ -75,6 +110,7 @@ test('adds a simple rule, previewed, then applied at once to the existing transa
 
     await expect(page.locator('.toast')).toHaveText(tr('ruleSavedApplied', { count: 1 }));
     // Added after the others
+    await byPriority(page);
     await expect(summaries(page)).toHaveText(['SUPERMARCHE', 'RESTAURANT', 'LOYER', 'SALAIRE', 'BOULANGERIE']);
     expect((await categories(api))('CB BOULANGERIE PAUL')).toBe(1);
 });
@@ -195,6 +231,7 @@ test('a rule with several conditions, all of them or at least one, shown by its 
 
 test('changes the order of the rules with the keyboard, saved for the household', async ({ adminPage: page, api }) => {
     await openTab(page, tr('tabRules'));
+    await byPriority(page);
     const up = page.getByRole('button', { name: tr('ruleMoveUpOf', { rule: 'SALAIRE' }) });
     await expect(up).toHaveAccessibleDescription(tr('ruleOrderHelp'));
     const announcement = page.locator('.tab-panel [aria-live="polite"]').filter({ hasText: /\S/ });
@@ -334,6 +371,7 @@ test('a refused change of the switch shows it again as it was', async ({ adminPa
 test('a refused move puts the rules back in their order', async ({ adminPage: page }) => {
     await page.route('**/api/rule/order', route => route.fulfill({ status: 409, json: { error: 'The rules with conditions need the pending database migrations', error_code: 'rule_migration' } }));
     await openTab(page, tr('tabRules'));
+    await byPriority(page);
     await page.getByRole('button', { name: tr('ruleMoveUpOf', { rule: 'SALAIRE' }) }).click();
     await expect(page.locator('.toast')).toHaveText(tr('apiErrors.rule_migration'));
     await expect(summaries(page)).toHaveText(['SUPERMARCHE', 'RESTAURANT', 'LOYER', 'SALAIRE']);
@@ -377,6 +415,7 @@ test('two rules with the same keyword, one with an amount: placed first, PAYPAL 
     expect(await contrastProblems(page, tr('tabRules'))).toEqual([]);
 
     // Placed before the rule without amount, and applied at once: Spotify wins
+    await byPriority(page);
     const order = await summaries(page).allTextContents();
     expect(order.indexOf(`PAYPAL · ${euros(10)}`)).toBeLessThan(order.indexOf('PAYPAL'));
 

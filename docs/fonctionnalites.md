@@ -332,8 +332,12 @@ courante est une règle simple, un **mot-clé** : toute transaction dont le libe
   **sens** (débit ou crédit). Pas d'expression régulière.
 - La règle s'applique quand **toutes** ses conditions sont remplies, ou **au moins une**.
   Exemple : « libellé contient AMAZON, montant > 50, débit » → Équipement.
+- **Affichage** : l'onglet Règles range les règles **par catégorie**, comme l'onglet
+  Catégories (dépenses, revenus, hors budget, puis chaque catégorie suivie de ses
+  sous-catégories) ; chaque règle garde son numéro, sa place dans l'ordre d'application. La
+  vue **Par priorité** les liste dans cet ordre ; le navigateur retient la vue choisie.
 - **Ordre des règles** : quand plusieurs règles reconnaissent une transaction, **la première
-  dans l'ordre l'emporte**. L'ordre se change dans l'onglet Règles (flèches monter et
+  dans l'ordre l'emporte**. L'ordre se change dans la vue Par priorité de l'onglet Règles (flèches monter et
   descendre, au clavier comme à la souris) ; une nouvelle règle se place à la fin, sauf une règle simple avec
   un montant (mot-clé + montant), placée avant la première règle sans montant. Deux
   règles peuvent ainsi partager un mot-clé : « PAYPAL · 10,00 € » → Spotify, ajoutée après

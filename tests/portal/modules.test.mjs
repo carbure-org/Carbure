@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBudgetModule } from '../../portal/modules/budgetModule.js';
 import { createTransactionModule, recurringCalendar, similarLabelQuery } from '../../portal/modules/transactionModule.js';
-import { createRulesModule, ruleAmountText, simpleRule, conditionsComplete, moveRule, emptyCondition, ruleOperatorKey } from '../../portal/modules/rulesModule.js';
+import { createRulesModule, ruleAmountText, simpleRule, conditionsComplete, moveRule, emptyCondition, ruleOperatorKey, ruleCategoryGroups, storedRuleView, RULE_VIEW_KEY } from '../../portal/modules/rulesModule.js';
 import { agentConfigurations, createAgentsModule } from '../../portal/modules/agentsModule.js';
 import { createRequire } from 'node:module';
 
@@ -2181,4 +2181,67 @@ test('removeAnyDevice removes the device of its kind after confirmation (#576)',
     context.askConfirm = async () => false;
     await module.methods.removeAnyDevice.call(context, context.allDevices[0]);
     assert.equal(context.allDevices.length, 1);
+});
+
+test('ruleCategoryGroups: the rules grouped as the Categories tab, in their order (#610)', () => {
+    const categories = [
+        { id: 1, name: 'Logement', parent_category: 0, type: 'DEBIT' },
+        { id: 2, name: 'Alimentation', parent_category: 0, type: 'DEBIT' },
+        { id: 3, name: 'Supermarché', parent_category: 2, type: 'DEBIT' },
+        { id: 4, name: 'Restaurant', parent_category: 2, type: 'DEBIT' },
+        { id: 5, name: 'Salaire', parent_category: 0, type: 'CREDIT' },
+        { id: 6, name: 'Loisirs', parent_category: 0, type: 'DEBIT' },
+    ];
+    const entry = (id, category, index) => ({ rule: { id, category, category_name: `c${category}` }, index });
+    const entries = [entry(10, 5, 0), entry(11, 3, 1), entry(12, 1, 2), entry(13, 3, 3), entry(14, 2, 4), entry(15, 9, 5)];
+    const groups = ruleCategoryGroups(entries, categories, 'fr');
+
+    assert.deepEqual(groups.map(g => [g.type, g.count]), [['DEBIT', 5], ['CREDIT', 1]]);
+    const debit = groups[0].nodes;
+    // Sorted by name, the categories without rule left out (Loisirs, Restaurant); an unknown one at the top level
+    assert.deepEqual(debit.map(n => n.category.name), ['Alimentation', 'c9', 'Logement']);
+    assert.deepEqual(debit[0].rules.map(e => e.rule.id), [14]);
+    assert.deepEqual(debit[0].children.map(c => c.category.name), ['Supermarché']);
+    // The rules of a category keep their order and their place in the whole list
+    assert.deepEqual(debit[0].children[0].rules.map(e => e.index), [1, 3]);
+    assert.deepEqual(groups[1].nodes.map(n => n.category.name), ['Salaire']);
+    assert.deepEqual(ruleCategoryGroups([], categories, 'fr'), []);
+});
+
+test('ruleCategoryGroups: a parent without its own rule is kept for its sub-categories', () => {
+    const categories = [
+        { id: 2, name: 'Alimentation', parent_category: 0, type: 'DEBIT' },
+        { id: 3, name: 'Supermarché', parent_category: 2, type: 'DEBIT' },
+    ];
+    const [group] = ruleCategoryGroups([{ rule: { id: 1, category: 3 }, index: 0 }], categories, 'fr');
+    assert.equal(group.nodes[0].category.name, 'Alimentation');
+    assert.deepEqual(group.nodes[0].rules, []);
+    assert.equal(group.count, 1);
+});
+
+test('rules view: by category by default, by priority when chosen, kept in this browser', () => {
+    const saved = new Map();
+    const previous = globalThis.localStorage;
+    globalThis.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+    try {
+        assert.equal(storedRuleView(), 'category');
+        const context = { ruleView: storedRuleView() };
+        rules.methods.setRuleView.call(context, 'priority');
+        assert.equal(context.ruleView, 'priority');
+        assert.equal(saved.get(RULE_VIEW_KEY), 'priority');
+        assert.equal(storedRuleView(), 'priority');
+        rules.methods.setRuleView.call(context, 'other');
+        assert.equal(context.ruleView, 'category');
+    } finally {
+        globalThis.localStorage = previous;
+    }
+});
+
+test('ruleSections: one section by type of category, or every rule in its order', () => {
+    const displayedRules = [{ rule: { id: 1, category: 3 }, index: 0 }];
+    const ruleGroups = [{ type: 'DEBIT', count: 1, nodes: [{ category: { id: 2 }, rules: [], children: [{ category: { id: 3 }, rules: displayedRules }] }] }];
+    const byCategory = rules.computed.ruleSections.call({ ruleView: 'category', ruleGroups, displayedRules });
+    assert.deepEqual(byCategory[0].categories.map(c => [c.category.id, c.level, c.rules.length]), [[2, 0, 0], [3, 1, 1]]);
+    const byPriority = rules.computed.ruleSections.call({ ruleView: 'priority', ruleGroups, displayedRules });
+    assert.deepEqual(byPriority, [{ type: null, count: 1, categories: [{ category: null, level: 0, rules: displayedRules }] }]);
 });
