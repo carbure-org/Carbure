@@ -42,7 +42,7 @@ jobs:
       - name: PHP tests analysis (PHPStan)
         run: vendor/bin/phpstan analyse -c phpstan.tests.neon --memory-limit=1G --no-progress --error-format=github
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -162,7 +162,7 @@ jobs:
           extensions: mysqli, curl, openssl
           coverage: none
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -249,7 +249,7 @@ jobs:
 
       - name: Publish the scan in the Security tab
         if: always() && github.event_name != 'pull_request'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image
