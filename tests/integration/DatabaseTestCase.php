@@ -140,6 +140,19 @@ abstract class DatabaseTestCase extends TestCase
         }
     }
 
+    /** @var array<string, string> Hashes of the passwords of the data set, computed once per run */
+    private static array $passwordHashes = [];
+
+    /**
+     * Hash of a password of the data set. bcrypt is slow on purpose (cost 12 by default since
+     * PHP 8.4, about 4 times the cost 10 of PHP 8.2 and 8.3): hashed once, not before each test.
+     * The default algorithm and cost are kept, so a login does not rehash the password.
+     */
+    private static function passwordHash(string $password): string
+    {
+        return self::$passwordHashes[$password] ??= password_hash($password, PASSWORD_DEFAULT);
+    }
+
     /**
      * Empty all the tables and insert the reference data set.
      */
@@ -158,7 +171,7 @@ abstract class DatabaseTestCase extends TestCase
             (1, 'admin', ?, 'admin@example.com', 'Ada', 'Admin', 1, 'fr'),
             (2, 'user', ?, 'user@example.com', 'Ugo', 'User', 0, 'en'),
             (3, 'legacy', ?, 'legacy@example.com', NULL, NULL, 0, 'fr')", "sss",
-            password_hash('adminpass', PASSWORD_DEFAULT), password_hash('userpass', PASSWORD_DEFAULT), $legacy);
+            self::passwordHash('adminpass'), self::passwordHash('userpass'), $legacy);
 
         Db::query("INSERT INTO bank_transaction_category (id, name, parent_category, type, icon, color) VALUES
             (0, 'Aucune', 0, 'HORS-BUDGET', 'help', 'grey'),
