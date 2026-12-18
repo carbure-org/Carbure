@@ -56,7 +56,7 @@ voit : chaque membre connecté lit toutes les données du foyer (voir
 |---|---|
 | **Utilisateur** | Transactions, Budget, Insights, Tendances, Tags ; **Agent IA** et **Mon profil** dans le menu utilisateur |
 | **Lecture seule** | Les mêmes onglets que l'utilisateur, en consultation : le portail ne lui propose aucune modification des données du foyer (ni saisie, import, sélection, pointage, catégorisation, date, commentaire, tags ou découpage d'une transaction ; ni budget, copie du mois précédent, tag, ou insight ajouté, déplacé ou masqué) et le détail d'une transaction s'affiche en texte. Le serveur les refuse de toute façon (message « Votre compte est en lecture seule »). Il gère son propre profil, sa double authentification, ses appareils, ses notifications, ses jetons d'accès et ses alertes d'insight. Un badge **Lecture seule** le rappelle à côté de son nom |
-| **Administrateur** | En plus : Règles, Comptes, et le menu **Administration** (Utilisateurs, Catégories, Synchro, Push mobile, Agent IA, Logs, Paramètres, Sauvegarde, Purge, Lab, API) ; ajout et modification des insights ; activation du serveur MCP ; mise à jour de la base de données |
+| **Administrateur** | En plus : Règles, Comptes, et le menu **Administration** (Utilisateurs, Appareils, Catégories, Synchro, Push mobile, Agent IA, Logs, Paramètres, Sauvegarde, Purge, Lab, API) ; ajout et modification des insights ; activation du serveur MCP ; mise à jour de la base de données |
 
 Les pages d'administration (Règles, Catégories, Comptes, Utilisateurs) et les onglets
 Insights et Agent IA suivent la même présentation : un en-tête avec le titre et l'aide, et
@@ -395,11 +395,17 @@ ne changent pas. Tous les utilisateurs du foyer créent et utilisent les tags.
 Catégorisation automatique : une transaction qui remplit les conditions d'une règle reçoit
 sa catégorie (voir les [règles de catégorisation](fonctionnalites.md#regles-de-categorisation)).
 
-- **Liste des règles dans leur ordre** (numérotées), filtrable par texte ou par catégorie :
+- **Affichage** : deux vues, la dernière choisie est retenue par le navigateur.
+  **Par catégorie** (par défaut) range les règles comme l'onglet Catégories (dépenses,
+  revenus, hors budget, puis chaque catégorie suivie de ses sous-catégories) ; chaque règle
+  garde son numéro, sa place dans l'ordre d'application. **Par priorité** les liste dans cet
+  ordre. Une règle qui vise une catégorie parente est signalée (« Catégorie parente :
+  choisissez une sous-catégorie ») : une règle donne une catégorie sans sous-catégorie.
+- **Liste des règles** (numérotées), filtrable par texte ou par catégorie :
   une règle simple s'affiche par son mot-clé (« LOYER → Logement », avec son montant s'il
   en a un), les autres par le résumé de leurs conditions (« Libellé commence par « CB » et
   montant < 50,00 € et débit → Alimentation »). Une cloche marque les règles qui notifient.
-- **Ordre** : les flèches **monter** et **descendre** de chaque règle (boutons, utilisables
+- **Ordre** (vue Par priorité) : les flèches **monter** et **descendre** de chaque règle (boutons, utilisables
   au clavier) déplacent la règle d'une place ; l'ordre est enregistré pour tout le foyer et
   la nouvelle position est annoncée aux lecteurs d'écran. Elles sont masquées tant qu'un
   filtre est saisi. Changer l'ordre ne réapplique rien : **Resynchroniser** le fait.
@@ -570,7 +576,7 @@ Carbure, en lecture seule. Voir [Agents IA (MCP)](mcp.md). L'onglet est dans le 
 
 ## Utilisateurs (menu Administration)
 
-Liste des utilisateurs avec leur **profil** (Utilisateur ou Administrateur) et leur
+Liste des utilisateurs avec leur **profil** (Utilisateur, Lecture seule ou Administrateur) et leur
 **dernière connexion** ; un compte bloqué après trop d'échecs de connexion affiche
 « Bloqué jusqu'au … » et un bouton **Débloquer**. **+** crée un utilisateur ; le crayon le
 modifie (dont son profil) ; la corbeille le supprime. Le bouton **Réinitialiser la double
@@ -580,6 +586,15 @@ sessions** (après confirmation) déconnecte un utilisateur de tous ses navigate
 applications mobiles ; il devra se reconnecter avec son mot de passe. Le dernier administrateur ne peut
 pas perdre son rôle, et un utilisateur propriétaire de transactions ne peut pas être
 supprimé.
+
+## Appareils (menu Administration)
+
+Tous les appareils de l'instance : les applications mobiles (modèle, versions,
+notifications possibles ou non) et les navigateurs web de chaque membre, le dernier utilisé
+en premier, filtrables par membre. La corbeille supprime un appareil après confirmation (un
+téléphone perdu, le navigateur d'un ancien membre). Sa session n'est pas fermée pour autant :
+**Fermer les sessions** du membre dans [Utilisateurs](#utilisateurs-menu-administration)
+le déconnecte.
 
 ## Logs (menu Administration)
 

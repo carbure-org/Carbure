@@ -56,7 +56,7 @@ signed-in member reads all the household data (see
 |---|---|
 | **User** | Transactions, Budget, Insights, Trends, Tags; **AI agent** and **My profile** in the user menu |
 | **Read-only** | The same tabs as the user, for consultation: the portal offers them no change to the household data (no entry, import, selection, checking, categorization, date, comment, tags or split of a transaction; no budget, copy of the previous month, tag, or insight added, moved or hidden) and the detail of a transaction is shown as text. The server refuses those changes anyway (message "Your account is read-only"). They manage their own profile, two-factor authentication, devices, notifications, access tokens and insight alerts. A **Read-only** badge next to their name is a reminder |
-| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab, API); adding and editing insights; enabling the MCP server; database update |
+| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Devices, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab, API); adding and editing insights; enabling the MCP server; database update |
 
 The administration pages (Rules, Categories, Accounts, Users) and the
 Insights and AI agent tabs share the same layout: a header with the title and the help, and
@@ -387,11 +387,17 @@ Every user of the household creates and uses the tags.
 Automatic categorization: a transaction that meets the conditions of a rule gets its
 category (see the [categorization rules](fonctionnalites.md#regles-de-categorisation)).
 
-- **List of the rules in their order** (numbered), filterable by text or category: a
+- **Display**: two views, the browser remembers the last one chosen. **By category**
+  (the default) sorts the rules like the Categories tab (expenses, incomes, off-budget, then
+  each category followed by its sub-categories); every rule keeps its number, its place in
+  the order of application. **By priority** lists them in that order. A rule that targets a
+  parent category is flagged ("Parent category: pick a sub-category"): a rule gives a
+  category without sub-categories.
+- **List of the rules** (numbered), filterable by text or category: a
   simple rule is shown by its keyword ("LOYER → Logement", with its amount if it has one),
   the others by the summary of their conditions ("Label starts with "CB" and amount < 50.00
   and debit → Food"). A bell marks the rules that notify.
-- **Order**: the **move up** and **move down** arrows of each rule (buttons, usable with
+- **Order** (By priority view): the **move up** and **move down** arrows of each rule (buttons, usable with
   the keyboard) move the rule by one place; the order is saved for the whole household and
   the new position is announced to screen readers. They are hidden while a filter is
   typed. Changing the order applies nothing again: **Resynchronize** does.
@@ -559,7 +565,7 @@ server, read-only. See [AI agents (MCP)](mcp.md). The tab is in the
 
 ## Users (Administration menu) { #utilisateurs-menu-administration }
 
-List of the users with their **profile** (User or Administrator) and their
+List of the users with their **profile** (User, Read-only or Administrator) and their
 **last login**; an account locked after too many failed logins shows
 "Locked until …" and an **Unlock** button. **+** creates a user; the pencil
 edits it (including its profile); the trash deletes it. The **Reset two-factor
@@ -569,6 +575,14 @@ the trusted browsers of a user who lost their phone. The **Close the sessions** 
 have to sign in again with their password. The last administrator cannot
 lose their role, and a user who owns transactions cannot be
 deleted.
+
+## Devices (Administration menu) { #appareils-menu-administration }
+
+Every device of the instance: the mobile apps (model, versions, notifications possible or
+not) and the web browsers of every member, the last used first, filterable by member. The
+bin removes a device after a confirmation (a lost phone, the browser of a former member).
+Its session is not closed by that: **Close the sessions** of the member in
+[Users](#utilisateurs-menu-administration) signs it out.
 
 ## Logs (Administration menu) { #logs-menu-administration }
 
