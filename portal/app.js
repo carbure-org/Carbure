@@ -42,6 +42,7 @@ import { createPurgeModule } from './modules/purgeModule.js';
 import { createChangesModule } from './modules/changesModule.js';
 import { createDevicesModule } from './modules/devicesModule.js';
 import { createLabModule } from './modules/labModule.js';
+import { createBalancesModule } from './modules/balancesModule.js';
 
 /**
  * Base URL of the API: the portal is served at <server>/portal/ and the API at
@@ -130,7 +131,8 @@ const app = createApp({
         createPurgeModule(() => apiService),
         createChangesModule(() => apiService),
         createDevicesModule(() => apiService),
-        createLabModule(() => apiService)
+        createLabModule(() => apiService),
+        createBalancesModule(() => apiService)
     ],
 
     data() {

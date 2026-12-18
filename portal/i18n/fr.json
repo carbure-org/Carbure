@@ -596,6 +596,9 @@
         "12": "Décembre"
     },
     "transactionsTitle": "Transactions",
+    "balancesTitle": "Soldes des comptes",
+    "balancesTotal": "Total",
+    "balanceUpdated": "Mis à jour le {date}",
     "transactionCount_one": "{count} transaction",
     "transactionCount_other": "{count} transactions",
     "uncheckedCount_one": "{count} non vérifiée",

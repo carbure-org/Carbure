@@ -19,6 +19,34 @@ test('lists the transactions of the month under the search bar (#413)', async ({
     await expect(row(page, 'CB SUPERMARCHE CASINO').locator('.category-chip')).toHaveText('Supermarché');
 });
 
+test('shows the balance of the synchronized accounts above the transactions (#652)', async ({ adminPage: page }) => {
+    const balances = page.getByRole('region', { name: tr('balancesTitle') });
+    await expect(balances).toBeVisible();
+    // One card per account with a balance: not fail@bank, never synchronized
+    const cards = balances.locator('.account-balance');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first().locator('.account-balance-name')).toHaveText('DEMO0000001');
+    await expect(cards.first().locator('.account-balance-amount')).toHaveText(euros(1234.56));
+    await expect(cards.first().locator('.account-balance-date')).toContainText(tr('balanceUpdated', { date: '' }).trim());
+    // One account: no total
+    await expect(balances.locator('.account-balance-total')).toHaveCount(0);
+});
+
+test('the balance read by a synchronization replaces the one shown (#652)', async ({ adminPage: page, api }) => {
+    // A second followed account, with its own name: the fake woob gives -42.10 € for 111@bnp
+    expect((await api.post('/api/bank', { data: { account_number: '111', bank_name: 'bnp', label: 'Compte joint' } })).ok()).toBeTruthy();
+    const sync = await api.get('/api/bank/sync?account=111%40bnp');
+    expect(await sync.text()).toContain('Synchronization complete');
+
+    await page.reload();
+    const balances = page.getByRole('region', { name: tr('balancesTitle') });
+    const joint = balances.locator('.account-balance').filter({ hasText: 'Compte joint' });
+    await expect(joint.locator('.account-balance-amount')).toHaveText(euros(-42.1));
+    await expect(joint.locator('.account-balance-amount')).toHaveClass(/negative/);
+    // Two accounts in euros: their total
+    await expect(balances.locator('.account-balance-total .account-balance-amount')).toHaveText(euros(1192.46));
+});
+
 test('shows the icon and the color of the category of each transaction', async ({ adminPage: page }) => {
     // Icon of the category itself (not of its parent), as on the categories page
     await expect(row(page, 'CB SUPERMARCHE CASINO').locator('.transaction-icon .material-icons')).toHaveText('shopping_cart');

@@ -587,6 +587,21 @@
             <!-- Transactions Tab -->
             <transition name="fade" mode="out-in">
                 <div v-if="activeTab === 'transactions'" key="transactions" class="tab-panel">
+                    <!-- Balance of the synchronized accounts, read at their last synchronization (#652) -->
+                    <section v-if="accountBalances.length > 0" class="account-balances" aria-labelledby="account-balances-title">
+                        <h2 id="account-balances-title" class="account-balances-title">{{ t('balancesTitle') }}</h2>
+                        <ul class="account-balances-list">
+                            <li v-for="account in accountBalances" :key="account.bankId" class="account-balance">
+                                <span class="account-balance-name">{{ account.name }}</span>
+                                <strong class="account-balance-amount" :class="account.balance >= 0 ? 'positive' : 'negative'">{{ formatBalance(account.balance, account.currency) }}</strong>
+                                <span v-if="account.at" class="account-balance-date">{{ t('balanceUpdated', { date: formatDate(account.at) }) }}</span>
+                            </li>
+                            <li v-for="total in accountBalanceTotals" :key="'total-' + total.currency" class="account-balance account-balance-total">
+                                <span class="account-balance-name">{{ t('balancesTotal') }}</span>
+                                <strong class="account-balance-amount" :class="total.total >= 0 ? 'positive' : 'negative'">{{ formatBalance(total.total, total.currency) }}</strong>
+                            </li>
+                        </ul>
+                    </section>
                     <div v-if="loadingTransactions" class="loading">
                         <div class="material-icons" aria-hidden="true">refresh</div>
                         <p>{{ t('loadingMessage') }}</p>

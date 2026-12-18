@@ -96,10 +96,11 @@ function carbure_e2e_seed($demo = false)
     $conn->query("INSERT INTO bank_transaction_category_keyword (keyword, category, notify) VALUES
         ('SUPERMARCHE', 2, 0), ('RESTAURANT', 3, 0), ('LOYER', 4, 1), ('SALAIRE', 5, 0)");
 
-    // The fake woob fails for "fail@bank"
-    $conn->query("INSERT INTO bank_account (bank_name, account_number, user_id, last_sync_at, last_sync_status, last_sync_message) VALUES
-        ('bnp', 'DEMO0000001', 1, NOW() - INTERVAL 1 DAY, 'OK', '3 new'),
-        ('bank', 'fail', 1, NULL, NULL, NULL)");
+    // The fake woob fails for "fail@bank" (never synchronized: no balance)
+    $conn->query("INSERT INTO bank_account (bank_name, account_number, user_id, last_sync_at, last_sync_status, last_sync_message,
+                                            balance, balance_currency, balance_at) VALUES
+        ('bnp', 'DEMO0000001', 1, NOW() - INTERVAL 1 DAY, 'OK', '3 new', 1234.56, 'EUR', NOW() - INTERVAL 1 DAY),
+        ('bank', 'fail', 1, NULL, NULL, NULL, NULL, NULL, NULL)");
 
     // Transactions of the current month and of the two previous months
     $transactions = [

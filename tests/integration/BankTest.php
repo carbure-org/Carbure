@@ -775,6 +775,25 @@ class BankTest extends DatabaseTestCase
         }
     }
 
+    public function testBeforeTheMigrationTheAccountsHaveNoBalance()
+    {
+        Db::query("ALTER TABLE bank_account DROP COLUMN balance, DROP COLUMN balance_currency, DROP COLUMN balance_at");
+        $ready = new ReflectionProperty(Bank::class, 'balanceReady');
+        $ready->setValue(null, null);
+        try {
+            $this->loginAs(self::ADMIN);
+            $this->sync();
+            $accounts = array_column(Bank::get(), null, 'bankId');
+            $this->assertSame('OK', array_column(Bank::accounts(), 'last_sync_status', 'bankId')['111@bnp']);
+            $this->assertNull($accounts['111@bnp']['balance']);
+            $this->assertNull($accounts['111@bnp']['balance_at']);
+        } finally {
+            Db::query("ALTER TABLE bank_account ADD COLUMN balance decimal(15,2) DEFAULT NULL,
+                       ADD COLUMN balance_currency char(3) DEFAULT NULL, ADD COLUMN balance_at datetime DEFAULT NULL");
+            $ready->setValue(null, null);
+        }
+    }
+
     public function testSyncOneAccount()
     {
         $this->loginAs(self::ADMIN);

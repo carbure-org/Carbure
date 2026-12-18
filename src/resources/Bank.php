@@ -50,19 +50,37 @@ final class Bank {
         'Link: <https://carbure.org/api/#bank-sync>; rel="deprecation"; type="text/html"',
     ];
 
+    /** Cache of balanceReady() */
+    private static ?bool $balanceReady = null;
+
+    /**
+     * Whether the accounts keep their balance (migration 2026-12-18_bank_account_balance).
+     * Read once per request.
+     *
+     * @return bool
+     */
+    public static function balanceReady(): bool
+    {
+        return self::$balanceReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_account' AND COLUMN_NAME = 'balance'", "") !== null;
+    }
+
     /**
      * Get the bank accounts of the household (every user sees all of them).
      * Each bank account is returned with bankId = account_number@bank_name
      * @return list<array<string, mixed>> List of bank accounts with bankId and details
      *               (label: name given to the account, null if none; manual: an account whose
      *               transactions are entered by hand; balance, currency and balance_at: the
-     *               balance read at the last synchronization that gave one, null if none)
+     *               balance read at the last synchronization that gave one, null if none or
+     *               before the migration 2026-12-18_bank_account_balance)
      */
     #[ApiRoute('/bank', method: 'GET')]
     public static function get(): array
     {
-        $sql = "SELECT MIN(id) AS id, account_number, bank_name, MAX(label) AS label, MAX(balance) AS balance,
-                       MAX(balance_currency) AS currency, MAX(balance_at) AS balance_at FROM bank_account
+        $balance = self::balanceReady()
+            ? "MAX(balance) AS balance, MAX(balance_currency) AS currency, MAX(balance_at) AS balance_at"
+            : "NULL AS balance, NULL AS currency, NULL AS balance_at";
+        $sql = "SELECT MIN(id) AS id, account_number, bank_name, MAX(label) AS label, $balance FROM bank_account
                 GROUP BY account_number, bank_name ORDER BY bank_name, account_number";
         $stmt = Db::execute($sql, "");
         $result = Db::result($stmt);
@@ -1256,8 +1274,9 @@ final class Bank {
 
     /**
      * Store the balance of an account as listed by woob at the start of its synchronization.
-     * A balance the bank does not give (not a number) keeps the one read before. The clients
-     * reload the accounts when the balance moved.
+     * A balance the bank does not give (not a number) keeps the one read before; nothing is
+     * kept before the migration 2026-12-18_bank_account_balance. The clients reload the
+     * accounts when the balance moved.
      *
      * @param string       $bankId  The account (account_number@bank_name)
      * @param array<mixed> $account The account listed by woob (balance, currency)
@@ -1266,7 +1285,7 @@ final class Bank {
     private static function recordBalance(string $bankId, array $account): void
     {
         $balance = $account['balance'] ?? null;
-        if (!is_numeric($balance)) {
+        if (!is_numeric($balance) || !self::balanceReady()) {
             return;
         }
         $balance = round((float)$balance, 2);

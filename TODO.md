@@ -46,6 +46,12 @@ keeps track of what was done).
       returned (derived from `role`) for the scripts and MCP clients; remove it in a later
       major version, announced in the release notes.
 
+- [ ] **Deployment of the balances of the accounts (#652)**: the migration
+      `2026-12-18_bank_account_balance` (`bank_account.balance`, `balance_currency`,
+      `balance_at`) is applied at container start (the code works before it: no balance
+      shown). The balances appear after the first synchronization. Mobile apps: `GET /bank`
+      now returns `balance`, `currency` and `balance_at`, to show them there too.
+
 - [ ] **Deployment of the session revocation (#533)**: the migration
       `2026-11-27_user_tokens_valid_after` (`users.tokens_valid_after`) is applied at container
       start (the code works before it: nothing is revoked until then). Release notes: a

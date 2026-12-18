@@ -438,10 +438,13 @@ added it.
 
 Bank accounts of the household, visible to every user (an account appears only
 once); `label` is the name given to the account (`null` if it has none), `manual` tells a
-manual account (never synchronized, its transactions entered by hand):
+manual account (never synchronized, its transactions entered by hand). `balance`,
+`currency` and `balance_at` are the balance given by the bank, its currency and the time of
+the last synchronization that read it (`null` until one read it, and for a manual account):
 
 ```json
-[{ "id": 1, "bankId": "DEMO0000001@bnp", "account_number": "DEMO0000001", "bank_name": "bnp", "label": "Compte joint", "manual": false }]
+[{ "id": 1, "bankId": "DEMO0000001@bnp", "account_number": "DEMO0000001", "bank_name": "bnp", "label": "Compte joint", "manual": false,
+   "balance": 1234.56, "currency": "EUR", "balance_at": "2026-12-18 08:00:00" }]
 ```
 
 ### `GET /bank/accounts` — administrator { #get-bankaccounts-administrateur }

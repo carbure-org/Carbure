@@ -124,6 +124,9 @@ transactions du dernier mois restées sans catégorie.
 
 [![Lire la vidéo « Carbure : toutes vos transactions, enfin lisibles » (YouTube)](assets/videos/transactions.jpg){ width="1280" height="720" loading=lazy }<span class="teaser__play" aria-hidden="true"></span>](https://www.youtube.com/watch?v=JRdQoLUGIKg){ .teaser data-youtube="JRdQoLUGIKg" title="Carbure : toutes vos transactions, enfin lisibles (YouTube)" }
 
+- **Soldes des comptes** synchronisés en haut de la page d'accueil : le solde donné par la
+  banque à la dernière synchronisation, avec sa date, et le total quand il y a plusieurs
+  comptes (par devise).
 - **Liste du mois** choisi, la plus récente en premier : icône et couleur de la catégorie
   (ou du type d'opération si elle n'est pas catégorisée), libellé, date, catégorie et montant.
 - **Pointage** : chaque transaction est « vérifiée » ou non, en un clic. Les transactions non

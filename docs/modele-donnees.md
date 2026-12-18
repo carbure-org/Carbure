@@ -126,6 +126,9 @@ erDiagram
         datetime last_sync_at
         enum last_sync_status "OK, ERROR"
         varchar last_sync_message
+        decimal balance "solde lu à la synchro, NULL = jamais"
+        char balance_currency "ISO 4217"
+        datetime balance_at
     }
     bank_transaction {
         bigint id PK

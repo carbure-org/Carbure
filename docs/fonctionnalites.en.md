@@ -124,6 +124,9 @@ transactions of the last month still without a category.
 
 [![Play the video “Carbure: all your transactions, finally readable” (YouTube, in French)](assets/videos/transactions.jpg){ width="1280" height="720" loading=lazy }<span class="teaser__play" aria-hidden="true"></span>](https://www.youtube.com/watch?v=JRdQoLUGIKg){ .teaser data-youtube="JRdQoLUGIKg" title="Carbure: all your transactions, finally readable (YouTube, in French)" }
 
+- **Balances of the synchronized accounts** at the top of the home page: the balance given by
+  the bank at the last synchronization, with its date, and the total when there are several
+  accounts (per currency).
 - **List of the selected month**, most recent first: icon and color of the category
   (or of the transaction type if it is not categorized), label, date, category and amount.
 - **Checking off**: each transaction is "checked" or not, in one click. Unchecked

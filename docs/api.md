@@ -444,10 +444,13 @@ l'a ajouté.
 
 Comptes bancaires du foyer, visibles par tous les utilisateurs (un compte n'apparaît
 qu'une fois) ; `label` est le nom donné au compte (`null` s'il n'en a pas), `manual` indique
-un compte manuel (jamais synchronisé, ses transactions saisies à la main) :
+un compte manuel (jamais synchronisé, ses transactions saisies à la main). `balance`,
+`currency` et `balance_at` sont le solde donné par la banque, sa devise et l'heure de la
+dernière synchronisation qui l'a lu (`null` tant qu'aucune ne l'a lu, et pour un compte manuel) :
 
 ```json
-[{ "id": 1, "bankId": "DEMO0000001@bnp", "account_number": "DEMO0000001", "bank_name": "bnp", "label": "Compte joint", "manual": false }]
+[{ "id": 1, "bankId": "DEMO0000001@bnp", "account_number": "DEMO0000001", "bank_name": "bnp", "label": "Compte joint", "manual": false,
+   "balance": 1234.56, "currency": "EUR", "balance_at": "2026-12-18 08:00:00" }]
 ```
 
 ### `GET /bank/accounts` — administrateur
