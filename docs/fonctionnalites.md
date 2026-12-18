@@ -674,9 +674,9 @@ utilisateurs ouvrent **Agent IA** depuis leur menu.
   uniquement ; comptes bancaires, utilisateurs et réglages conservés.
 - **Lab** : options expérimentales, désactivées par défaut. **ScamPrint** compare les
   libellés des transactions à un référentiel ouvert de libellés signalés comme arnaques
-  (prélèvements SEPA sans mandat, abonnements cachés), téléchargé depuis GitHub une fois
-  par jour : badge **Signalé** dans la liste, conseils et sources dans le détail,
-  notification à la synchronisation. Un signal, jamais une preuve de fraude (voir
+  (prélèvements SEPA sans mandat, abonnements cachés), vérifié sur GitHub une fois par
+  semaine et téléchargé seulement s'il a changé : badge **Signalé** dans la liste,
+  conseils et sources dans le détail, notification à la synchronisation. Un signal, jamais une preuve de fraude (voir
   [Lab](portail.md#lab-menu-administration)).
 - **API** : la documentation de l'API (Swagger UI) dans le portail ; « Try it out » appelle
   l'API avec la session de l'administrateur.

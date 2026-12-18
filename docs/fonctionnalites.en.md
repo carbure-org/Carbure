@@ -665,8 +665,8 @@ users open **AI agent** from their menu.
   only; bank accounts, users and settings kept.
 - **Lab**: experimental options, disabled by default. **ScamPrint** compares the labels
   of the transactions with an open referential of labels reported as scams (SEPA direct
-  debits without a mandate, hidden subscriptions), downloaded from GitHub once a day:
-  **Reported** badge in the list, advice and sources in the detail, notification at the
+  debits without a mandate, hidden subscriptions), checked on GitHub once a week and
+  downloaded only when it changed: **Reported** badge in the list, advice and sources in the detail, notification at the
   synchronization. A signal, never a proof of fraud (see
   [Lab](portail.md#lab-menu-administration)).
 - **API**: the API documentation (Swagger UI) in the portal; "Try it out" calls

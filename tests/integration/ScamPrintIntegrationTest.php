@@ -7,8 +7,8 @@ use Carbure\Resources\Lab;
 use Carbure\Resources\Transaction;
 
 /**
- * Lab option ScamPrint: off by default, the referential downloaded at most once a day
- * and kept, the transactions flagged, the household notified (GET/PUT /lab, GET /lab/scamprint).
+ * Lab option ScamPrint: off by default, the referential checked at most once a week,
+ * downloaded only when it changed and kept, the transactions flagged, the household notified (GET/PUT /lab, GET /lab/scamprint).
  */
 class ScamPrintIntegrationTest extends DatabaseTestCase
 {
@@ -31,7 +31,7 @@ class ScamPrintIntegrationTest extends DatabaseTestCase
     /**
      * The referential of the fixture (or another answer), counted
      */
-    private function referential(?string $answer = null): Closure
+    private function referential(string|false|null $answer = null): Closure
     {
         return function () use ($answer) {
             $this->calls++;
@@ -92,7 +92,7 @@ class ScamPrintIntegrationTest extends DatabaseTestCase
         $this->assertSame(15, ScamPrint::status()['entries']);
     }
 
-    public function testDownloadedOnceADayAndAFailureKeepsTheList()
+    public function testCheckedOnceAWeekAndAFailureKeepsTheList()
     {
         $now = strtotime('2026-11-01 10:00:00');
         Setting::set(ScamPrint::SETTING, '1');
@@ -100,21 +100,62 @@ class ScamPrintIntegrationTest extends DatabaseTestCase
         $this->assertFalse(ScamPrint::refresh($this->referential(), $now + 3600));
         $this->assertSame(1, $this->calls);
 
-        // A day later: asked again; an invalid answer keeps the previous referential
+        // A day later: not asked again; a week later: asked, an invalid answer keeps the previous referential
+        $this->assertFalse(ScamPrint::refresh($this->referential(), $now + 86400));
+        $this->assertSame(1, $this->calls);
         $this->assertFalse(ScamPrint::refresh($this->referential("entries: [1, 2"), $now + ScamPrint::INTERVAL));
         $this->assertSame(2, $this->calls);
         $status = ScamPrint::status();
         $this->assertSame(15, $status['entries']);
         $this->assertSame('YAML: expected "," or "]"', $status['error']);
-        $this->assertSame('2026-11-02 10:00:00', $status['checked_at']);
+        $this->assertSame('2026-11-08 10:00:00', $status['checked_at']);
 
         // Unreachable (the HTTP call of the tests): the error is kept too
         $this->assertFalse(ScamPrint::refresh(null, null, true));
         $this->assertSame('the referential cannot be downloaded', ScamPrint::status()['error']);
 
-        // A valid answer clears the error
-        $this->assertTrue(ScamPrint::refresh($this->referential(), null, true));
+        // A valid answer clears the error (the same referential: nothing to keep again)
+        $this->assertFalse(ScamPrint::refresh($this->referential(), null, true));
         $this->assertNull(ScamPrint::status()['error']);
+        $this->assertSame(15, ScamPrint::status()['entries']);
+    }
+
+    public function testDownloadedOnlyWhenChanged()
+    {
+        $now = strtotime('2026-11-01 10:00:00');
+        $fixture = (string)file_get_contents(__DIR__ . '/../fixtures/scamprint/bsl-fr.yaml');
+        Setting::set(ScamPrint::SETTING, '1');
+        $etags = [];
+        $answer = function (string $etag) use (&$etags, &$fixture) {
+            $etags[] = $etag;
+            return $fixture;
+        };
+        $this->assertTrue(ScamPrint::refresh($answer, $now));
+        $this->assertNotSame('', Setting::get('lab_scamprint_hash'));
+
+        // A week later, the same content: not kept again
+        $this->assertFalse(ScamPrint::refresh($answer, $now + ScamPrint::INTERVAL));
+        $this->assertSame(['', ''], $etags);
+
+        // Not modified since the ETag (HTTP 304): the referential kept, no error
+        $this->assertFalse(ScamPrint::refresh($this->referential(false), $now + 2 * ScamPrint::INTERVAL));
+        $status = ScamPrint::status();
+        $this->assertSame(15, $status['entries']);
+        $this->assertNull($status['error']);
+        $this->assertSame('2026-11-15 10:00:00', $status['checked_at']);
+
+        // Changed: kept
+        $fixture = str_replace('updated_at: "2026-10-15"', 'updated_at: "2026-11-20"', $fixture);
+        $this->assertTrue(ScamPrint::refresh($answer, $now + 3 * ScamPrint::INTERVAL));
+        $this->assertSame('2026-11-20', ScamPrint::status()['updated_at']);
+        ScamPrint::reset();
+        $this->assertSame('2026-11-20', ScamPrint::status()['updated_at']);
+
+        // Nothing kept yet: "not modified" cannot be trusted, an error
+        @unlink((string)ScamPrint::$cacheFile);
+        ScamPrint::reset();
+        $this->assertFalse(ScamPrint::refresh($this->referential(false), null, true));
+        $this->assertSame('the referential cannot be downloaded', ScamPrint::status()['error']);
     }
 
     public function testDownloadedFromTheUrl()

@@ -709,9 +709,10 @@ peuvent changer ou disparaître d'une version à l'autre.
 libellés bancaires suspects signalés publiquement : prélèvements SEPA sans mandat,
 abonnements cachés par carte… Une fois l'option activée :
 
-- le serveur télécharge le référentiel français (`bsl-fr.yaml`) depuis GitHub, aussitôt
-  puis au plus une fois par jour (à la synchronisation ou à l'ouverture de l'onglet), et le
-  garde dans `data/cache/scamprint.json`. Rien n'est envoyé sur l'instance ni sur ses
+- le serveur télécharge le référentiel français (`bsl-fr.yaml`) depuis GitHub, aussitôt,
+  et le garde dans `data/cache/scamprint.json`. Il vérifie ensuite au plus une fois par
+  semaine (à la synchronisation ou à l'ouverture de l'onglet) s'il a changé, par une
+  requête conditionnelle (ETag) : il ne le télécharge à nouveau que s'il a changé. Rien n'est envoyé sur l'instance ni sur ses
   transactions ; un téléchargement qui échoue garde la liste précédente, et l'onglet affiche
   l'erreur ;
 - seuls les **libellés** sont vérifiés : la normalisation du référentiel (majuscules, sans

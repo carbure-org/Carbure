@@ -697,9 +697,10 @@ disappear from one version to the next.
 suspicious bank labels reported publicly: SEPA direct debits without a mandate, hidden
 card subscriptions… Once the option is enabled:
 
-- the server downloads the French referential (`bsl-fr.yaml`) from GitHub, right away then
-  at most once a day (at the synchronization or when the tab is opened), and keeps it in
-  `data/cache/scamprint.json`. Nothing about the instance or its transactions is sent; a
+- the server downloads the French referential (`bsl-fr.yaml`) from GitHub, right away, and
+  keeps it in `data/cache/scamprint.json`. It then checks at most once a week (at the
+  synchronization or when the tab is opened) whether it changed, with a conditional request
+  (ETag): it downloads it again only when it changed. Nothing about the instance or its transactions is sent; a
   failed download keeps the previous list, and the tab shows the error;
 - only the **labels** are checked: the normalization of the referential (upper case, no
   accents, bank prefixes and dates removed), the patterns of its entries on their channel
