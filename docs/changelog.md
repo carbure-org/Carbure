@@ -56,6 +56,10 @@ Sauvegardez la base avant chaque mise à jour.
   synchroniser ; le fichier des banques de woob est remplacé d'un coup, sans risque de le
   perdre sur une écriture interrompue.
 - **Import d'un relevé** : l'aperçu tient compte du compte choisi.
+- **Validation dans l'application de la banque** (Crédit Mutuel notamment) : une validation
+  attendue en vain est traitée comme une authentification forte. Le foyer est prévenu qu'elle
+  est nécessaire, le portail propose de l'approuver, et la synchronisation ne relance pas
+  une nouvelle attente de 10 minutes.
 - **Catégories** : une catégorie qui a des sous-catégories n'est plus proposée pour classer
   une transaction à la main ; à l'ajout d'une sous-catégorie, le portail signale les règles
   qui visent encore la catégorie parente.

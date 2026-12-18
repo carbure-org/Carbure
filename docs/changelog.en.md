@@ -52,6 +52,9 @@ upgrade of the package takes care of them (see
   whose credentials cannot be decrypted no longer stops the others from syncing; woob's
   backends file is replaced at once, so an interrupted write cannot lose it.
 - **Import of a statement**: the preview uses the chosen account.
+- **Validation in the bank app** (Crédit Mutuel notably): a validation waited for in vain is
+  handled as a strong authentication. The household is told that it is needed, the portal
+  offers to approve it, and the sync does not start another 10-minute wait.
 - **Categories**: a category that has sub-categories is no longer offered to categorize a
   transaction by hand; when a sub-category is added, the portal points out the rules that
   still target the parent category.
