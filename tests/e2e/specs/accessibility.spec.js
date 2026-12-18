@@ -240,15 +240,6 @@ test('the registration on the push service and the test push are readable', asyn
     expect(problems).toEqual([]);
 });
 
-test('the API tab is readable, its link on hover included', async ({ adminPage: page }) => {
-    // A test of its own: Swagger UI, framed by the tab, is long to load
-    await page.locator('.tabs').getByRole('button', { name: tr('tabAdministration'), exact: true }).click();
-    await page.getByRole('tab', { name: tr('tabApi'), exact: true }).click();
-    await expect(page.getByRole('tab', { name: tr('tabApi'), exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.frameLocator('iframe.api-docs-frame').locator('.opblock').first()).toBeVisible({ timeout: 15_000 });
-    expect(await contrastProblems(page, tr('tabApi'))).toEqual([]);
-});
-
 test('the banner of a new release is readable, its link and its close icon on hover included (#520)', async ({ page, adminPage }) => {
     const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
     await page.route('**/api/system/release', route => route.fulfill({ json: release }));
@@ -459,43 +450,20 @@ test('the menus, modals and the synchronization log are readable', async ({ admi
     expect(problems).toEqual([]);
 });
 
-test('the update of the bank modules offered after a failed synchronization is readable', async ({ adminPage: page }) => {
+test('the advice to update the bank modules after a failed synchronization is readable', async ({ adminPage: page }) => {
     await openTab(page, tr('tabAccounts'));
     await page.locator('.account-item').filter({ hasText: 'fail@bank' }).getByRole('button', { name: tr('syncAccount') }).click();
     await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_error'), { timeout: 15_000 });
 
-    const update = page.locator('.sync-woob-help').getByRole('button', { name: tr('woobUpdateButton') });
-    // Log collapsed, then open: the help and its button at rest and on hover
-    await expect(update).toBeVisible();
+    // Log collapsed, then open: the help sentence, without a button of its own
+    const help = page.locator('.sync-woob-help');
+    await expect(help).toBeVisible();
+    await expect(help.getByRole('button')).toHaveCount(0);
     const problems = [...await contrastProblems(page, 'sync help')];
     await page.getByRole('button', { name: tr('syncShowLog') }).click();
     await expect(page.locator('.sync-log')).toBeVisible();
     problems.push(...await contrastProblems(page, 'sync help (log open)'));
-
-    // On keyboard focus: a ring of 2px at least, the text still readable (the log before
-    // it is focusable too, to scroll it with the keyboard)
-    await update.focus();
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.getByRole('list', { name: tr('syncLogLabel') })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(update).toBeFocused();
-    const outline = await update.evaluate(el => {
-        const style = getComputedStyle(el);
-        return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
-    });
-    expect(outline.style).not.toBe('none');
-    expect(outline.width).toBeGreaterThanOrEqual(2);
-    problems.push(...await contrastProblems(page, 'sync help (focus)'));
     expect(problems).toEqual([]);
-
-    // In forced colors: a visible border, like the other buttons
-    await page.emulateMedia({ forcedColors: 'active' });
-    const border = await update.evaluate(el => {
-        const style = getComputedStyle(el);
-        return { style: style.borderTopStyle, width: parseFloat(style.borderTopWidth) };
-    });
-    expect(border.style).not.toBe('none');
-    expect(border.width).toBeGreaterThanOrEqual(1);
 });
 
 test('the two-factor authentication is readable: login steps and profile', async ({ page, api }) => {

@@ -2,7 +2,8 @@
  * Logs Module
  *
  * Logs tab (administrators): the entries of the log files of the instance,
- * newest first, filtered by level, text or request uid.
+ * newest first, filtered by level, text or request uid. The message of an
+ * entry is folded: a click on its line shows it.
  *
  * @module logsModule
  */
@@ -23,6 +24,8 @@ export function createLogsModule(getApiService) {
                 logEntries: [],
                 logTruncated: false,
                 loadingLogs: false,
+                // Indexes of the entries whose message is shown
+                openLogEntries: {},
                 // Days the log files are kept (0: forever), null until loaded
                 logRetention: null
             };
@@ -67,12 +70,25 @@ export function createLogsModule(getApiService) {
                 try {
                     const result = await getApiService().fetchLogEntries(this.logFile, this.logLevel, this.logSearch.trim(), 300);
                     this.logEntries = result.entries;
+                    this.openLogEntries = {};
                     this.logTruncated = result.truncated;
                 } catch (error) {
                     this.showToast(this.apiErrorText(error));
                 } finally {
                     this.loadingLogs = false;
                 }
+            },
+
+            /**
+             * Shows or hides the message of an entry
+             * @param {number} index - Index of the entry
+             */
+            toggleLogEntry(index) {
+                // Selecting text of the line is not a click to fold it
+                if (window.getSelection && String(window.getSelection()).length) {
+                    return;
+                }
+                this.openLogEntries = { ...this.openLogEntries, [index]: !this.openLogEntries[index] };
             },
 
             /**
