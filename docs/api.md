@@ -278,7 +278,7 @@ que `GET /user/me`, plus `last_login` (dernière connexion réussie, `null` si j
 
 ### `POST /user` — administrateur
 
-`username`, `password`, `email` (requis), `firstname`, `lastname`, `role` (facultatifs ;
+`username`, `password` (8 caractères minimum), `email` (requis), `firstname`, `lastname`, `role` (facultatifs ;
 `member` par défaut). `role` vaut `admin`, `member` ou `viewer` (lecture seule). `is_admin`
 (`true` : `admin`) est encore accepté mais déprécié ; `role` l'emporte. `400` si l'identifiant ou l'e-mail existe déjà.
 
@@ -288,7 +288,8 @@ que `GET /user/me`, plus `last_login` (dernière connexion réussie, `null` si j
 |---|---|---|
 | `id` | oui | Utilisateur à modifier (soi-même, ou n'importe qui pour un administrateur) |
 | `email`, `firstname`, `lastname` | non | Nouvelles valeurs |
-| `password` | non | Nouveau mot de passe (ignoré si vide) |
+| `password` | non | Nouveau mot de passe, 8 caractères minimum (ignoré si vide ; `400` `password_too_short` sinon) |
+| `current_password` | non | Mot de passe actuel de l'appelant : requis pour changer **son propre** mot de passe ou e-mail (`400` `current_password_required` s'il manque, `403` `current_password_invalid` s'il est faux, compté comme un échec de connexion) ; inutile pour un administrateur qui modifie un autre utilisateur |
 | `language` | non | `fr`, `en`, `es`, `it`, `de` ou `pt` (portugais du Portugal) ; `400` pour une autre valeur |
 | `theme` | non | Thème du portail : `system` (suit la préférence clair/sombre du système, par défaut), `light` ou `dark` ; `400` pour une autre valeur |
 | `alertThreshold` | non | Seuil d'alerte en euros pour les nouvelles dépenses ; `""` ou `0` désactive les alertes |

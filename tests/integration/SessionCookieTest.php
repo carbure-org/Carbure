@@ -185,7 +185,7 @@ class SessionCookieTest extends DatabaseTestCase
         $this->portalLogin('user', 'userpass');
         $_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
 
-        $updated = json_decode($this->callRoute('PUT', '/user', ['id' => self::USER, 'password' => 'new-password']), true);
+        $updated = json_decode($this->callRoute('PUT', '/user', ['id' => self::USER, 'password' => 'new-password', 'current_password' => 'userpass']), true);
 
         $this->assertTrue($updated['session']['cookie']);
         $this->assertArrayNotHasKey('token', $updated['session']);

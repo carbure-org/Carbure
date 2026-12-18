@@ -40,6 +40,11 @@ final class User {
     public const ROLES = ['admin', 'member', 'viewer'];
 
     /**
+     * Shortest password accepted (characters), as at the installation
+     */
+    public const MIN_PASSWORD = 8;
+
+    /**
      * Whether the column users.role exists (migration 2026-11-28_user_role), checked once
      * per request; null until checked
      */
@@ -486,6 +491,7 @@ final class User {
         }
 
         // Hash the password
+        self::checkPasswordLength($password);
         $hashedPassword = self::hashPassword($password);
 
         // Insert the new user, with its role in the same statement: never a member
@@ -616,15 +622,18 @@ final class User {
      * @param string|null $theme     The display theme of the portal (optional, system|light|dark)
      * @param string|null $role      The role (optional, administrators only): admin, member or
      *                               viewer (read-only); wins over is_admin
+     * @param string|null $current_password The current password of the caller: required to change
+     *                               their own password or email (not for another user, as administrator)
      * @return array<string, mixed> The updated user data; after a change of their own password,
      *                              session: a new token (exp, sub, iat, token), the previous
      *                              ones being revoked
-     * @throws Error If the user is not found, email already exists or the caller is not allowed
+     * @throws Error If the user is not found, email already exists, the caller is not allowed, the new
+     *               password is too short or the current password is missing or wrong
      */
     #[ApiRoute('/user', method: 'PUT', changes: [], self: true)]
     public static function update(int $id, ?string $email = null, ?string $firstname = null, ?string $lastname = null, ?string $password = null,
         ?string $language = null, float|int|string|null $alertThreshold = null, bool|int|string|null $is_admin = null,
-        ?string $theme = null, ?string $role = null): array
+        ?string $theme = null, ?string $role = null, ?string $current_password = null): array
     {
         // A user can only update his own profile, unless administrator
         if ($id !== (int)Jwt::getUserIdFromToken()) {
@@ -634,6 +643,7 @@ final class User {
         $currentUser = self::findForUpdate($id);
         $role = self::roleChange($id, $currentUser, $role, $is_admin);
         self::checkEmailFree($id, $email, $currentUser['email']);
+        self::checkCredentialsChange($currentUser, $email, $password, $current_password);
 
         // Update only the provided fields
         $fields = [...self::updateFields($email, $firstname, $lastname, $language, $alertThreshold, $password),
@@ -655,6 +665,71 @@ final class User {
         }
 
         return [...$updatedUser, ...$session];
+    }
+
+    /**
+     * Check a change of the credentials of an account (password, email): a new password
+     * has MIN_PASSWORD characters at least, and a user who changes his own password or
+     * email gives his current password (#637: an open session alone does not take the
+     * account). Not asked from an administrator who edits another user. A wrong current
+     * password counts as a failed login.
+     *
+     * @param array<string, mixed> $user     The row of the user to update
+     * @param string|null          $email    The new email (null or the current one: unchanged)
+     * @param string|null          $password The new password (null or empty: unchanged)
+     * @param string|null          $current  The current password given by the caller
+     * @return void
+     * @throws Error If the new password is too short (400), the current password is
+     *               missing (400) or wrong (403), or the account gets locked (423)
+     */
+    private static function checkCredentialsChange(array $user, ?string $email, ?string $password, ?string $current): void
+    {
+        $newPassword = $password !== null && $password !== '';
+        if ($newPassword) {
+            self::checkPasswordLength($password);
+        }
+        $newEmail = $email !== null && $email !== '' && $email !== $user['email'];
+        if ((int)$user['id'] !== (int)Jwt::getUserIdFromToken() || (!$newPassword && !$newEmail)) {
+            return;
+        }
+        self::confirmCurrentPassword($user, $current);
+    }
+
+    /**
+     * Check the current password given by a user who changes his own credentials.
+     *
+     * @param array<string, mixed> $user    The row of the user
+     * @param string|null          $current The current password given
+     * @return void
+     * @throws Error If missing (400), wrong (403), or the account is or gets locked (423)
+     */
+    private static function confirmCurrentPassword(array $user, ?string $current): void
+    {
+        if ($current === null || $current === '') {
+            throw new ApiError("The current password is required to change the password or the email", 400, 'current_password_required');
+        }
+        self::checkNotLocked($user);
+        if (!self::verifyPassword($user, $current)) {
+            if (self::recordFailedLogin($user)) {
+                throw new ApiError("Account locked after too many failed logins: ask an administrator to unlock it", 423, 'account_locked');
+            }
+            throw new ApiError("The current password is wrong", 403, 'current_password_invalid');
+        }
+    }
+
+    /**
+     * Check the length of a new password.
+     *
+     * @param string $password The new password
+     * @return void
+     * @throws Error If shorter than MIN_PASSWORD characters (400)
+     */
+    private static function checkPasswordLength(string $password): void
+    {
+        if (mb_strlen($password) < self::MIN_PASSWORD) {
+            throw new ApiError("The password must contain at least " . self::MIN_PASSWORD . " characters", 400, 'password_too_short',
+                ['min' => self::MIN_PASSWORD]);
+        }
     }
 
     /**

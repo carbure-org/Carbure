@@ -44,6 +44,8 @@ upgrade of the package takes care of them (see
   tab; the **By priority** view keeps the order of application and changes it.
 - **Search by amount**: an amount typed in the search (`42,50`, `-42.5`) finds the
   transactions of this amount; a whole amount (`42`) the ones from 42.00 to 42.99.
+- The **Administration** menu no longer has an **API** tab: the API documentation
+  (Swagger UI) stays at the `/swagger/` address of the server.
 
 **Fixes**
 

@@ -47,6 +47,8 @@ Sauvegardez la base avant chaque mise à jour.
   Catégories ; la vue **Par priorité** garde l'ordre d'application et le change.
 - **Recherche par montant** : un montant tapé dans la recherche (`42,50`, `-42.5`) trouve
   les transactions de ce montant ; un montant entier (`42`) celles de 42,00 à 42,99.
+- Le menu **Administration** n'a plus d'onglet **API** : la documentation de l'API
+  (Swagger UI) reste à l'adresse `/swagger/` du serveur.
 
 **Corrections**
 

@@ -69,7 +69,7 @@ bancaire tiers, pas de cloud. Les modules woob couvrent surtout les **banques fr
   (« Compte joint »). **Supprimer une connexion** fait oublier ses identifiants à woob et ne
   suit plus ses comptes ; leurs transactions sont conservées.
 - **Modules bancaires** : quand le site d'une banque change, woob publie un correctif de son
-  module ; un administrateur met à jour les modules depuis l'onglet Comptes (aussi proposé
+  module ; un administrateur met à jour les modules depuis l'onglet Comptes (conseillé
   sous le journal d'une synchronisation en échec), après avoir approuvé la clé du dépôt de
   woob la première fois (voir [Sécurité](securite.md)).
 - Les **comptes suivis** sont communs au foyer : chacun indique qui l'a ajouté, la date et le
@@ -642,7 +642,7 @@ Détails : [Portail web](portail.md#accessibilite).
 ## Administration
 
 Les onglets **Règles** et **Comptes**, et le menu **Administration**
-(**Utilisateurs**, **Appareils**, **Catégories**, **Logs**, **Paramètres**, **Synchro**, **Push mobile**, **Agent IA**, **Sauvegarde**, **Purge**, **Lab**, **API**) sont réservés aux administrateurs ; les autres
+(**Utilisateurs**, **Appareils**, **Catégories**, **Logs**, **Paramètres**, **Synchro**, **Push mobile**, **Agent IA**, **Sauvegarde**, **Purge**, **Lab**) sont réservés aux administrateurs ; les autres
 utilisateurs ouvrent **Agent IA** depuis leur menu.
 
 - **Utilisateurs** : création, modification (dont le profil), suppression, dernière
@@ -674,12 +674,10 @@ utilisateurs ouvrent **Agent IA** depuis leur menu.
   uniquement ; comptes bancaires, utilisateurs et réglages conservés.
 - **Lab** : options expérimentales, désactivées par défaut. **ScamPrint** compare les
   libellés des transactions à un référentiel ouvert de libellés signalés comme arnaques
-  (prélèvements SEPA sans mandat, abonnements cachés), téléchargé depuis GitHub une fois
-  par jour : badge **Signalé** dans la liste, conseils et sources dans le détail,
-  notification à la synchronisation. Un signal, jamais une preuve de fraude (voir
+  (prélèvements SEPA sans mandat, abonnements cachés), vérifié sur GitHub une fois par
+  semaine et téléchargé seulement s'il a changé : badge **Signalé** dans la liste,
+  conseils et sources dans le détail, notification à la synchronisation. Un signal, jamais une preuve de fraude (voir
   [Lab](portail.md#lab-menu-administration)).
-- **API** : la documentation de l'API (Swagger UI) dans le portail ; « Try it out » appelle
-  l'API avec la session de l'administrateur.
 - **Mise à jour de la base** : quand une nouvelle version modifie la base, un bandeau le
   signale et l'applique en un clic (automatique avec Docker).
 - **Nouvelle version** : un bandeau signale la publication d'une nouvelle version de Carbure,

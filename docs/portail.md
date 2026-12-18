@@ -56,7 +56,7 @@ voit : chaque membre connecté lit toutes les données du foyer (voir
 |---|---|
 | **Utilisateur** | Transactions, Budget, Insights, Tendances, Tags ; **Agent IA** et **Mon profil** dans le menu utilisateur |
 | **Lecture seule** | Les mêmes onglets que l'utilisateur, en consultation : le portail ne lui propose aucune modification des données du foyer (ni saisie, import, sélection, pointage, catégorisation, date, commentaire, tags ou découpage d'une transaction ; ni budget, copie du mois précédent, tag, ou insight ajouté, déplacé ou masqué) et le détail d'une transaction s'affiche en texte. Le serveur les refuse de toute façon (message « Votre compte est en lecture seule »). Il gère son propre profil, sa double authentification, ses appareils, ses notifications, ses jetons d'accès et ses alertes d'insight. Un badge **Lecture seule** le rappelle à côté de son nom |
-| **Administrateur** | En plus : Règles, Comptes, et le menu **Administration** (Utilisateurs, Appareils, Catégories, Synchro, Push mobile, Agent IA, Logs, Paramètres, Sauvegarde, Purge, Lab, API) ; ajout et modification des insights ; activation du serveur MCP ; mise à jour de la base de données |
+| **Administrateur** | En plus : Règles, Comptes, et le menu **Administration** (Utilisateurs, Appareils, Catégories, Synchro, Push mobile, Agent IA, Logs, Paramètres, Sauvegarde, Purge, Lab) ; ajout et modification des insights ; activation du serveur MCP ; mise à jour de la base de données |
 
 Les pages d'administration (Règles, Catégories, Comptes, Utilisateurs) et les onglets
 Insights et Agent IA suivent la même présentation : un en-tête avec le titre et l'aide, et
@@ -533,9 +533,10 @@ comme les autres comptes ; il n'a pas de bouton de synchronisation.
   direct, les logs de débogage de woob (requêtes vers la banque, trace de l'erreur Python),
   à un administrateur uniquement. La commande système lancée pour chaque étape (`Woob command …`)
   y figure toujours. En cas d'échec woob, un lien ouvre la recherche des tickets
-  woob sur le module concerné. Après une synchronisation en échec, quelle que soit l'erreur, le
-  bouton **Mettre à jour les modules bancaires** est aussi proposé sous le journal (un
-  module woob obsolète en est la cause la plus fréquente). Si aucun compte n'a pu être synchronisé, la catégorisation
+  woob sur le module concerné. Après une synchronisation en échec, quelle que soit l'erreur, un
+  message sous le journal conseille de mettre à jour les modules bancaires avec le bouton
+  **Mettre à jour les modules bancaires** de l'en-tête (un module woob obsolète en est la
+  cause la plus fréquente). Si aucun compte n'a pu être synchronisé, la catégorisation
   est sautée : seule l'erreur est notifiée. Pendant une synchronisation, l'icône de l'onglet tourne.
 
 La synchronisation de tous les comptes est planifiée côté serveur (`SYNC_INTERVAL` avec
@@ -709,9 +710,10 @@ peuvent changer ou disparaître d'une version à l'autre.
 libellés bancaires suspects signalés publiquement : prélèvements SEPA sans mandat,
 abonnements cachés par carte… Une fois l'option activée :
 
-- le serveur télécharge le référentiel français (`bsl-fr.yaml`) depuis GitHub, aussitôt
-  puis au plus une fois par jour (à la synchronisation ou à l'ouverture de l'onglet), et le
-  garde dans `data/cache/scamprint.json`. Rien n'est envoyé sur l'instance ni sur ses
+- le serveur télécharge le référentiel français (`bsl-fr.yaml`) depuis GitHub, aussitôt,
+  et le garde dans `data/cache/scamprint.json`. Il vérifie ensuite au plus une fois par
+  semaine (à la synchronisation ou à l'ouverture de l'onglet) s'il a changé, par une
+  requête conditionnelle (ETag) : il ne le télécharge à nouveau que s'il a changé. Rien n'est envoyé sur l'instance ni sur ses
   transactions ; un téléchargement qui échoue garde la liste précédente, et l'onglet affiche
   l'erreur ;
 - seuls les **libellés** sont vérifiés : la normalisation du référentiel (majuscules, sans
@@ -728,26 +730,13 @@ abonnements cachés par carte… Une fois l'option activée :
 Une correspondance est un **signal** (« libellé signalé par d'autres victimes »), jamais
 une preuve de fraude (`GET`/`PUT /lab`, `GET /lab/scamprint`).
 
-## API (menu Administration)
-
-La documentation de l'API REST (Swagger UI de `/swagger/`, décrite par
-`swagger/swagger.php`) affichée dans le portail, dans le thème clair ou sombre de celui-ci.
-Swagger UI reprend la session de l'administrateur connecté : **Try it out** appelle
-l'API (`/api/...`) avec son jeton dans l'en-tête `Authorization`, jamais dans l'URL ; les
-requêtes s'exécutent réellement (une route `POST`/`PUT`/`DELETE` modifie les données).
-**Ouvrir Swagger UI** l'ouvre dans un nouvel onglet.
-Si un proxy inverse interdit d'afficher `/swagger/` dans un cadre (en-tête
-`X-Frame-Options: DENY` ou `frame-ancestors 'none'`), l'onglet le signale à la place du cadre
-vide : laissez passer `X-Frame-Options: SAMEORIGIN` / `frame-ancestors 'self'`, ou utilisez
-**Ouvrir Swagger UI**.
-
 ## Mon profil
 
 Quatre sous-onglets, comme l'administration : **Profil**, **Double authentification**,
 **Notifications** et **Mes appareils** (ouvert sur **Profil** depuis le menu utilisateur).
 
 - **Profil** : modification de l'e-mail, du prénom, du nom et du mot de passe (laisser
-  vide pour le conserver). L'identifiant n'est pas modifiable. **Langue** (Français,
+  vide pour le conserver ; 8 caractères minimum). Changer l'e-mail ou le mot de passe demande le **mot de passe actuel**. L'identifiant n'est pas modifiable. **Langue** (Français,
   English, Español, Italiano, Deutsch, Português ; chacune écrite dans sa langue) : enregistrée sur le compte et appliquée à chaque connexion, sur tous les
   navigateurs. **Thème** (*Comme le système*, *Clair*, *Sombre*), comme le choix fait avec
   l'icône de l'en-tête (voir [Thèmes](#themes-et-preferences-du-systeme)).

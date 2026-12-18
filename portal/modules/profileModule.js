@@ -128,6 +128,7 @@ export function createProfileModule(getApiService) {
                     firstname: '',
                     lastname: '',
                     password: '',
+                    currentPassword: '',
                     language: 'fr',
                     theme: 'system'
                 }
@@ -135,6 +136,16 @@ export function createProfileModule(getApiService) {
         },
 
         computed: {
+            /**
+             * Whether the profile form asks the current password: a new password is typed
+             * or the email differs from the saved one (the API requires it then, #637)
+             * @returns {boolean}
+             */
+            profileNeedsCurrentPassword() {
+                const email = (this.currentUser && this.currentUser.email) || '';
+                return Boolean(this.profileForm.password) || (this.profileForm.email !== '' && this.profileForm.email !== email);
+            },
+
             /**
              * Whether the banner of a new release is shown: a newer release, not hidden
              * in this browser
@@ -411,6 +422,7 @@ export function createProfileModule(getApiService) {
                     firstname: user.firstname || '',
                     lastname: user.lastname || '',
                     password: '',
+                    currentPassword: '',
                     language: user.language || this.locale,
                     theme: user.theme || 'system'
                 };
@@ -705,8 +717,12 @@ export function createProfileModule(getApiService) {
                     return;
                 }
 
-                if (this.profileForm.password && this.profileForm.password.length < 6) {
+                if (this.profileForm.password && this.profileForm.password.length < 8) {
                     this.showToast(this.t('passwordTooShort'));
+                    return;
+                }
+                if (this.profileNeedsCurrentPassword && !this.profileForm.currentPassword) {
+                    this.showToast(this.t('currentPasswordRequired'));
                     return;
                 }
 
@@ -721,10 +737,13 @@ export function createProfileModule(getApiService) {
                         this.profileForm.password,
                         this.profileForm.language,
                         undefined,
-                        this.profileForm.theme
+                        this.profileForm.theme,
+                        null,
+                        this.profileNeedsCurrentPassword ? this.profileForm.currentPassword : null
                     );
                     this.currentUser = user;
                     this.profileForm.password = '';
+                    this.profileForm.currentPassword = '';
                     applyTheme(this.currentUser.theme);
                     // The email channel depends on the address of the profile
                     this.loadNotifications();

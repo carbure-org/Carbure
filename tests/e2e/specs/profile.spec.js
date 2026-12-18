@@ -80,12 +80,40 @@ test('modifies the personal information', async ({ userPage: page }) => {
 test('changes the password', async ({ userPage: page, request }) => {
     await openProfile(page);
 
-    await page.getByLabel(tr('password')).fill('new-marie-password');
+    await page.getByLabel(tr('password'), { exact: true }).fill('new-marie-password');
+    await page.getByLabel(tr('currentPassword')).fill('marie-password');
     await page.getByRole('button', { name: tr('save') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('profileUpdated'));
 
     const login = await request.post('/api/user/login', { data: { username: 'marie', password: 'new-marie-password' } });
     expect(login.ok()).toBeTruthy();
+});
+
+test('asks the current password to change the password or the email', async ({ userPage: page, request }) => {
+    await openProfile(page);
+
+    // Not asked for the other fields
+    await expect(page.getByLabel(tr('currentPassword'))).toHaveCount(0);
+
+    // A wrong current password: nothing is changed
+    await page.getByLabel(tr('password'), { exact: true }).fill('new-marie-password');
+    await page.getByLabel(tr('currentPassword')).fill('not-her-password');
+    await page.getByRole('button', { name: tr('save') }).click();
+    await expect(page.locator('.toast')).toHaveText(tr('apiErrors.current_password_invalid'));
+    expect((await request.post('/api/user/login', { data: { username: 'marie', password: 'new-marie-password' } })).status()).toBe(401);
+
+    // A new password of less than 8 characters is refused before any request
+    await page.getByLabel(tr('password'), { exact: true }).fill('short');
+    await page.getByRole('button', { name: tr('save') }).click();
+    await expect(page.locator('.toast')).toHaveText(tr('passwordTooShort'));
+
+    // A new email asks it too
+    await page.getByLabel(tr('password'), { exact: true }).fill('');
+    await page.getByLabel(tr('email'), { exact: true }).fill('marie.martin@example.com');
+    await page.getByLabel(tr('currentPassword')).fill('marie-password');
+    await page.getByRole('button', { name: tr('save') }).click();
+    await expect(page.locator('.toast')).toHaveText(tr('profileUpdated'));
+    await expect(page.getByLabel(tr('currentPassword'))).toHaveCount(0);
 });
 
 test('a new password closes the other sessions and keeps this one', async ({ userPage: page, request }) => {
@@ -94,7 +122,8 @@ test('a new password closes the other sessions and keeps this one', async ({ use
     const before = await sessionCookie(page);
     await openProfile(page);
 
-    await page.getByLabel(tr('password')).fill('new-marie-password');
+    await page.getByLabel(tr('password'), { exact: true }).fill('new-marie-password');
+    await page.getByLabel(tr('currentPassword')).fill('marie-password');
     await page.getByRole('button', { name: tr('save') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('profileUpdated'));
 

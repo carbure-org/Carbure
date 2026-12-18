@@ -8,12 +8,14 @@
  * referential of the labels of suspicious bank transactions reported publicly (SEPA
  * direct debits without a mandate, hidden card subscriptions...).
  *
- * The server downloads bsl-fr.yaml from GitHub when the option is on, at most once a
- * day, and keeps the entries it uses in data/cache/scamprint.json: nothing about the
- * instance is sent, a failure keeps the previous list. Only the labels are checked: the
- * normalization of the file, the patterns of its entries (with their channel: card,
- * SEPA direct debit, incoming transfer, PayPal) and its allowlist; not the scoring
- * heuristics. A match is a signal ("label reported by other victims"), never a verdict.
+ * The server checks bsl-fr.yaml on GitHub when the option is on, at most once a week,
+ * and downloads it only when it changed (conditional request with the ETag of the last
+ * download, then a hash of its content); it keeps the entries it uses in
+ * data/cache/scamprint.json: nothing about the instance is sent, a failure keeps the
+ * previous list. Only the labels are checked: the normalization of the file, the
+ * patterns of its entries (with their channel: card, SEPA direct debit, incoming
+ * transfer, PayPal) and its allowlist; not the scoring heuristics. A match is a signal
+ * ("label reported by other victims"), never a verdict.
  *
  * @author     Ludovic Toinel
  * @copyright  2026 Carbure App
@@ -21,6 +23,7 @@
 
 namespace Carbure\Lib;
 
+use CurlHandle;
 use Error;
 use Throwable;
 
@@ -38,8 +41,8 @@ final class ScamPrint {
     /** Setting of the option ("1": on) */
     public const SETTING = 'lab_scamprint';
 
-    /** Seconds between two downloads */
-    public const INTERVAL = 86400;
+    /** Seconds between two checks of the referential (a week) */
+    public const INTERVAL = 604800;
 
     /** Largest referential accepted (bytes) */
     private const MAX_SIZE = 1048576;
@@ -74,6 +77,9 @@ final class ScamPrint {
 
     /** @var array<string, mixed>|null The referential read in this request */
     private static ?array $list = null;
+
+    /** ETag of the last answer of GitHub (null: none) */
+    private static ?string $etag = null;
 
     /**
      * Whether the option is on.
@@ -122,13 +128,15 @@ final class ScamPrint {
     }
 
     /**
-     * Download the referential again when the option is on and the last download is a
-     * day old (or always, $force). A failure keeps the previous referential, and is kept
-     * for the administrators.
+     * Check the referential again when the option is on and the last check is a week old
+     * (or always, $force), and keep it only when it changed: a conditional request (the
+     * ETag of the last download), then a hash of its content. A failure keeps the previous
+     * referential, and is kept for the administrators.
      *
-     * @param callable|null $fetch The referential, raw (null: failed); the HTTP call by default
+     * @param callable|null $fetch The referential, raw, given the ETag kept ('' if none): null if
+     *                             failed, false if not modified; the HTTP call by default
      * @param int|null      $now   Current time (tests)
-     * @param bool          $force Even if the last download is recent
+     * @param bool          $force Even if the last check is recent
      * @return bool Whether a new referential was kept
      */
     public static function refresh(?callable $fetch = null, ?int $now = null, bool $force = false): bool
@@ -139,11 +147,7 @@ final class ScamPrint {
         }
         Setting::set('lab_scamprint_checked_at', date('Y-m-d H:i:s', $now));
         try {
-            $yaml = ($fetch ?? [self::class, 'fetch'])();
-            if (!is_string($yaml)) {
-                throw new Error('the referential cannot be downloaded');
-            }
-            self::save(self::compile(Yaml::parse($yaml)));
+            $changed = self::update($fetch ?? [self::class, 'fetch']);
         } catch (Throwable $e) {
             $message = mb_substr($e->getMessage(), 0, 200);
             Logger::warn("ScamPrint not updated: $message");
@@ -151,7 +155,7 @@ final class ScamPrint {
             return false;
         }
         Setting::set('lab_scamprint_error', '');
-        return true;
+        return $changed;
     }
 
     /**
@@ -546,6 +550,36 @@ final class ScamPrint {
     }
 
     /**
+     * Download the referential when it changed, and keep it.
+     *
+     * @param callable $fetch The referential, raw, given the ETag kept (null: failed, false: not modified)
+     * @return bool Whether a new referential was kept (false: unchanged)
+     * @throws Error If it cannot be downloaded, read or kept
+     */
+    private static function update(callable $fetch): bool
+    {
+        // Without a referential kept, nothing to compare with: downloaded in full
+        $known = self::list() !== null;
+        self::$etag = null;
+        $yaml = $fetch($known ? Setting::get('lab_scamprint_etag') : '');
+        if ($yaml === false && $known) {
+            return false;
+        }
+        if (!is_string($yaml)) {
+            throw new Error('the referential cannot be downloaded');
+        }
+        $hash = hash('sha256', $yaml);
+        $changed = false;
+        if (!$known || $hash !== Setting::get('lab_scamprint_hash')) {
+            self::save(self::compile(Yaml::parse($yaml)));
+            Setting::set('lab_scamprint_hash', $hash);
+            $changed = true;
+        }
+        Setting::set('lab_scamprint_etag', self::$etag ?? '');
+        return $changed;
+    }
+
+    /**
      * The referential kept, null if none (never downloaded, or an unreadable cache).
      *
      * @return array<string, mixed>|null
@@ -592,7 +626,7 @@ final class ScamPrint {
     }
 
     /**
-     * Whether the last download is a day old (or there was none).
+     * Whether the last check is a week old (or there was none).
      *
      * @param int $now Current time
      * @return bool
@@ -604,17 +638,20 @@ final class ScamPrint {
     }
 
     /**
-     * The referential from GitHub.
+     * The referential from GitHub, unless it did not change since the ETag given (its
+     * ETag kept in self::$etag).
      *
-     * @return string|null Its content, null when it cannot be downloaded
+     * @param string $etag ETag of the referential kept ('': none, downloaded in full)
+     * @return string|false|null Its content, false when not modified, null when it cannot be downloaded
      */
-    private static function fetch(): ?string
+    private static function fetch(string $etag = ''): string|false|null
     {
         $test = getenv(self::TEST_URL_VARIABLE);
         $test = is_string($test) && $test !== '' ? $test : null;
         $curl = curl_init($test ?? self::URL);
         curl_setopt_array($curl, [
-            CURLOPT_HTTPHEADER => ['User-Agent: Carbure'],
+            CURLOPT_HTTPHEADER => self::headers($etag),
+            CURLOPT_HEADERFUNCTION => self::header(...),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 3,
             CURLOPT_TIMEOUT => 10,
@@ -625,10 +662,44 @@ final class ScamPrint {
         ]);
         $response = curl_exec($curl);
         $code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        if ($code === 304) {
+            return false;
+        }
         if (!is_string($response) || ($code !== 200 && $code !== 0) || strlen($response) > self::MAX_SIZE) {
             Logger::info("ScamPrint cannot be downloaded: " . (is_string($response) ? "HTTP $code" : curl_error($curl)));
             return null;
         }
         return $response;
+    }
+
+    /**
+     * The headers of the request: a conditional one with the ETag kept, GitHub then
+     * answers 304, without the file, when it did not change.
+     *
+     * @param string $etag ETag of the referential kept ('': none)
+     * @return list<string>
+     */
+    private static function headers(string $etag): array
+    {
+        $headers = ['User-Agent: Carbure'];
+        if (preg_match('/^(W\/)?"[^"\r\n]{1,200}"$/', $etag) === 1) {
+            $headers[] = "If-None-Match: $etag";
+        }
+        return $headers;
+    }
+
+    /**
+     * Keep the ETag of an answer (header callback of cURL).
+     *
+     * @param CurlHandle $curl   The handle
+     * @param string     $header One header line
+     * @return int Its length (read)
+     */
+    private static function header(CurlHandle $curl, string $header): int
+    {
+        if (preg_match('/^etag:\s*((W\/)?"[^"\r\n]{1,200}")\s*$/i', $header, $match) === 1) {
+            self::$etag = $match[1];
+        }
+        return strlen($header);
     }
 }

@@ -46,7 +46,7 @@ class SessionTest extends DatabaseTestCase
         $phone = $this->session('user', 'userpass');
         $portal = $this->session('user', 'userpass');
 
-        $updated = User::update(self::USER, password: 'new-password');
+        $updated = User::update(self::USER, password: 'new-password', current_password: 'userpass');
 
         // The session that changed the password goes on with a new token
         $this->assertSame('user', $updated['username']);
@@ -189,7 +189,7 @@ class SessionTest extends DatabaseTestCase
         Jwt::forget();
         try {
             // The password still changes, the sessions stay open
-            $updated = User::update(self::USER, password: 'new-password');
+            $updated = User::update(self::USER, password: 'new-password', current_password: 'userpass');
             $this->assertArrayNotHasKey('session', $updated);
             $this->assertTrue($this->accepted($token));
             try {
