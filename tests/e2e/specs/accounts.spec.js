@@ -100,8 +100,8 @@ test('synchronizes every account at once', async ({ adminPage: page }) => {
     await expect(account(page, 'DEMO0000001@bnp').locator('.account-sync-state')).toHaveText(tr('lastSync_OK'));
     await expect(account(page, 'fail@bank').locator('.account-sync-state')).toHaveText(tr('lastSync_ERROR'));
     await expect(page.getByRole('button', { name: tr('syncAllAccounts') })).toBeEnabled();
-    // At least one account failed: the update of the bank modules is offered below the log
-    await expect(page.locator('.sync-woob-help').getByRole('button', { name: tr('woobUpdateButton') })).toBeVisible();
+    // At least one account failed: updating the bank modules is advised below the log
+    await expect(page.locator('.sync-woob-help')).toContainText(tr('syncWoobUpdateHelp'));
 });
 
 test('reports a synchronization error', async ({ adminPage: page }) => {
