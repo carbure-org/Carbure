@@ -337,6 +337,9 @@ keyword receives the category ("CARREFOUR" → Supermarket).
   goes before it. The existing
   rules keep the order of before version 1.14.0 (those with an amount first, then in the
   order they were created).
+- A rule gives a category **without subcategories**: when a subcategory is added, the
+  portal says how many rules still give the parent category, and the list of rules flags them
+  ("Parent category") so that they are moved to a subcategory.
 - A rule can be **disabled** without deleting it: it no longer categorizes anything, the
   transactions keep their category.
 - **Creating or editing a rule applies it immediately to the whole history**, including

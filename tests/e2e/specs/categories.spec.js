@@ -37,7 +37,8 @@ test('adds a sub-category with its color and icon', async ({ adminPage: page, ap
     await icon.click();
     await modal.getByRole('button', { name: tr('save') }).click();
 
-    await expect(page.locator('.toast')).toHaveText(tr('categoryAdded'));
+    // The rule LOYER gives Logement: to move to a sub-category (#608)
+    await expect(page.locator('.toast')).toHaveText(tr('categoryAddedParentRules', { count: 1, name: 'Logement' }));
     await expect(category(page, 'Électricité')).toBeVisible();
     expect(await apiCategories(api)).toMatchObject({ 'Électricité': { parent_category: 4, type: 'DEBIT', color: 'orange', icon: iconName } });
 });
@@ -83,6 +84,30 @@ test('a new category follows the color of the parent chosen, until a color is pi
     await modal.getByRole('button', { name: tr('save') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('categoryAdded'));
     expect(await apiCategories(api)).toMatchObject({ Bio: { parent_category: 1, color: 'pink' } });
+});
+
+test('a sub-category added under a category given by rules asks to move them, and the rules say so (#608)', async ({ adminPage: page }) => {
+    await openTab(page, tr('tabCategories'));
+    await page.getByRole('button', { name: tr('addCategory') }).click();
+    const modal = page.getByRole('dialog', { name: tr('addCategory') });
+    // The rule LOYER gives Logement
+    await modal.getByLabel(tr('categoryParent')).selectOption({ label: 'Logement' });
+    await modal.getByLabel(new RegExp(tr('categoryName'))).fill('Charges');
+    await modal.getByRole('button', { name: tr('save') }).click();
+    await expect(page.locator('.toast')).toHaveText(tr('categoryAddedParentRules', { count: 1, name: 'Logement' }));
+
+    await openTab(page, tr('tabRules'));
+    const loyer = page.locator('.rule-row').filter({ hasText: 'LOYER' });
+    await expect(loyer.locator('.rule-state-parent')).toContainText(tr('ruleOnParent'));
+    await expect(page.locator('.rule-row').filter({ hasText: 'SALAIRE' }).locator('.rule-state-parent')).toHaveCount(0);
+
+    // Its category picker offers the sub-categories only
+    await loyer.locator('.rule-open').click();
+    const edit = page.getByRole('dialog', { name: tr('editRule') });
+    await edit.locator('.category-picker-button').click();
+    await edit.locator('.category-picker-search input').fill('Logement');
+    await expect(edit.locator('.category-picker-option')).toHaveCount(1);
+    await expect(edit.locator('.category-picker-option')).toContainText('Charges');
 });
 
 test('modifies a category',async ({ adminPage: page, api }) => {

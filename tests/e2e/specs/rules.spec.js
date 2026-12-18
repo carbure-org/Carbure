@@ -65,7 +65,7 @@ test('adds a simple rule, previewed, then applied at once to the existing transa
     await expect(modal.getByRole('button', { name: tr('ruleConditionRemove', { number: 1 }) })).toHaveCount(0);
     await expect(condition(modal, 1).getByLabel(tr('ruleConditionValue'))).toBeFocused();
     await condition(modal, 1).getByLabel(tr('ruleConditionValue')).fill('boulangerie');
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
     // Counted once the typing stops, announced politely
     await expect(modal.locator('.rule-count')).toHaveAttribute('aria-live', 'polite');
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 1, categorized: 0 }));
@@ -76,7 +76,7 @@ test('adds a simple rule, previewed, then applied at once to the existing transa
     await expect(page.locator('.toast')).toHaveText(tr('ruleSavedApplied', { count: 1 }));
     // Added after the others
     await expect(summaries(page)).toHaveText(['SUPERMARCHE', 'RESTAURANT', 'LOYER', 'SALAIRE', 'BOULANGERIE']);
-    expect((await categories(api))('CB BOULANGERIE PAUL')).toBe(1);
+    expect((await categories(api))('CB BOULANGERIE PAUL')).toBe(2);
 });
 
 test('refuses a rule whose condition has no value', async ({ adminPage: page }) => {
@@ -95,7 +95,7 @@ test('refuses an invalid amount, with a message readable above the modal', async
     const modal = page.getByRole('dialog', { name: tr('addRuleTitle') });
     await condition(modal, 1).getByLabel(tr('ruleConditionField')).selectOption('amount');
     await condition(modal, 1).getByLabel(tr('ruleConditionAmount', { currency: '€' })).fill('dix');
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
     // No count for an amount that is not one
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreviewIncomplete'));
     await modal.getByRole('button', { name: tr('save') }).click();
@@ -154,7 +154,7 @@ test('a rule with several conditions, all of them or at least one, shown by its 
     // A direction has no comparison, its value is debit or credit
     await expect(condition(modal, 3).getByLabel(tr('ruleConditionOperator'))).toHaveCount(0);
     await expect(condition(modal, 3).getByLabel(tr('ruleConditionDirection'))).toHaveValue('debit');
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
 
     // Every condition: the bakery and the restaurant (whatever the other rules)
     const match = modal.getByRole('group', { name: tr('ruleMatch') });
@@ -162,7 +162,7 @@ test('a rule with several conditions, all of them or at least one, shown by its 
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 2, categorized: 0 }));
     // At least one: every expense
     await match.getByLabel(tr('ruleMatch_any')).check();
-    await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 8, categorized: 0 }));
+    await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 8, categorized: 2 }));
     await match.getByLabel(tr('ruleMatch_all')).check();
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 2, categorized: 0 }));
     expect(await contrastProblems(page, tr('addRuleTitle'))).toEqual([]);
@@ -171,12 +171,12 @@ test('a rule with several conditions, all of them or at least one, shown by its 
     // Only the bakery: the restaurant stays with the RESTAURANT rule, placed before
     await expect(page.locator('.toast')).toHaveText(tr('ruleSavedApplied', { count: 1 }));
     const summary = `Libellé commence par « CB » et montant < ${euros(50)} et débit`;
-    await expect(rule(page, summary, 'Alimentation')).toBeVisible();
+    await expect(rule(page, summary, 'Supermarché')).toBeVisible();
     const category = await categories(api);
-    expect([category('CB BOULANGERIE PAUL'), category('CB RESTAURANT LE PETIT ZINC')]).toEqual([1, 3]);
+    expect([category('CB BOULANGERIE PAUL'), category('CB RESTAURANT LE PETIT ZINC')]).toEqual([2, 3]);
 
     // Opened again: its conditions; one removed, the focus on the condition at its place
-    await rule(page, summary, 'Alimentation').click();
+    await rule(page, summary, 'Supermarché').click();
     const edit = page.getByRole('dialog', { name: tr('editRule') });
     await expect(condition(edit, 2).getByLabel(tr('ruleConditionAmount', { currency: '€' }))).toHaveValue('50.00');
     await expect(condition(edit, 2).getByLabel(tr('ruleConditionOperator'))).toHaveValue('<');
@@ -185,7 +185,7 @@ test('a rule with several conditions, all of them or at least one, shown by its 
     await expect(condition(edit, 2).getByLabel(tr('ruleConditionField'))).toBeFocused();
     await expect(condition(edit, 2).getByLabel(tr('ruleConditionField'))).toHaveValue('direction');
     await edit.getByRole('button', { name: tr('save') }).click();
-    await expect(rule(page, 'Libellé commence par « CB » et débit', 'Alimentation')).toBeVisible();
+    await expect(rule(page, 'Libellé commence par « CB » et débit', 'Supermarché')).toBeVisible();
 
     const saved = (await (await api.get('/api/rule')).json()).at(-1);
     expect([saved.match, saved.conditions]).toEqual(['all', [
@@ -299,12 +299,12 @@ test('keeps the existing categories: the rules only categorize the uncategorized
     const modal = page.getByRole('dialog', { name: tr('addRuleTitle') });
     await expect(modal.getByText(tr('ruleAppliesToUncategorized'))).toBeVisible();
     await condition(modal, 1).getByLabel(tr('ruleConditionValue')).fill('CB');
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
     await modal.getByRole('button', { name: tr('save') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('ruleSavedApplied', { count: 1 }));
 
     const category = await categories(api);
-    expect([category('CB BOULANGERIE PAUL'), category('CB SUPERMARCHE CASINO'), category('CB RESTAURANT LE PETIT ZINC')]).toEqual([1, 2, 3]);
+    expect([category('CB BOULANGERIE PAUL'), category('CB SUPERMARCHE CASINO'), category('CB RESTAURANT LE PETIT ZINC')]).toEqual([2, 2, 3]);
 
     await applyRules(page, 'applyRulesHelpUncategorized');
     await expect(page.locator('.toast')).toHaveText(tr('rulesAppliedUncategorized', { count: 0 }));
@@ -349,12 +349,12 @@ test('two rules with the same keyword, one with an amount: placed first, PAYPAL 
     expect((await api.post('/api/category', { data: { name: 'Spotify', type: 'DEBIT' } })).ok()).toBe(true);
     await openTab(page, tr('tabRules'));
 
-    // PAYPAL, any amount: Alimentation
+    // PAYPAL, any amount: Supermarché
     await page.getByRole('button', { name: tr('addRuleTitle') }).click();
     let modal = page.getByRole('dialog', { name: tr('addRuleTitle') });
     await condition(modal, 1).getByLabel(tr('ruleConditionValue')).fill('PAYPAL');
     await expect(condition(modal, 1).getByLabel(tr('ruleConditionValue'))).toHaveAccessibleDescription(tr('ruleConditionsHelp'));
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
     await modal.getByRole('button', { name: tr('save') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('ruleSavedApplied', { count: 2 }));
 
@@ -373,7 +373,7 @@ test('two rules with the same keyword, one with an amount: placed first, PAYPAL 
     // Listed compactly with its amount, readable at rest and on hover
     const withAmount = rule(page, `PAYPAL · ${euros(10)}`, 'Spotify');
     await expect(withAmount).toContainText(`PAYPAL · ${euros(10)}`);
-    await expect(rule(page, 'PAYPAL', 'Alimentation')).toBeVisible();
+    await expect(rule(page, 'PAYPAL', 'Supermarché')).toBeVisible();
     expect(await contrastProblems(page, tr('tabRules'))).toEqual([]);
 
     // Placed before the rule without amount, and applied at once: Spotify wins
@@ -382,7 +382,7 @@ test('two rules with the same keyword, one with an amount: placed first, PAYPAL 
 
     const spotify = (await (await api.get('/api/category')).json()).find(c => c.name === 'Spotify');
     const category = await categories(api);
-    expect([category('PAYPAL SPOTIFY'), category('PAYPAL EBAY')]).toEqual([Number(spotify.id), 1]);
+    expect([category('PAYPAL SPOTIFY'), category('PAYPAL EBAY')]).toEqual([Number(spotify.id), 2]);
 
     // Opened again: its amount in the field
     await withAmount.click();

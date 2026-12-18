@@ -341,6 +341,9 @@ courante est une règle simple, un **mot-clé** : toute transaction dont le libe
   règles peuvent ainsi partager un mot-clé : « PAYPAL · 10,00 € » → Spotify, ajoutée après
   « PAYPAL » → Shopping, se place tout de même avant elle. Les règles existantes gardent l'ordre d'avant la version 1.14.0
   (celles avec un montant d'abord, puis dans l'ordre de leur création).
+- Une règle donne une catégorie **sans sous-catégorie** : à l'ajout d'une sous-catégorie, le
+  portail indique combien de règles visent encore la catégorie parente, et la liste des règles
+  les signale (« Catégorie parente ») pour les réaffecter à une sous-catégorie.
 - Une règle peut être **désactivée** sans être supprimée : elle ne catégorise plus rien,
   les transactions gardent leur catégorie.
 - **Créer ou modifier une règle l'applique tout de suite à tout l'historique**, transactions

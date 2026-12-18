@@ -180,7 +180,7 @@ export function createCategoriesModule(getApiService) {
                     const fields = { name: form.name.trim(), type: form.type, parent_category: Number(form.parent_category), icon: form.icon, color: form.color };
                     if (form.id === null) {
                         await getApiService().createCategory(fields);
-                        this.showToast(this.t('categoryAdded'));
+                        this.showToast(await this.categoryAddedMessage(fields.parent_category));
                     } else {
                         await getApiService().updateCategory({ id: form.id, ...fields });
                         this.showToast(this.t('categoryUpdated'));
@@ -192,6 +192,28 @@ export function createCategoriesModule(getApiService) {
                 } finally {
                     this.savingCategory = false;
                 }
+            },
+
+            /**
+             * Message of a category added: a sub-category says how many rules still give its
+             * parent, to move them to a sub-category (#608)
+             * @param {number} parent - Parent category (0: top level)
+             * @returns {Promise<string>}
+             */
+            async categoryAddedMessage(parent) {
+                if (!parent) {
+                    return this.t('categoryAdded');
+                }
+                try {
+                    const count = (await getApiService().fetchRules()).filter(rule => Number(rule.category) === parent).length;
+                    const category = this.categories.find(c => Number(c.id) === parent);
+                    if (count > 0 && category) {
+                        return this.t('categoryAddedParentRules', { count, name: category.name });
+                    }
+                } catch (error) {
+                    // The rules are only a hint: the category is added
+                }
+                return this.t('categoryAdded');
             },
 
             /**
