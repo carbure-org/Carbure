@@ -522,9 +522,9 @@ accounts; it has no synchronization button.
   live, the woob debug logs (requests to the bank, trace of the Python error),
   to an administrator only. The system command run for each step (`Woob command …`)
   always appears there. When woob fails, a link opens the search for woob tickets
-  on the module concerned. After a failed synchronization, whatever the error, the
-  **Update the bank modules** button is also offered below the log (an
-  outdated woob module is the most frequent cause). If no account could be synchronized, categorization
+  on the module concerned. After a failed synchronization, whatever the error, a
+  message below the log advises updating the bank modules with the header's
+  **Update the bank modules** button (an outdated woob module is the most frequent cause). If no account could be synchronized, categorization
   is skipped: only the error is notified. During a synchronization, the tab icon spins.
 
 The synchronization of every account is scheduled on the server side (`SYNC_INTERVAL` with

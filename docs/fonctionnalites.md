@@ -69,7 +69,7 @@ bancaire tiers, pas de cloud. Les modules woob couvrent surtout les **banques fr
   (« Compte joint »). **Supprimer une connexion** fait oublier ses identifiants à woob et ne
   suit plus ses comptes ; leurs transactions sont conservées.
 - **Modules bancaires** : quand le site d'une banque change, woob publie un correctif de son
-  module ; un administrateur met à jour les modules depuis l'onglet Comptes (aussi proposé
+  module ; un administrateur met à jour les modules depuis l'onglet Comptes (conseillé
   sous le journal d'une synchronisation en échec), après avoir approuvé la clé du dépôt de
   woob la première fois (voir [Sécurité](securite.md)).
 - Les **comptes suivis** sont communs au foyer : chacun indique qui l'a ajouté, la date et le

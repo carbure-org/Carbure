@@ -4338,7 +4338,7 @@ button .material-icons {
     margin-bottom: 10px;
 }
 
-/* Failed synchronization: update of the bank modules offered below the log */
+/* Failed synchronization: hint to update the bank modules, below the log */
 .sync-woob-help {
     display: flex;
     flex-wrap: wrap;

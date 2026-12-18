@@ -2101,13 +2101,9 @@
                             <ol v-if="showSyncLog" class="sync-log" aria-live="polite" tabindex="0" :aria-label="t('syncLogLabel')">
                                 <li v-for="(line, i) in syncLog" :key="i" :class="{ 'sync-log-debug': line.startsWith('Woob debug '), 'sync-log-command': line.startsWith('Woob command ') }">{{ line }}</li>
                             </ol>
-                            <!-- Failed synchronization: an outdated woob module is the most common cause -->
+                            <!-- Failed synchronization: an outdated woob module is the most common cause, updated from the button of the panel header -->
                             <div v-if="isAdmin && syncStatus === 'error'" class="sync-woob-help">
-                                <p id="sync-woob-help-text" class="sync-woob-help-text">{{ t('syncWoobUpdateHelp') }}</p>
-                                <button type="button" class="btn-secondary woob-update-button sync-woob-update" @click="openWoobUpdate()" :disabled="woobUpdate.running" aria-describedby="sync-woob-help-text">
-                                    <span class="material-icons" :class="{ spin: woobUpdate.running }" aria-hidden="true">system_update_alt</span>
-                                    {{ t('woobUpdateButton') }}
-                                </button>
+                                <p class="sync-woob-help-text">{{ t('syncWoobUpdateHelp') }}</p>
                             </div>
                         </section>
 

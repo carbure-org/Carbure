@@ -69,7 +69,7 @@ aggregator, no cloud. woob modules mostly cover **French banks**.
   ("Joint account"). **Deleting a connection** makes woob forget its credentials and stops
   following its accounts; their transactions are kept.
 - **Bank modules**: when a bank's website changes, woob publishes a fix for its
-  module; an administrator updates the modules from the Accounts tab (also offered
+  module; an administrator updates the modules from the Accounts tab (advised
   under the log of a failed synchronization), after approving the key of woob's
   repository the first time (see [Security](securite.md)).
 - **Followed accounts** are shared by the household: each one shows who added it, and the date and
