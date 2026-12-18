@@ -347,14 +347,14 @@ class WoobTest extends TestCase
 
     public function testTheAccountIsFoundInTheListOfItsBackend()
     {
-        // First step of a synchronization (#43): only the accounts of its backend, only their id
+        // First step of a synchronization (#43): only the accounts of its backend, their id and balance (#652)
         $commands = [];
         $account = Woob::findAccount('111@bnp', false, null, null, function ($command) use (&$commands) {
             $commands[] = $command;
         });
-        $this->assertSame(['id' => '111@bnp'], $account);
+        $this->assertSame(['id' => '111@bnp', 'balance' => '-42.1', 'currency' => 'EUR'], $account);
         $this->assertCount(1, $commands);
-        $this->assertStringContainsString("bank list -b 'bnp' -f json -s id", $commands[0]);
+        $this->assertStringContainsString("bank list -b 'bnp' -f json -s id,balance,currency", $commands[0]);
     }
 
     public function testAnAccountNotListedByTheBankFails()

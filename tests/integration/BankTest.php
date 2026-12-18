@@ -33,7 +33,8 @@ class BankTest extends DatabaseTestCase
         $accounts = Bank::get();
         // 111@bnp is followed twice (by two users): listed once
         $this->assertSame(['fail@bank', '111@bnp'], array_column($accounts, 'bankId'));
-        $this->assertSame(['bankId' => '111@bnp', 'account_number' => '111', 'bank_name' => 'bnp', 'label' => null, 'manual' => false],
+        $this->assertSame(['bankId' => '111@bnp', 'account_number' => '111', 'bank_name' => 'bnp', 'label' => null, 'manual' => false,
+                           'balance' => null, 'currency' => null, 'balance_at' => null],
             array_diff_key($accounts[1], ['id' => true]));
         $this->assertGreaterThan(0, $accounts[1]['id']);
 
@@ -741,6 +742,39 @@ class BankTest extends DatabaseTestCase
         $this->assertNotEmpty($accounts['fail@bank']['last_sync_message']);
     }
 
+    public function testSyncKeepsTheBalanceOfEachAccount()
+    {
+        $this->loginAs(self::ADMIN);
+        $this->sync();
+
+        // Read by the listing of the accounts that starts the synchronization (#652)
+        $this->loginAs(self::USER);
+        $accounts = array_column(Bank::get(), null, 'bankId');
+        $this->assertSame(-42.1, $accounts['111@bnp']['balance']);
+        $this->assertSame('EUR', $accounts['111@bnp']['currency']);
+        $this->assertNotNull($accounts['111@bnp']['balance_at']);
+        // The synchronization failed before the listing: no balance
+        $this->assertNull($accounts['fail@bank']['balance']);
+        $this->assertNull($accounts['fail@bank']['balance_at']);
+    }
+
+    public function testABalanceTheBankDoesNotGiveKeepsThePreviousOne()
+    {
+        $this->loginAs(self::ADMIN);
+        Bank::create('222', 'bnp');
+        Bank::create('333', 'bnp');
+        Db::execute("UPDATE bank_account SET balance = 10.5, balance_currency = 'EUR', balance_at = '2026-01-02 03:04:05'
+                     WHERE account_number IN ('222', '333')", "");
+        $this->sync();
+
+        $accounts = array_column(Bank::get(), null, 'bankId');
+        // 222: woob lists a balance it could not read; 333: no balance at all
+        foreach (['222@bnp', '333@bnp'] as $bankId) {
+            $this->assertSame(10.5, $accounts[$bankId]['balance'], $bankId);
+            $this->assertSame('2026-01-02 03:04:05', $accounts[$bankId]['balance_at'], $bankId);
+        }
+    }
+
     public function testSyncOneAccount()
     {
         $this->loginAs(self::ADMIN);
@@ -753,7 +787,7 @@ class BankTest extends DatabaseTestCase
         $this->assertStringContainsString('Syncing 111@bnp', $output);
         $this->assertStringNotContainsString('fail@bank', $output);
         // The system command of each step, in the progress: the accounts listed first (#43)
-        $this->assertMatchesRegularExpression("/data: Syncing 111@bnp \\(accounts\\).*data: Woob command 111@bnp: .* bank list -b 'bnp' -f json -s id"
+        $this->assertMatchesRegularExpression("/data: Syncing 111@bnp \\(accounts\\).*data: Woob command 111@bnp: .* bank list -b 'bnp' -f json -s id,balance,currency"
             . ".*data: Syncing 111@bnp \\(coming\\)/s", $output);
         $this->assertMatchesRegularExpression("/data: Woob command 111@bnp: .* bank coming '111@bnp' --count/", $output);
         $this->assertMatchesRegularExpression("/data: Woob command 111@bnp: .* bank history '111@bnp' --count/", $output);

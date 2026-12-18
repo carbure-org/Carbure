@@ -56,7 +56,7 @@ test('synchronizes one account', async ({ adminPage: page }) => {
     // (its accounts listed first, #43)
     await expect(commands).toHaveCount(3);
     await expect(commands.first()).toContainText("Woob command DEMO0000001@bnp:");
-    await expect(commands.first()).toContainText("bank list -b 'bnp' -f json -s id");
+    await expect(commands.first()).toContainText("bank list -b 'bnp' -f json -s id,balance,currency");
     await expect(commands.nth(1)).toContainText("bank coming 'DEMO0000001@bnp' --count");
     await expect(commands.nth(1)).not.toContainText('--logging');
 

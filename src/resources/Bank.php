@@ -55,12 +55,14 @@ final class Bank {
      * Each bank account is returned with bankId = account_number@bank_name
      * @return list<array<string, mixed>> List of bank accounts with bankId and details
      *               (label: name given to the account, null if none; manual: an account whose
-     *               transactions are entered by hand)
+     *               transactions are entered by hand; balance, currency and balance_at: the
+     *               balance read at the last synchronization that gave one, null if none)
      */
     #[ApiRoute('/bank', method: 'GET')]
     public static function get(): array
     {
-        $sql = "SELECT MIN(id) AS id, account_number, bank_name, MAX(label) AS label FROM bank_account
+        $sql = "SELECT MIN(id) AS id, account_number, bank_name, MAX(label) AS label, MAX(balance) AS balance,
+                       MAX(balance_currency) AS currency, MAX(balance_at) AS balance_at FROM bank_account
                 GROUP BY account_number, bank_name ORDER BY bank_name, account_number";
         $stmt = Db::execute($sql, "");
         $result = Db::result($stmt);
@@ -74,7 +76,10 @@ final class Bank {
                     'account_number' => $row['account_number'],
                     'bank_name' => $row['bank_name'],
                     'label' => $row['label'],
-                    'manual' => $row['bank_name'] === self::MANUAL
+                    'manual' => $row['bank_name'] === self::MANUAL,
+                    'balance' => $row['balance'] === null ? null : (float)$row['balance'],
+                    'currency' => $row['currency'],
+                    'balance_at' => $row['balance_at']
                 );
             }
         }
@@ -1063,7 +1068,7 @@ final class Bank {
     }
 
     /**
-     * One synchronization of an account: its accounts listed, coming then history. The coming transactions
+     * One synchronization of an account: its accounts listed (its balance kept), coming then history. The coming transactions
      * are best effort: their failure does not prevent the history, it is only noted
      * (unless the bank asks a validation, which the history would ask too).
      *
@@ -1078,12 +1083,13 @@ final class Bank {
         try {
             // The accounts are listed first: some modules only find the account afterwards (#43)
             Webservice::sendProgress("Syncing $bankId (accounts)...");
-            Woob::findAccount($bankId, $interactive, ...self::woobCallbacks($bankId, $debug));
+            $account = Woob::findAccount($bankId, $interactive, ...self::woobCallbacks($bankId, $debug));
         } catch (Exception $e) {
             Logger::error("Error syncing $bankId: " . $e->getMessage());
             Webservice::sendProgress("Error syncing $bankId: " . $e->getMessage());
             return [[], $e->getMessage(), ''];
         }
+        self::recordBalance($bankId, $account);
 
         [$created, $comingError] = self::syncComing($bankId, $interactive, $debug);
         try {
@@ -1244,6 +1250,35 @@ final class Bank {
         // transactions of the message moves the transactions
         if ($previous === null || $previous['last_sync_status'] !== $status
             || (!$success && $previous['last_sync_message'] !== $message)) {
+            Changes::touch('accounts');
+        }
+    }
+
+    /**
+     * Store the balance of an account as listed by woob at the start of its synchronization.
+     * A balance the bank does not give (not a number) keeps the one read before. The clients
+     * reload the accounts when the balance moved.
+     *
+     * @param string       $bankId  The account (account_number@bank_name)
+     * @param array<mixed> $account The account listed by woob (balance, currency)
+     * @return void
+     */
+    private static function recordBalance(string $bankId, array $account): void
+    {
+        $balance = $account['balance'] ?? null;
+        if (!is_numeric($balance)) {
+            return;
+        }
+        $balance = round((float)$balance, 2);
+        $currency = $account['currency'] ?? null;
+        $currency = is_string($currency) && preg_match('/^[A-Z]{3}$/', $currency) ? $currency : null;
+        [$number, $bank] = explode('@', $bankId, 2);
+        $previous = Db::queryOne("SELECT balance, balance_currency FROM bank_account WHERE account_number = ? AND bank_name = ? LIMIT 1",
+            "ss", $number, $bank);
+        Db::execute("UPDATE bank_account SET balance = ?, balance_currency = ?, balance_at = NOW() WHERE account_number = ? AND bank_name = ?",
+            "dsss", $balance, $currency, $number, $bank);
+        if ($previous === null || $previous['balance'] === null || (float)$previous['balance'] !== $balance
+            || $previous['balance_currency'] !== $currency) {
             Changes::touch('accounts');
         }
     }

@@ -622,7 +622,8 @@ final class Woob {
      * @param callable|null $onMessage   Receives each message of woob (interactive mode)
      * @param callable|null $onDebug     Receives each line of the debug logs of woob (woob_debug)
      * @param callable|null $onCommand   Receives the system command run (shown in the sync log)
-     * @return array<mixed> The account as listed by woob
+     * @return array<mixed> The account as listed by woob: id, balance, currency (when the bank
+     *               gives them)
      * @throws Exception If woob fails, or the account is not in the list
      */
     public static function findAccount(string $bankId, bool $interactive = false, ?callable $onMessage = null, ?callable $onDebug = null, ?callable $onCommand = null): array
@@ -631,8 +632,8 @@ final class Woob {
         if (str_starts_with($bankId, '-') || !preg_match(self::BACKEND_NAME, $backend)) {
             throw new Exception("Invalid bank account $bankId");
         }
-        // Only their id: the check needs nothing else of the accounts
-        $command = self::path() . " bank list -b " . escapeshellarg($backend) . self::readableOnly($backend) . " -f json -s id"
+        // Their id, and the balance kept for the home page of the portal (#652)
+        $command = self::path() . " bank list -b " . escapeshellarg($backend) . self::readableOnly($backend) . " -f json -s id,balance,currency"
             . self::loggingOptions();
         Logger::debug("Calling woob : $command");
         if ($onCommand !== null) {

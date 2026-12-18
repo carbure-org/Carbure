@@ -45,6 +45,9 @@ CREATE TABLE `bank_account` (
   `last_sync_at` datetime DEFAULT NULL,
   `last_sync_status` enum('OK','ERROR') DEFAULT NULL,
   `last_sync_message` varchar(500) DEFAULT NULL,
+  `balance` decimal(15,2) DEFAULT NULL COMMENT 'Balance given by the bank at the last synchronization that read it',
+  `balance_currency` char(3) DEFAULT NULL COMMENT 'ISO 4217 currency of the balance',
+  `balance_at` datetime DEFAULT NULL COMMENT 'When the balance was read',
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_account_user` (`account_number`,`bank_name`,`user_id`),
   KEY `FK_USER_ID` (`user_id`) USING BTREE,
@@ -473,7 +476,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-11-27_user_tokens_valid_after'),
 ('2026-11-28_user_role'),
 ('2026-11-29_category_rule'),
-('2026-12-18_user_drop_is_admin');
+('2026-12-18_user_drop_is_admin'),
+('2026-12-18_bank_account_balance');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;

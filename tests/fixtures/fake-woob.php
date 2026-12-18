@@ -9,7 +9,7 @@
  *                                                          a bank added with the login "2fa": a
  *                                                          two-factor authentication first, only
  *                                                          on a terminal)
- *        fake-woob.php bank list -b <backend> -f json -s id (their ids and those of the accounts
+ *        fake-woob.php bank list -b <backend> -f json -s id,balance,currency (ids, balances, and those of the accounts
  *                                                          below, except "unlisted@<backend>")
  *        fake-woob.php config info <module> -f json       (settings once installed, like woob 3.7)
  *        fake-woob.php config add <module> carbure_install_probe (installs the module; any
@@ -258,9 +258,12 @@ if (($argv[1] ?? '') === 'bank' && $type === 'list') {
         exit(0);
     }
     if (in_array('-s', $argv, true)) {
-        // Only the ids (first step of a synchronization): also the accounts of the tests,
-        // except "unlisted@<backend>"
-        echo json_encode(array_map(fn($account) => ['id' => "$account@$backend"],
+        // The ids and balances (first step of a synchronization): also the accounts of the
+        // tests, except "unlisted@<backend>"; "111" and the demo ones give a balance, "222" a
+        // balance woob could not read
+        $balances = ['DEMO0000001' => '1234.56', '00087654321' => '5000.00', '111' => '-42.1', '222' => null];
+        echo json_encode(array_map(fn($account) => ['id' => "$account@$backend"]
+                + (array_key_exists($account, $balances) ? ['balance' => $balances[$account], 'currency' => 'EUR'] : []),
             ['DEMO0000001', '00087654321', '1', '111', '123', '222', '333', 'fail', 'empty', 'broken',
              'forbidden', 'slow', 'nocoming', 'validate', 'expired', '2fa', 'labelonly'])) . "\n";
         exit(0);
