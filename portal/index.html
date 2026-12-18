@@ -1814,6 +1814,9 @@
                                         </span>
                                     </button>
                                     <span v-if="!ruleEnabled(rule)" class="rule-state">{{ t('ruleStateDisabled') }}</span>
+                                    <span v-if="ruleOnParent(rule)" class="rule-state rule-state-parent">
+                                        <span class="material-icons inline-icon" aria-hidden="true">warning</span>{{ t('ruleOnParent') }}
+                                    </span>
                                     <div class="rule-actions">
                                         <label class="toggle-switch rule-toggle" :class="{ on: ruleEnabled(rule) }" :title="t('ruleEnabledOf', { rule: ruleLabel(rule) })">
                                             <input type="checkbox" role="switch" :checked="ruleEnabled(rule)" :aria-busy="togglingRule === rule.id ? 'true' : null"
@@ -4166,7 +4169,7 @@
                     </fieldset>
                     <div class="form-group">
                         <label>{{ t('categoryLabel') }} *</label>
-                        <category-picker v-model="ruleForm.category" :categories="ruleCategories" :t="t"
+                        <category-picker leaves-only v-model="ruleForm.category" :categories="ruleCategories" :t="t"
                                          :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
                     </div>
                     <div class="rule-count" aria-live="polite">
