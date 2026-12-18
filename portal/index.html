@@ -2705,16 +2705,19 @@
                             <p v-if="logTruncated" class="rules-help">{{ t('logsTruncated') }}</p>
                             <div v-if="!logEntries.length && !loadingLogs" class="transactions-hint">{{ t('logsEmpty') }}</div>
                             <ol v-else class="log-entries" aria-live="polite">
-                                <li v-for="(entry, i) in logEntries" :key="i" class="log-entry" :class="'log-' + entry.level.toLowerCase()">
-                                    <div class="log-entry-head">
+                                <li v-for="(entry, i) in logEntries" :key="i" class="log-entry" :class="['log-' + entry.level.toLowerCase(), { open: openLogEntries[i] }]">
+                                    <div class="log-entry-head" @click="toggleLogEntry(i)">
+                                        <button type="button" class="log-toggle" @click.stop="toggleLogEntry(i)" :aria-expanded="openLogEntries[i] ? 'true' : 'false'" :aria-controls="'log-message-' + i" :title="t(openLogEntries[i] ? 'logsHideMessage' : 'logsShowMessage')" :aria-label="t(openLogEntries[i] ? 'logsHideMessage' : 'logsShowMessage')">
+                                            <span class="material-icons" aria-hidden="true">{{ openLogEntries[i] ? 'expand_more' : 'chevron_right' }}</span>
+                                        </button>
                                         <span class="log-level">{{ entry.level }}</span>
                                         <time class="log-time">{{ entry.time }}</time>
-                                        <button type="button" class="log-uid" @click="filterLogUid(entry.uid)" :title="t('logsByUid')" :aria-label="t('logsByUid') + ' ' + entry.uid">{{ entry.uid }}</button>
+                                        <button type="button" class="log-uid" @click.stop="filterLogUid(entry.uid)" :title="t('logsByUid')" :aria-label="t('logsByUid') + ' ' + entry.uid">{{ entry.uid }}</button>
                                         <span v-if="entry.ip" class="log-ip" :title="t('logsIp')"><span class="material-icons" aria-hidden="true">public</span>{{ entry.ip }}</span>
                                         <span v-if="entry.user" class="log-user" :title="t('logsUser')"><span class="material-icons" aria-hidden="true">person</span>{{ logUserName(entry.user) }}</span>
                                         <span class="log-caller">{{ entry.caller }}</span>
                                     </div>
-                                    <pre class="log-message">{{ entry.message }}</pre>
+                                    <pre v-show="openLogEntries[i]" :id="'log-message-' + i" class="log-message">{{ entry.message }}</pre>
                                 </li>
                             </ol>
                         </section>

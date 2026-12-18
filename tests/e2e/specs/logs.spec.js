@@ -33,3 +33,18 @@ test('shows all the entries of a request', async ({ adminPage: page }) => {
     }).toPass();
     await expect(page.locator('.log-uid', { hasText: value }).first()).toBeVisible();
 });
+
+test('folds the message of an entry until its line is clicked', async ({ adminPage: page }) => {
+    await openTab(page, tr('tabLogs'));
+
+    const entry = page.locator('.log-entry').first();
+    const message = entry.locator('.log-message');
+    await expect(message).toBeHidden();
+
+    await entry.locator('.log-time').click();
+    await expect(message).toBeVisible();
+    await expect(entry.locator('.log-toggle')).toHaveAttribute('aria-expanded', 'true');
+
+    await entry.getByRole('button', { name: tr('logsHideMessage') }).click();
+    await expect(message).toBeHidden();
+});
