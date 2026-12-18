@@ -72,6 +72,10 @@ upgrade of the package takes care of them (see
 - **AI agent (MCP)**: the token in the URL (`?token=`) is refused by default, and a portal
   session is never accepted there.
 - The last administrator can no longer be removed or demoted.
+- Changing your password or your email asks for the **current password**, and a password
+  has 8 characters at least.
+- Internal errors (database, PHP error) answer `500 Internal server error` with their
+  `uid`: the detail stays in the logs.
 - The Docker image ships the Alpine fixes released since 1.13.0
   (OpenSSL, BusyBox, libxml2, Expat, nginx).
 

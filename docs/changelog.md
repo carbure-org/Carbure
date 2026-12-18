@@ -77,6 +77,10 @@ Sauvegardez la base avant chaque mise à jour.
 - **Agent IA (MCP)** : le jeton dans l'URL (`?token=`) est refusé par défaut, et une
   session du portail n'y est jamais acceptée.
 - Le dernier administrateur ne peut plus être supprimé ni rétrogradé.
+- Changer son mot de passe ou son e-mail demande le **mot de passe actuel**, et un mot de
+  passe a 8 caractères au minimum.
+- Les erreurs internes (base de données, erreur de PHP) répondent `500 Internal server
+  error` avec leur `uid` : le détail reste dans les journaux.
 - L'image Docker embarque les correctifs Alpine publiés depuis la 1.13.0
   (OpenSSL, BusyBox, libxml2, Expat, nginx).
 
