@@ -405,7 +405,7 @@ final class Webservice {
             // settings: the bank credentials sent to woob, whatever their names;
             // file: an imported bank statement (household data, large);
             // datasets: the rows of an imported backup (household data, large)
-            if (in_array(strtolower((string)$key), ['password', 'token', 'settings', 'admin_password', 'db_password',
+            if (in_array(strtolower((string)$key), ['password', 'current_password', 'token', 'settings', 'admin_password', 'db_password',
                     'code', 'code_verifier', 'refresh_token', 'access_token', 'client_secret', 'file', 'smtp_password',
                     'datasets', 'push_api_key', 'api_key', 'mfa_token', 'secret', 'otpauth', 'recovery_codes'], true)) {
                 $data[$key] = '***';

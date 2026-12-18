@@ -420,7 +420,7 @@ class MfaTest extends DatabaseTestCase
         User::update(self::USER, null, 'Ugo');
         $this->assertSame(1, (int)Db::queryOne("SELECT COUNT(*) AS c FROM mfa_trusted_browser", "")['c']);
 
-        User::update(self::USER, null, null, null, 'new-password');
+        User::update(self::USER, null, null, null, 'new-password', current_password: 'userpass');
         $this->assertSame(0, (int)Db::queryOne("SELECT COUNT(*) AS c FROM mfa_trusted_browser", "")['c']);
     }
 

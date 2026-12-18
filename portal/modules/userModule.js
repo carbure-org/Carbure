@@ -153,8 +153,8 @@ export function createUserModule(getApiService) {
                     return false;
                 }
 
-                // Password strength check (minimum 6 characters)
-                if (this.userFormData.password && this.userFormData.password.length < 6) {
+                // Password strength check (minimum 8 characters)
+                if (this.userFormData.password && this.userFormData.password.length < 8) {
                     this.showToast(this.t('passwordTooShort'));
                     return false;
                 }

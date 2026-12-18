@@ -2919,6 +2919,12 @@
                                     <input id="profile-password" type="password" v-model="profileForm.password" autocomplete="new-password" />
                                     <small>{{ t('leaveBlankPassword') }}</small>
                                 </div>
+                                <!-- Asked only to change the password or the email (#637) -->
+                                <div v-if="profileNeedsCurrentPassword" class="form-group">
+                                    <label for="profile-current-password">{{ t('currentPassword') }}</label>
+                                    <input id="profile-current-password" type="password" v-model="profileForm.currentPassword" autocomplete="current-password" required aria-describedby="profile-current-password-help" />
+                                    <small id="profile-current-password-help">{{ t('currentPasswordHelp') }}</small>
+                                </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="submit" :disabled="savingProfile">

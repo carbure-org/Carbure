@@ -733,7 +733,7 @@ Four sub-tabs, like the administration: **Profile**, **Two-factor authentication
 **Notifications** and **My devices** (opened on **Profile** from the user menu).
 
 - **Profile**: change of the email, first name, last name and password (leave
-  empty to keep it). The login cannot be changed. **Language** (Français,
+  empty to keep it; 8 characters at least). Changing the email or the password asks for the **current password**. The login cannot be changed. **Language** (Français,
   English, Español, Italiano, Deutsch, Português; each written in its own language): saved on the account and applied at each login, on every
   browser. **Theme** (*Same as the system*, *Light*, *Dark*), like the choice made with
   the header icon (see [Themes](#themes-et-preferences-du-systeme)).

@@ -177,10 +177,10 @@ class UserTest extends DatabaseTestCase
     public function testCreate()
     {
         $this->loginAs(self::ADMIN);
-        $user = User::create('new', 'newpass', 'new@example.com', 'New');
+        $user = User::create('new', 'newpassword', 'new@example.com', 'New');
 
         $this->assertSame('new', $user['username']);
-        $this->assertSame($user['id'], User::login('new', 'newpass')['sub']);
+        $this->assertSame($user['id'], User::login('new', 'newpassword')['sub']);
     }
 
     public function testCreateDuplicateUsername()
@@ -257,12 +257,94 @@ class UserTest extends DatabaseTestCase
     public function testUpdateOwnProfile()
     {
         $this->loginAs(self::USER);
-        $user = User::update(self::USER, 'ugo@example.com', 'Hugo', 'Utilisateur', 'newpass', 'fr');
+        $user = User::update(self::USER, 'ugo@example.com', 'Hugo', 'Utilisateur', 'newpassword', 'fr', current_password: 'userpass');
 
         $this->assertSame('ugo@example.com', $user['email']);
         $this->assertSame('Hugo', $user['firstname']);
         $this->assertSame('fr', $user['language']);
-        User::login('user', 'newpass');
+        User::login('user', 'newpassword');
+    }
+
+    public function testOwnPasswordOrEmailNeedsTheCurrentPassword()
+    {
+        $this->loginAs(self::USER);
+        $email = User::me()['email'];
+
+        // Missing: neither the password nor the email is changed
+        foreach ([['password' => 'newpassword'], ['email' => 'other@example.com']] as $change) {
+            try {
+                User::update(self::USER, ...$change);
+                $this->fail('The current password is required');
+            } catch (ApiError $e) {
+                $this->assertSame(400, $e->getCode());
+                $this->assertSame('current_password_required', $e->getErrorCode());
+            }
+        }
+        $this->assertSame($email, User::me()['email']);
+
+        // Wrong: refused, and counted as a failed login
+        try {
+            User::update(self::USER, password: 'newpassword', current_password: 'wrong');
+            $this->fail('The current password is wrong');
+        } catch (ApiError $e) {
+            $this->assertSame(403, $e->getCode());
+            $this->assertSame('current_password_invalid', $e->getErrorCode());
+        }
+        $this->assertSame(1, (int)Db::queryOne("SELECT failed_logins FROM users WHERE id = ?", "i", self::USER)['failed_logins']);
+        User::login('user', 'userpass');
+
+        // The other fields, and the same email sent again by the portal, do not need it
+        $this->assertSame('Ugo', User::update(self::USER, $email, 'Ugo', password: '')['firstname']);
+
+        // Given: the email is changed
+        $this->assertSame('other@example.com', User::update(self::USER, 'other@example.com', current_password: 'userpass')['email']);
+    }
+
+    public function testTooManyWrongCurrentPasswordsLockTheAccount()
+    {
+        $this->loginAs(self::USER);
+        for ($i = 1; $i < User::MAX_FAILED_LOGINS; $i++) {
+            try {
+                User::update(self::USER, password: 'newpassword', current_password: 'wrong');
+            } catch (ApiError $e) {
+                $this->assertSame('current_password_invalid', $e->getErrorCode());
+            }
+        }
+        try {
+            User::update(self::USER, password: 'newpassword', current_password: 'wrong');
+            $this->fail('The account is locked');
+        } catch (ApiError $e) {
+            $this->assertSame(423, $e->getCode());
+        }
+        // Locked: even the right password is refused
+        $this->expectExceptionCode(423);
+        User::update(self::USER, password: 'newpassword', current_password: 'userpass');
+    }
+
+    public function testAnAdministratorChangesAnotherUserWithoutAnyCurrentPassword()
+    {
+        $this->loginAs(self::ADMIN);
+        $user = User::update(self::USER, 'reset@example.com', password: 'reset-by-admin');
+
+        $this->assertSame('reset@example.com', $user['email']);
+        User::login('user', 'reset-by-admin');
+    }
+
+    public function testAPasswordHasEightCharactersAtLeast()
+    {
+        $this->loginAs(self::ADMIN);
+        foreach ([fn() => User::create('short', '1234567', 'short@example.com'), fn() => User::update(self::USER, password: '1234567')] as $call) {
+            try {
+                $call();
+                $this->fail('The password is too short');
+            } catch (ApiError $e) {
+                $this->assertSame(400, $e->getCode());
+                $this->assertSame('password_too_short', $e->getErrorCode());
+                $this->assertSame(['min' => 8], $e->getParams());
+            }
+        }
+        $this->assertNull(Db::queryOne("SELECT id FROM users WHERE username = 'short'", ""));
+        User::create('short', '12345678', 'short@example.com');
     }
 
     public function testTheme()

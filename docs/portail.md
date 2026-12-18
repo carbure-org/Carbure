@@ -747,7 +747,7 @@ Quatre sous-onglets, comme l'administration : **Profil**, **Double authentificat
 **Notifications** et **Mes appareils** (ouvert sur **Profil** depuis le menu utilisateur).
 
 - **Profil** : modification de l'e-mail, du prénom, du nom et du mot de passe (laisser
-  vide pour le conserver). L'identifiant n'est pas modifiable. **Langue** (Français,
+  vide pour le conserver ; 8 caractères minimum). Changer l'e-mail ou le mot de passe demande le **mot de passe actuel**. L'identifiant n'est pas modifiable. **Langue** (Français,
   English, Español, Italiano, Deutsch, Português ; chacune écrite dans sa langue) : enregistrée sur le compte et appliquée à chaque connexion, sur tous les
   navigateurs. **Thème** (*Comme le système*, *Clair*, *Sombre*), comme le choix fait avec
   l'icône de l'en-tête (voir [Thèmes](#themes-et-preferences-du-systeme)).

@@ -275,7 +275,7 @@ as `GET /user/me`, plus `last_login` (last successful login, `null` if never) an
 
 ### `POST /user` — administrator { #post-user-administrateur }
 
-`username`, `password`, `email` (required), `firstname`, `lastname`, `role` (optional;
+`username`, `password` (8 characters at least), `email` (required), `firstname`, `lastname`, `role` (optional;
 `member` by default). `role` is `admin`, `member` or `viewer` (read-only). `is_admin`
 (`true`: `admin`) is still accepted but deprecated; `role` wins. `400` if the username or the email already exists.
 
@@ -285,7 +285,8 @@ as `GET /user/me`, plus `last_login` (last successful login, `null` if never) an
 |---|---|---|
 | `id` | yes | User to update (yourself, or anyone for an administrator) |
 | `email`, `firstname`, `lastname` | no | New values |
-| `password` | no | New password (ignored if empty) |
+| `password` | no | New password, 8 characters at least (ignored if empty; `400` `password_too_short` otherwise) |
+| `current_password` | no | Current password of the caller: required to change **their own** password or email (`400` `current_password_required` when missing, `403` `current_password_invalid` when wrong, counted as a failed login); not needed for an administrator who updates another user |
 | `language` | no | `fr`, `en`, `es`, `it`, `de` or `pt` (European Portuguese); `400` for any other value |
 | `theme` | no | Portal theme: `system` (follows the system's light/dark preference, default), `light` or `dark`; `400` for any other value |
 | `alertThreshold` | no | Alert threshold in euros for new expenses; `""` or `0` disables alerts |

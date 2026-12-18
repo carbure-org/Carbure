@@ -1617,10 +1617,11 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
      * @param {number|string} alertThreshold - Large expense alert threshold (optional, '' disables)
      * @param {string} theme - Display theme (optional, 'system', 'light' or 'dark')
      * @param {string} role - admin, member or viewer (optional, administrators only)
+     * @param {string} currentPassword - Current password of the caller (own password or email changed)
      * @returns {Promise<Object>} Updated user object
      * @throws {Error} If request fails
      */
-    async function updateUser(userId, email, firstname, lastname, password, language, alertThreshold, theme, role = null) {
+    async function updateUser(userId, email, firstname, lastname, password, language, alertThreshold, theme, role = null, currentPassword = null) {
         const url = `${baseUrl}/user?id=${userId}`;
         const body = { email, firstname, lastname };
 
@@ -1645,6 +1646,11 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         // Only include password if provided
         if (password && password.trim() !== '') {
             body.password = password;
+        }
+
+        // Asked by the API from a user who changes their own password or email
+        if (currentPassword) {
+            body.current_password = currentPassword;
         }
 
         return request(`${baseUrl}/user?id=${encodeURIComponent(userId)}`, { method: 'PUT', body: JSON.stringify(body) }, 'Failed to update user');
