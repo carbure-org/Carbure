@@ -100,8 +100,8 @@ test('synchronizes every account at once', async ({ adminPage: page }) => {
     await expect(account(page, 'DEMO0000001@bnp').locator('.account-sync-state')).toHaveText(tr('lastSync_OK'));
     await expect(account(page, 'fail@bank').locator('.account-sync-state')).toHaveText(tr('lastSync_ERROR'));
     await expect(page.getByRole('button', { name: tr('syncAllAccounts') })).toBeEnabled();
-    // At least one account failed: the update of the bank modules is offered below the log
-    await expect(page.locator('.sync-woob-help').getByRole('button', { name: tr('woobUpdateButton') })).toBeVisible();
+    // At least one account failed: updating the bank modules is advised below the log
+    await expect(page.locator('.sync-woob-help')).toContainText(tr('syncWoobUpdateHelp'));
 });
 
 test('reports a synchronization error', async ({ adminPage: page }) => {
@@ -113,17 +113,16 @@ test('reports a synchronization error', async ({ adminPage: page }) => {
     await expect(account(page, 'fail@bank').locator('.account-sync-state')).toHaveText(tr('lastSync_ERROR'));
 });
 
-test('offers to update the bank modules below the log of a failed synchronization', async ({ adminPage: page }) => {
+test('suggests updating the bank modules below the log of a failed synchronization', async ({ adminPage: page }) => {
     await openTab(page, tr('tabAccounts'));
     await account(page, 'fail@bank').getByRole('button', { name: tr('syncAccount') }).click();
     await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_error'), { timeout: 15_000 });
 
-    // The log collapsed: right under its toggle, the button described by the help sentence
+    // The log collapsed: right under its toggle, the help sentence alone, the update stays in the panel header
     const help = page.locator('.sync-woob-help');
-    const update = help.getByRole('button', { name: tr('woobUpdateButton') });
     await expect(help).toContainText(tr('syncWoobUpdateHelp'));
-    await expect(update).toBeEnabled();
-    await expect(update).toHaveAccessibleDescription(tr('syncWoobUpdateHelp'));
+    await expect(help.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: tr('woobUpdateButton') })).toHaveCount(1);
     const toggle = page.getByRole('button', { name: tr('syncShowLog') });
     expect(await toggle.evaluate(el => el.nextElementSibling?.classList.contains('sync-woob-help'))).toBe(true);
 
@@ -132,16 +131,7 @@ test('offers to update the bank modules below the log of a failed synchronizatio
     await expect(page.locator('.sync-log')).toBeVisible();
     expect(await page.locator('.sync-log').evaluate(el => el.nextElementSibling?.classList.contains('sync-woob-help'))).toBe(true);
 
-    // Opens the update of the bank modules, from the keyboard
-    await update.focus();
-    await page.keyboard.press('Enter');
-    const modal = page.getByRole('dialog', { name: tr('woobUpdateTitle') });
-    await expect(modal).toBeVisible();
-    await expect(modal.getByRole('button', { name: tr('woobTrustAndUpdate') })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(modal).toHaveCount(0);
-
-    // Synchronization started again: not offered while it runs nor once it succeeds
+    // Synchronization started again: not shown while it runs nor once it succeeds
     await account(page, 'DEMO0000001@bnp').getByRole('button', { name: tr('syncAccount') }).click();
     await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_success'), { timeout: 15_000 });
     await expect(help).toHaveCount(0);

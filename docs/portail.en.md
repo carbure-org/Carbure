@@ -56,7 +56,7 @@ signed-in member reads all the household data (see
 |---|---|
 | **User** | Transactions, Budget, Insights, Trends, Tags; **AI agent** and **My profile** in the user menu |
 | **Read-only** | The same tabs as the user, for consultation: the portal offers them no change to the household data (no entry, import, selection, checking, categorization, date, comment, tags or split of a transaction; no budget, copy of the previous month, tag, or insight added, moved or hidden) and the detail of a transaction is shown as text. The server refuses those changes anyway (message "Your account is read-only"). They manage their own profile, two-factor authentication, devices, notifications, access tokens and insight alerts. A **Read-only** badge next to their name is a reminder |
-| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Devices, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab, API); adding and editing insights; enabling the MCP server; database update |
+| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Devices, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab); adding and editing insights; enabling the MCP server; database update |
 
 The administration pages (Rules, Categories, Accounts, Users) and the
 Insights and AI agent tabs share the same layout: a header with the title and the help, and
@@ -522,9 +522,9 @@ accounts; it has no synchronization button.
   live, the woob debug logs (requests to the bank, trace of the Python error),
   to an administrator only. The system command run for each step (`Woob command …`)
   always appears there. When woob fails, a link opens the search for woob tickets
-  on the module concerned. After a failed synchronization, whatever the error, the
-  **Update the bank modules** button is also offered below the log (an
-  outdated woob module is the most frequent cause). If no account could be synchronized, categorization
+  on the module concerned. After a failed synchronization, whatever the error, a
+  message below the log advises updating the bank modules with the header's
+  **Update the bank modules** button (an outdated woob module is the most frequent cause). If no account could be synchronized, categorization
   is skipped: only the error is notified. During a synchronization, the tab icon spins.
 
 The synchronization of every account is scheduled on the server side (`SYNC_INTERVAL` with
@@ -717,19 +717,6 @@ A match is a **signal** ("label reported by other victims"), never a proof of fr
 Below the switch, an **alert preview** shows, on a made-up transaction, the badge of the
 list and the detail the members of the household will see, even before the option is
 enabled.
-
-## API (Administration menu) { #api-menu-administration }
-
-The documentation of the REST API (Swagger UI from `/swagger/`, described by
-`swagger/swagger.php`) shown in the portal, in its light or dark theme.
-Swagger UI reuses the session of the logged-in administrator: **Try it out** calls
-the API (`/api/...`) with their token in the `Authorization` header, never in the URL; the
-requests really run (a `POST`/`PUT`/`DELETE` route changes the data).
-**Open Swagger UI** opens it in a new tab.
-If a reverse proxy forbids showing `/swagger/` in a frame (header
-`X-Frame-Options: DENY` or `frame-ancestors 'none'`), the tab says so instead of an empty
-frame: allow `X-Frame-Options: SAMEORIGIN` / `frame-ancestors 'self'`, or use
-**Open Swagger UI**.
 
 ## My profile { #mon-profil }
 

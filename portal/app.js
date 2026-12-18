@@ -56,7 +56,7 @@ const API_BASE_URL = new URL('../api', new URL('.', window.location.href)).href;
 const DEMO_ACCOUNT = { username: 'demo', password: 'carbure' };
 
 /** Tabs reserved to administrators */
-const ADMIN_TABS = ['rules', 'categories', 'accounts', 'users', 'devices', 'logs', 'config', 'sync', 'push', 'backup', 'purge', 'lab', 'api'];
+const ADMIN_TABS = ['rules', 'categories', 'accounts', 'users', 'devices', 'logs', 'config', 'sync', 'push', 'backup', 'purge', 'lab'];
 
 /**
  * Tabs grouped under "Administration" in the navigation of the administrators (the
@@ -74,13 +74,10 @@ const ADMINISTRATION_TABS = [
     { key: 'config', icon: 'tune', label: 'tabSettings' },
     { key: 'backup', icon: 'backup', label: 'tabBackup' },
     { key: 'purge', icon: 'delete_sweep', label: 'tabPurge' },
-    { key: 'lab', icon: 'science', label: 'tabLab' },
-    // Swagger UI of the API (/swagger/), framed by the portal
-    { key: 'api', icon: 'api', label: 'tabApi' }
+    { key: 'lab', icon: 'science', label: 'tabLab' }
 ];
 import * as formatters from './utils/formatters.js';
 import { badgeStyle } from './utils/categoryIcons.js';
-import { swaggerFramed } from './utils/apiDocs.js';
 
 const { createApp } = Vue;
 
@@ -168,7 +165,6 @@ const app = createApp({
             administrationTabs: ADMINISTRATION_TABS,
             administrationTab: ADMINISTRATION_TABS[0].key,
             // API sub-tab: Swagger UI refused in a frame (by a reverse proxy)
-            apiDocsBlocked: false,
             
             // Authentication state
             isAuthenticated: false,
@@ -306,18 +302,6 @@ const app = createApp({
     },
 
     methods: {
-        /**
-         * API sub-tab: tells when the frame does not show Swagger UI (refused by the
-         * X-Frame-Options or frame-ancestors header of a reverse proxy)
-         * @param {Event} event - load of the frame
-         */
-        onApiDocsLoad(event) {
-            const framed = swaggerFramed(event.target);
-            if (framed !== null) {
-                this.apiDocsBlocked = !framed;
-            }
-        },
-
         // === Localization Methods ===
         
         /**
