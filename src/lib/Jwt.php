@@ -359,7 +359,7 @@ final class Jwt {
         $token = self::requestToken();
         
         if (!$token) {
-            throw new Error("Missing Authorization header");
+            throw new Error("Missing Authorization header", 400);
         }
 
         $userId = self::authenticate($token);

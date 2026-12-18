@@ -18,6 +18,8 @@ use Carbure\Resources\User;
 use Error;
 use Exception;
 use Throwable;
+use TypeError;
+use mysqli_sql_exception;
 
 final class Webservice {
 
@@ -33,6 +35,9 @@ final class Webservice {
 
     /** Fields always kept as texts in the responses: versions such as "1.10" or "15" (devices) */
     private const TEXT_FIELDS = ['model', 'os_version', 'app_version'];
+
+    /** Message of an internal error in the responses: its detail stays in the log, found by its uid */
+    public const INTERNAL_ERROR = 'Internal server error';
 
     /**
      * The calls that led to an exception, without their arguments: they may hold
@@ -57,6 +62,7 @@ final class Webservice {
      */
     public static function error(int $code, Throwable $exception): void
     {
+        // Always in the log, in full: the answer of an internal error only gives its uid
         Logger::error($exception->getMessage(), self::traceWithoutArgs($exception));
 
         if (!headers_sent()) {
@@ -70,12 +76,60 @@ final class Webservice {
         // of an ApiError, that the portal translates
         echo json_encode(
             array(
-                "error" => $exception->getMessage(),
+                "error" => self::isInternal($exception) ? self::INTERNAL_ERROR : $exception->getMessage(),
                 "code" => $code,
                 "uid" => Logger::getUID()
             ) + ApiError::fields($exception), 
             JSON_NUMERIC_CHECK | JSON_PRETTY_PRINT
         );
+    }
+
+    /**
+     * Answer a request that failed: the error with its HTTP status (status()).
+     *
+     * @param Throwable $exception The exception or error that ended the request
+     * @return void
+     */
+    public static function fail(Throwable $exception): void
+    {
+        self::error(self::status($exception), $exception);
+    }
+
+    /**
+     * HTTP status of a request that failed: the code of an error thrown on purpose when
+     * it is a client error (4xx), 400 for its other codes (502 of a remote service...),
+     * 500 for an exception and for an internal error (isInternal()).
+     *
+     * @param Throwable $exception The exception or error
+     * @return int The HTTP status
+     */
+    public static function status(Throwable $exception): int
+    {
+        if (!$exception instanceof Error || self::isInternal($exception)) {
+            return 500;
+        }
+        $code = $exception->getCode();
+        return $code >= 400 && $code < 500 ? $code : 400;
+    }
+
+    /**
+     * Whether an error is internal, its message then never sent to the client (#638): an
+     * error of PHP itself (TypeError, call on null... a bug of the server: a subclass of
+     * Error other than ApiError, or an Error without code, when the errors thrown on
+     * purpose always carry one) or of the database (names of tables, keys, values).
+     *
+     * @param Throwable $exception The exception or error
+     * @return bool True if only the log may tell what happened
+     */
+    public static function isInternal(Throwable $exception): bool
+    {
+        if ($exception instanceof ApiError) {
+            return false;
+        }
+        if ($exception instanceof Error) {
+            return get_class($exception) !== Error::class || $exception->getCode() === 0;
+        }
+        return $exception instanceof mysqli_sql_exception || $exception instanceof DbException;
     }
 
     /**
@@ -133,12 +187,12 @@ final class Webservice {
         $payload = json_decode($rawPayload, true);
         
         if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new Error("Invalid JSON payload: " . json_last_error_msg());
+            throw new Error("Invalid JSON payload: " . json_last_error_msg(), 400);
         }
 
         // The parameters of a route: a JSON object (or nothing)
         if ($payload !== null && !is_array($payload)) {
-            throw new Error("Invalid JSON payload: an object is expected");
+            throw new Error("Invalid JSON payload: an object is expected", 400);
         }
 
         Logger::debug("Payload", is_array($payload) ? self::maskSensitive($payload) : null);
@@ -325,13 +379,38 @@ final class Webservice {
         if (!is_callable($callable)) {
             throw new Error("Unknown service $name.$method", 404);
         }
-        if (empty($data)) {
-            $response = call_user_func($callable);
-        } else {
+        if (!empty($data)) {
             Logger::debug("Data", self::maskSensitive($data));
-            $response = call_user_func_array($callable, $data);
         }
-        return $response;
+        try {
+            return call_user_func_array($callable, $data);
+        } catch (Error $e) {
+            // Parameters that do not fit the route: an error of the client, not of the server
+            $message = self::parameterError($e, $resource, $method);
+            throw $message === null ? $e : new Error($message, 400, $e);
+        }
+    }
+
+    /**
+     * The message of an error raised by PHP because the parameters of the request do not
+     * fit the method of the route (unknown name, missing parameter, wrong type), without
+     * the path of the server; null for any other error (raised inside the method).
+     *
+     * @param Error  $error    The error raised by the call
+     * @param string $resource The resource class name (fully qualified)
+     * @param string $method   The method called
+     * @return string|null The message for the client, null if the error is not about the parameters
+     */
+    public static function parameterError(Error $error, string $resource, string $method): ?string
+    {
+        $message = $error->getMessage();
+        $unknown = get_class($error) === Error::class && $error->getFile() === __FILE__ && str_starts_with($message, 'Unknown named parameter');
+        $unfit = $error instanceof TypeError
+            && (str_starts_with($message, "$resource::$method(): Argument #") || str_starts_with($message, "Too few arguments to function $resource::$method()"));
+        if (!$unknown && !$unfit) {
+            return null;
+        }
+        return (string)preg_replace('/(, called)? in .+? on line \d+/', '', $message);
     }
 
     /**

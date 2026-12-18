@@ -33,16 +33,8 @@ try {
         return;
     }
 
-} catch (Exception $e) {
-    // Exception occurred, we return a 500 error
-    Webservice::error(500, $e);
-
-} catch (Error $e) {
-    // Error occurred, we return the error code if it is an HTTP client error, 400 otherwise
-    $code = $e->getCode();
-    Webservice::error(($code >= 400 && $code < 500) ? $code : 400, $e);
+} catch (Throwable $e) {
+    // The error with its HTTP status: 4xx for an error of the client, 500 otherwise,
+    // without the message of an internal error (Webservice::isInternal())
+    Webservice::fail($e);
 }
-
-
-
-

@@ -2,6 +2,7 @@
 
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Config;
+use Carbure\Lib\DbException;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Webservice;
 use PHPUnit\Framework\TestCase;
@@ -15,6 +16,23 @@ final class EchoResource
     {
         return ['first' => $first, 'second' => $second];
     }
+
+    public static function typed(int $id, ?string $name = null)
+    {
+        return ['id' => $id, 'name' => $name];
+    }
+
+    public static function broken(int $id)
+    {
+        // A bug of the server: a call with a wrong type inside the method
+        return strlen(...[[$id]]);
+    }
+
+    public static function nested(array $args)
+    {
+        // The parameters given by the client fit; the bug is in a call made by the method
+        return self::typed(...$args);
+    }
 }
 
 class WebserviceTest extends TestCase
@@ -27,7 +45,7 @@ class WebserviceTest extends TestCase
     public function testErrorOutputsJson()
     {
         ob_start();
-        Webservice::error(404, new Error("Route not found"));
+        Webservice::error(404, new Error("Route not found", 404));
         $output = json_decode(ob_get_clean(), true);
 
         $this->assertSame("Route not found", $output['error']);
@@ -59,6 +77,89 @@ class WebserviceTest extends TestCase
         $output = json_decode(ob_get_clean(), true);
         $this->assertSame(['This keyword already exists', 409, 'keyword_exists'], [$output['error'], $output['code'], $output['error_code']]);
         $this->assertArrayNotHasKey('params', $output);
+    }
+
+    /**
+     * The answer of a failed request: status, message
+     *
+     * @return array{int, string} The HTTP status and the message of the answer
+     */
+    private function failure(Throwable $error): array
+    {
+        ob_start();
+        Webservice::fail($error);
+        $output = json_decode(ob_get_clean(), true);
+        $this->assertSame(Logger::getUID(), $output['uid']);
+        return [$output['code'], $output['error']];
+    }
+
+    public function testAnErrorThrownOnPurposeKeepsItsStatusAndItsMessage()
+    {
+        $this->assertSame([404, "Route not found"], $this->failure(new Error("Route not found", 404)));
+        $this->assertSame([409, "This keyword already exists"], $this->failure(new ApiError("This keyword already exists", 409, 'keyword_exists')));
+        // Another code (a remote service that failed): 400 with its message, as before
+        $this->assertSame([400, "Push service unreachable: timeout"], $this->failure(new Error("Push service unreachable: timeout", 502)));
+        // An exception of Carbure: 500 with its message (woob, configuration...)
+        $this->assertSame([500, "woob does not know the module foo"], $this->failure(new Exception("woob does not know the module foo")));
+    }
+
+    public function testAnInternalErrorIsA500WithoutItsMessage()
+    {
+        $internal = [500, Webservice::INTERNAL_ERROR];
+
+        // Errors of PHP itself: a bug of the server, not a fault of the client (#638)
+        $this->assertSame($internal, $this->failure(new TypeError('Carbure\\Resources\\User::role(): Return value must be of type ?string, int returned')));
+        $this->assertSame($internal, $this->failure(new Error('Call to a member function fetch_assoc() on null')));
+        $this->assertSame($internal, $this->failure(new DivisionByZeroError('Division by zero')));
+        // Errors of the database: names of tables and keys, values, queries
+        $this->assertSame($internal, $this->failure(new mysqli_sql_exception("Duplicate entry 'marie@example.com' for key 'users.email'")));
+        $this->assertSame($internal, $this->failure(new DbException("Database query returned no rows: UPDATE users SET role = 'admin'")));
+
+        $this->assertFalse(Webservice::isInternal(new ApiError("Forbidden", 403, 'admin_only')));
+        $this->assertFalse(Webservice::isInternal(new Exception("Config file not found")));
+    }
+
+    public function testTheMessageOfAnInternalErrorIsInTheLog()
+    {
+        $this->failure(new TypeError('strlen(): Argument #1 ($string) must be of type string, array given'));
+        Logger::flush();
+        $log = file_get_contents(Config::get('data_dir') . '/logs/carbure_test_' . date('Ymd') . '.log');
+        $this->assertStringContainsString('strlen(): Argument #1', $log);
+    }
+
+    public function testParametersThatDoNotFitTheRouteAreAClientError()
+    {
+        $cases = [
+            'unknown name' => [['id' => 1, 'zz' => 2], 'Unknown named parameter $zz'],
+            'missing' => [[], 'Too few arguments to function EchoResource::typed(), 0 passed and at least 1 expected'],
+            'wrong type' => [['id' => 'abc'], 'EchoResource::typed(): Argument #1 ($id) must be of type int, string given'],
+        ];
+        foreach ($cases as $case => [$data, $message]) {
+            try {
+                Webservice::callService('EchoResource', 'typed', $data);
+                $this->fail("$case: an error is expected");
+            } catch (Error $e) {
+                // Without the path of the server ("called in /var/www/... on line 12")
+                $this->assertSame($message, $e->getMessage(), $case);
+                $this->assertSame(400, $e->getCode(), $case);
+                $this->assertSame([400, $message], $this->failure($e), $case);
+            }
+        }
+        // Coerced as before: "12" is an int
+        $this->assertSame(['id' => 12, 'name' => null], json_decode(Webservice::callService('EchoResource', 'typed', ['id' => '12']), true));
+    }
+
+    public function testAnErrorRaisedInsideTheRouteIsNotAParameterError()
+    {
+        foreach ([['broken', ['id' => 1]], ['nested', ['args' => ['id' => 'abc']]], ['nested', ['args' => ['zz' => 1]]]] as [$method, $data]) {
+            try {
+                Webservice::callService('EchoResource', $method, $data);
+                $this->fail("$method: an error is expected");
+            } catch (Error $e) {
+                $this->assertTrue(Webservice::isInternal($e), $method . ': ' . $e->getMessage());
+                $this->assertSame([500, Webservice::INTERNAL_ERROR], $this->failure($e));
+            }
+        }
     }
 
     public function testAnApiErrorIsAnErrorWithItsHttpStatus()

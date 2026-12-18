@@ -90,6 +90,10 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
   renaming one breaks the API; unknown param → 400.
 - **Errors**:
   - `throw new Error(msg, 4xx)` (code = HTTP status); `Exception` = 500.
+  - Always give the 4xx code: an `Error` without code, any other PHP error (`TypeError`…)
+    and a database error (`DbException`, `mysqli_sql_exception`) are internal
+    (`Webservice::isInternal()`): 500 `Internal server error`, the message only in the log
+    (found by the `uid`). PHP errors about the parameters of the route stay a 400.
     Response: `{"error","code","uid"}`.
   - An error a user meets in the portal is a
     `new ApiError(msg, 4xx, 'stable_code', ['name' => $value])` (`Carbure\Lib\ApiError`,

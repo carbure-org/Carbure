@@ -38,7 +38,7 @@ icon: material/api
 | 405 | `GET /mcp` (the MCP server does not open a stream) |
 | 409 | Conflict (duplicate, deleting a user who owns transactions, last administrator…) |
 | 423 | Account locked after too many failed logins |
-| 500 | Server error (database, woob, migration…) |
+| 500 | Server error (database, woob, migration…). For an internal error (database, PHP error), `error` is `Internal server error`: the detail is in the logs, found by its `uid` |
 | 503 | Carbure is not installed yet (see [Setup wizard](#assistant-dinstallation)) |
 
 ```json

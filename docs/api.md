@@ -39,7 +39,7 @@ icon: material/api
 | 405 | `GET /mcp` (le serveur MCP n'ouvre pas de flux) |
 | 409 | Conflit (doublon, suppression d'un utilisateur propriétaire de transactions, dernier administrateur…) |
 | 423 | Compte bloqué après trop d'échecs de connexion |
-| 500 | Erreur serveur (base de données, woob, migration…) |
+| 500 | Erreur serveur (base de données, woob, migration…). Pour une erreur interne (base de données, erreur de PHP), `error` vaut `Internal server error` : le détail est dans les journaux, à retrouver par `uid` |
 | 503 | Carbure n'est pas encore installé (voir [Assistant d'installation](#assistant-dinstallation)) |
 
 ```json
