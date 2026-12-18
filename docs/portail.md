@@ -549,6 +549,12 @@ s'affiche (« validez dans votre application… ») et la synchronisation attend
 sur le téléphone. La session obtenue reste valable plusieurs semaines (souvent 90 jours,
 règle DSP2) ; les synchronisations planifiées fonctionnent de nouveau jusque-là.
 
+Avec certains modules (Crédit Mutuel), woob attend la validation même pendant une
+synchronisation planifiée, jusqu'à 10 minutes. Si elle n'est pas faite à temps
+(`The app validation has expired`) ou si elle est refusée (`The app validation has been
+cancelled`), le compte passe aussi en **Authentification forte requise**, sans nouvelle
+tentative : woob l'a déjà attendue.
+
 Les authentifications qui demandent de **saisir un code** (SMS) ne sont pas encore gérées.
 
 ## Agent IA

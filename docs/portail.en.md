@@ -538,6 +538,12 @@ is shown ("approve in your app…") and the synchronization waits for the approv
 on the phone. The session obtained stays valid for several weeks (often 90 days,
 PSD2 rule); scheduled synchronizations work again until then.
 
+With some modules (Crédit Mutuel), woob waits for the approval even during a scheduled
+synchronization, for up to 10 minutes. If it is not given in time
+(`The app validation has expired`) or is refused (`The app validation has been
+cancelled`), the account also switches to **Strong authentication needed**, without
+a retry: woob already waited for it.
+
 Authentications that ask you to **type a code** (SMS) are not supported yet.
 
 ## AI agent { #agent-ia }

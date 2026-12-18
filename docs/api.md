@@ -622,7 +622,9 @@ demande une validation dans son application est resynchronisé après `woob_2fa_
 secondes (15 par défaut), jusqu'à `woob_2fa_retries` fois (1 par défaut) : la validation a
 pu être faite entre-temps. Seul ce compte attend (`data: Waiting for a validation <compte>:
 new attempt in 15 s (1/1)`, puis des `: heartbeat`) ; seul le résultat de la dernière
-tentative est enregistré et notifié.
+tentative est enregistré et notifié. Une validation que woob a déjà attendue en vain (`The app
+validation has expired` ou `has been cancelled`, module Crédit Mutuel) n'est pas retentée ;
+elle compte comme une authentification forte requise.
 
 La réponse est un flux `text/event-stream` : messages `data: …` (progression,
 résultat de chaque étape) et commentaires `: heartbeat` toutes les 15 s pendant

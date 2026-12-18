@@ -1022,7 +1022,8 @@ final class Bank {
      * For the scheduler (no user, never interactive), when the bank asks a validation
      * in its app, the account is synchronized again after woob_2fa_wait seconds, up to
      * woob_2fa_retries times: the validation may have been done in the meantime. Only
-     * this account waits; the result of the last attempt is recorded and notified.
+     * this account waits; the result of the last attempt is recorded and notified. Not
+     * after a validation that woob already waited for in vain (Woob::appValidationFailed()).
      *
      * @param string $bankId      The bank id (account_number@bank_name)
      * @param bool   $interactive Allow the bank to ask a two-factor authentication
@@ -1037,7 +1038,8 @@ final class Bank {
         for ($attempt = 0; ; $attempt++) {
             [$attemptCreated, $error, $note] = self::syncAttempt($bankId, $interactive, $debug);
             $created = array_merge($created, $attemptCreated);
-            if ($attempt >= $retries || !Woob::needsTwoFactor($error)) {
+            // A validation already waited for (several minutes) in vain is not tried again
+            if ($attempt >= $retries || !Woob::needsTwoFactor($error) || Woob::appValidationFailed($error)) {
                 break;
             }
             self::waitForValidation($bankId, $attempt + 1, $retries);

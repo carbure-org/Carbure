@@ -515,14 +515,31 @@ final class Woob {
 
     /**
      * Whether a woob error asks a two-factor authentication, which woob only starts
-     * in interactive mode (a user who waits for it in the portal).
+     * in interactive mode (a user who waits for it in the portal): woob refused to start
+     * it, or a validation in the bank app was not done in time or was cancelled
+     * (appValidationFailed()).
      *
      * @param string|null $error The error message
      * @return bool
      */
     public static function needsTwoFactor(?string $error): bool
     {
-        return (bool)preg_match('/interactive mode to perform a two-factor authentication/i', (string)$error);
+        return (bool)preg_match('/interactive mode to perform a two-factor authentication/i', (string)$error)
+            || self::appValidationFailed($error);
+    }
+
+    /**
+     * Whether a woob error is a validation in the bank app that woob waited for in vain:
+     * not done in time (AppValidationExpired: 10 minutes with creditmutuel) or cancelled.
+     * Some modules (creditmutuel) start it even without a terminal, when the bank asks
+     * it again despite a validation still valid for woob (#470).
+     *
+     * @param string|null $error The error message
+     * @return bool
+     */
+    public static function appValidationFailed(?string $error): bool
+    {
+        return (bool)preg_match('/app validation has (expired|been cancelled)/i', (string)$error);
     }
 
     /**

@@ -775,7 +775,7 @@ class BankTest extends DatabaseTestCase
         }
 
         // Neither its coming transactions nor its history asked: the error of the list
-        $this->assertStringContainsString('data: Error syncing unlisted@bnp: Account unlisted@bnp not in the 16 account(s) listed by woob for bnp', $output);
+        $this->assertStringContainsString('data: Error syncing unlisted@bnp: Account unlisted@bnp not in the 17 account(s) listed by woob for bnp', $output);
         $this->assertStringNotContainsString('(coming)', $output);
         $this->assertStringNotContainsString('(history)', $output);
         $accounts = array_column(Bank::accounts(), null, 'bankId');
@@ -976,6 +976,27 @@ class BankTest extends DatabaseTestCase
         $titles = array_map(fn($r) => $r['payload']['aps']['alert']['title'], FakePushRelay::requests());
         $this->assertContains(Messages::t('fr', 'sync_success_title'), $titles);
         $this->assertNotContains(Messages::t('fr', 'sync_2fa_title'), $titles);
+    }
+
+    public function testScheduledSyncDoesNotRetryAValidationWaitedForInVain()
+    {
+        // woob already waited for the validation in the bank app (creditmutuel, #470)
+        Db::query("INSERT INTO bank_account (bank_name, account_number, user_id) VALUES ('bank', 'expired', " . self::ADMIN . ")");
+
+        [$output, $waited] = $this->scheduledSync('expired@bank', 1);
+        $this->assertStringContainsString('data: Error syncing expired@bank: Error while calling woob (exit code: 1): Error(bank): The app validation has expired', $output);
+        $this->assertStringNotContainsString('Waiting for a validation', $output);
+        $this->assertSame(0, $waited);
+        // The history would wait for the validation again
+        $this->assertStringNotContainsString('Syncing expired@bank (history)', $output);
+        $this->assertStringNotContainsString('Coming failed expired@bank', $output);
+
+        // The household is asked to approve the connection in the portal
+        $account = array_column(Bank::accounts(), null, 'bankId')['expired@bank'];
+        $this->assertSame('ERROR', $account['last_sync_status']);
+        $this->assertTrue(Woob::needsTwoFactor($account['last_sync_message']));
+        $titles = array_map(fn($r) => $r['payload']['aps']['alert']['title'], FakePushRelay::requests());
+        $this->assertSame(1, count(array_filter($titles, fn($t) => $t === Messages::t('fr', 'sync_2fa_title'))));
     }
 
     public function testScheduledSyncRecordsTheValidationWhenTheRetriesRunOut()
