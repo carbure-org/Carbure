@@ -38,7 +38,8 @@ upgrade of the package takes care of them (see
   transactions whose label is listed in [ScamPrint](https://github.com/ltoinel/ScamPrint),
   an open referential of bank labels reported as fraudulent: a **Reported** badge in the
   list, advice and where to report the fraud in the detail, and a notification to the
-  household. It is a signal, not a verdict; nothing about the instance is sent.
+  household; the tab shows a preview of it on a made-up transaction. It is a signal, not a
+  verdict; nothing about the instance is sent.
 - A new sub-category takes the color of its parent category.
 - **Rules by category**: the Rules tab sorts the rules by category, like the Categories
   tab; the **By priority** view keeps the order of application and changes it.

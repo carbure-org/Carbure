@@ -1389,5 +1389,15 @@
     "scamSources": "Öffentliche Meldungen",
     "scamReport": "Betrug melden",
     "scamSourceOf": "Quelle:",
-    "notificationsKind_scam": "Als Betrug gemeldeter Buchungstext"
+    "notificationsKind_scam": "Als Betrug gemeldeter Buchungstext",
+    "labScamprintPreviewTitle": "Vorschau der Warnung",
+    "labScamprintPreviewHelp": "Ein erfundenes Beispiel dafür, was die Mitglieder des Haushalts sehen, wenn der Buchungstext einer Buchung einem Eintrag von ScamPrint entspricht.",
+    "labScamprintPreviewList": "In der Liste der Buchungen",
+    "labScamprintPreviewDetail": "In den Details der Buchung",
+    "labScamprintPreviewLabel": "CB BEISPIEL-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Abonnement, das nach einer Gratis-Testphase für 0,01 € ohne Ihr Wissen abgeschlossen wurde. Wenn Sie es nicht kennen, sperren Sie die Karte und wenden Sie sich an Ihre Bank.",
+    "labScamprintPreviewCategory": "Verstecktes Abonnement",
+    "labScamprintPreviewRemedy": "Karte sperren und bei der Bank eine Erstattung verlangen",
+    "labScamprintPreviewPerceval": "Meldung eines Kartenbetrugs",
+    "labScamprintPreviewCybermalveillance": "Hilfe und Meldung"
 }

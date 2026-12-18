@@ -1389,5 +1389,15 @@
     "scamSources": "Denuncias públicas",
     "scamReport": "Denunciar un fraude",
     "scamSourceOf": "Fuente:",
-    "notificationsKind_scam": "Concepto señalado como estafa"
+    "notificationsKind_scam": "Concepto señalado como estafa",
+    "labScamprintPreviewTitle": "Vista previa de la alerta",
+    "labScamprintPreviewHelp": "Ejemplo ficticio de lo que ven los miembros del hogar cuando el concepto de un movimiento coincide con una entrada de ScamPrint.",
+    "labScamprintPreviewList": "En la lista de movimientos",
+    "labScamprintPreviewDetail": "En el detalle del movimiento",
+    "labScamprintPreviewLabel": "CB EJEMPLO-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Suscripción contratada sin su conocimiento tras una prueba gratuita de 0,01 €. Si no la reconoce, bloquee la tarjeta y contacte con su banco.",
+    "labScamprintPreviewCategory": "Suscripción oculta",
+    "labScamprintPreviewRemedy": "Bloquear la tarjeta y pedir el reembolso al banco",
+    "labScamprintPreviewPerceval": "Denuncia de un fraude con tarjeta bancaria",
+    "labScamprintPreviewCybermalveillance": "Asistencia y denuncia"
 }

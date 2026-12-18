@@ -1389,5 +1389,15 @@
     "scamSources": "Public reports",
     "scamReport": "Report a fraud",
     "scamSourceOf": "Source:",
-    "notificationsKind_scam": "Label reported as a scam"
+    "notificationsKind_scam": "Label reported as a scam",
+    "labScamprintPreviewTitle": "Alert preview",
+    "labScamprintPreviewHelp": "A made-up example of what the members of the household see when the label of a transaction matches an entry of ScamPrint.",
+    "labScamprintPreviewList": "In the list of transactions",
+    "labScamprintPreviewDetail": "In the detail of the transaction",
+    "labScamprintPreviewLabel": "CB EXAMPLE-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Subscription taken out without your knowledge after a €0.01 free trial. If you do not recognize it, block the card and contact your bank.",
+    "labScamprintPreviewCategory": "Hidden subscription",
+    "labScamprintPreviewRemedy": "Block the card and ask the bank for a refund",
+    "labScamprintPreviewPerceval": "Reporting a bank card fraud",
+    "labScamprintPreviewCybermalveillance": "Help and reporting"
 }

@@ -21,6 +21,13 @@ test('an administrator turns the ScamPrint check on, then off', async ({ adminPa
     // Off by default, nothing downloaded
     await expect(toggle).not.toBeChecked();
     await expect(panel.locator('.lab-status')).toHaveCount(0);
+    // A made-up flagged transaction shows the alert, even before the option is on
+    const preview = panel.locator('.lab-preview');
+    await expect(preview.getByRole('heading', { name: tr('labScamprintPreviewTitle') })).toBeVisible();
+    await expect(preview.locator('.transaction-label')).toHaveText(tr('labScamprintPreviewLabel'));
+    await expect(preview.locator('.scam-badge')).toHaveText(new RegExp(tr('scamBadge')));
+    await expect(preview.locator('.scam-detail')).toContainText(tr('labScamprintPreviewAdvice'));
+    await expect(preview.getByRole('link')).toHaveCount(0);
 
     // On: the referential is downloaded at once
     await panel.locator('label.toggle-switch').click();

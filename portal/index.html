@@ -2558,6 +2558,50 @@
                             <p v-if="labScamprint.error" class="sync-step-error lab-error" role="alert">
                                 <span class="material-icons" aria-hidden="true">error_outline</span>{{ t('labScamprintError', { error: labScamprint.error }) }}
                             </p>
+                            <!-- What the household sees on a flagged transaction: a made-up example, nothing clickable -->
+                            <figure class="lab-preview" aria-labelledby="lab-preview-title">
+                                <figcaption>
+                                    <h4 id="lab-preview-title" class="lab-preview-title">{{ t('labScamprintPreviewTitle') }}</h4>
+                                    <p class="rules-help">{{ t('labScamprintPreviewHelp') }}</p>
+                                </figcaption>
+                                <div class="lab-preview-frame">
+                                    <p class="lab-preview-step">{{ t('labScamprintPreviewList') }}</p>
+                                    <div class="transaction-item lab-preview-item">
+                                        <div class="transaction-icon type-2">
+                                            <span class="material-icons" aria-hidden="true">credit_card</span>
+                                        </div>
+                                        <div class="transaction-details">
+                                            <div class="transaction-label">{{ t('labScamprintPreviewLabel') }}</div>
+                                            <div class="transaction-date">
+                                                {{ formatDate(labScamprintPreviewDate) }}
+                                                <span class="scam-badge" :title="t('scamBadgeTitle')">
+                                                    <span class="material-icons" aria-hidden="true">report</span>{{ t('scamBadge') }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="transaction-amount negative">{{ formatAmount(-49.9) }} {{ currencySymbol }}</div>
+                                    </div>
+                                    <p class="lab-preview-step">{{ t('labScamprintPreviewDetail') }}</p>
+                                    <section class="scam-detail lab-preview-detail">
+                                        <h5 class="detail-section-title">
+                                            <span class="material-icons" aria-hidden="true">report</span>{{ t('scamDetailTitle') }}
+                                        </h5>
+                                        <p class="scam-detail-intro">{{ t('scamDetailIntro') }}</p>
+                                        <p class="scam-detail-advice">{{ t('labScamprintPreviewAdvice') }}</p>
+                                        <dl class="transaction-detail-list scam-detail-list">
+                                            <dt>{{ t('scamCategory') }}</dt><dd>{{ t('labScamprintPreviewCategory') }}</dd>
+                                            <dt>{{ t('scamRemedy') }}</dt><dd>{{ t('labScamprintPreviewRemedy') }}</dd>
+                                            <dt>{{ t('scamConfidence') }}</dt><dd>{{ scamConfidenceText('medium') }}</dd>
+                                        </dl>
+                                        <h6 class="scam-detail-subtitle">{{ t('scamReport') }}</h6>
+                                        <ul class="scam-detail-links">
+                                            <li>Perceval<span> : {{ t('labScamprintPreviewPerceval') }}</span></li>
+                                            <li>Cybermalveillance.gouv.fr<span> : {{ t('labScamprintPreviewCybermalveillance') }}</span></li>
+                                        </ul>
+                                        <p class="scam-detail-source">{{ t('scamSourceOf') }} ScamPrint (exemple-abonnement)</p>
+                                    </section>
+                                </div>
+                            </figure>
                         </div>
                     </section>
                 </div>

@@ -728,6 +728,10 @@ abonnements cachés par carte… Une fois l'option activée :
 Une correspondance est un **signal** (« libellé signalé par d'autres victimes »), jamais
 une preuve de fraude (`GET`/`PUT /lab`, `GET /lab/scamprint`).
 
+Sous l'interrupteur, un **aperçu de l'alerte** montre, sur une transaction fictive, le
+badge de la liste et le détail que verront les membres du foyer, avant même d'activer
+l'option.
+
 ## API (menu Administration)
 
 La documentation de l'API REST (Swagger UI de `/swagger/`, décrite par

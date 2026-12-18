@@ -23,7 +23,9 @@ export function createLabModule(getApiService) {
                 loadingLab: false,
                 switchingScamprint: false,
                 // Where to report a fraud, for a flagged transaction (GET /lab/scamprint), read once
-                scamprintInfo: null
+                scamprintInfo: null,
+                // Date of the made-up flagged transaction of the preview: today, YYYY-MM-DD
+                labScamprintPreviewDate: new Date().toISOString().slice(0, 10)
             };
         },
 

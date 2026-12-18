@@ -1389,5 +1389,15 @@
     "scamSources": "Signalements publics",
     "scamReport": "Signaler une fraude",
     "scamSourceOf": "Source :",
-    "notificationsKind_scam": "Libellé signalé comme arnaque"
+    "notificationsKind_scam": "Libellé signalé comme arnaque",
+    "labScamprintPreviewTitle": "Aperçu de l'alerte",
+    "labScamprintPreviewHelp": "Exemple fictif de ce que voient les membres du foyer quand le libellé d'une transaction correspond à une entrée de ScamPrint.",
+    "labScamprintPreviewList": "Dans la liste des transactions",
+    "labScamprintPreviewDetail": "Dans le détail de la transaction",
+    "labScamprintPreviewLabel": "CB EXEMPLE-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Abonnement souscrit à votre insu après un essai gratuit à 0,01 €. Si vous ne le reconnaissez pas, faites opposition et contactez votre banque.",
+    "labScamprintPreviewCategory": "Abonnement caché",
+    "labScamprintPreviewRemedy": "Opposition à la carte et demande de remboursement à la banque",
+    "labScamprintPreviewPerceval": "Signalement d'une fraude à la carte bancaire",
+    "labScamprintPreviewCybermalveillance": "Assistance et signalement"
 }

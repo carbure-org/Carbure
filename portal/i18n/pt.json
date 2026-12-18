@@ -1389,5 +1389,15 @@
     "scamSources": "Denúncias públicas",
     "scamReport": "Denunciar uma fraude",
     "scamSourceOf": "Fonte:",
-    "notificationsKind_scam": "Descritivo assinalado como burla"
+    "notificationsKind_scam": "Descritivo assinalado como burla",
+    "labScamprintPreviewTitle": "Pré-visualização do alerta",
+    "labScamprintPreviewHelp": "Exemplo fictício do que os membros do agregado veem quando o descritivo de um movimento corresponde a uma entrada do ScamPrint.",
+    "labScamprintPreviewList": "Na lista de movimentos",
+    "labScamprintPreviewDetail": "No detalhe do movimento",
+    "labScamprintPreviewLabel": "CB EXEMPLO-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Subscrição feita sem o seu conhecimento após um teste gratuito de 0,01 €. Se não a reconhecer, cancele o cartão e contacte o seu banco.",
+    "labScamprintPreviewCategory": "Subscrição oculta",
+    "labScamprintPreviewRemedy": "Cancelar o cartão e pedir o reembolso ao banco",
+    "labScamprintPreviewPerceval": "Denúncia de uma fraude com cartão bancário",
+    "labScamprintPreviewCybermalveillance": "Assistência e denúncia"
 }

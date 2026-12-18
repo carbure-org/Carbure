@@ -1389,5 +1389,15 @@
     "scamSources": "Segnalazioni pubbliche",
     "scamReport": "Segnalare una frode",
     "scamSourceOf": "Fonte:",
-    "notificationsKind_scam": "Descrizione segnalata come truffa"
+    "notificationsKind_scam": "Descrizione segnalata come truffa",
+    "labScamprintPreviewTitle": "Anteprima dell'avviso",
+    "labScamprintPreviewHelp": "Esempio fittizio di ciò che vedono i membri del nucleo familiare quando la descrizione di un movimento corrisponde a una voce di ScamPrint.",
+    "labScamprintPreviewList": "Nell'elenco dei movimenti",
+    "labScamprintPreviewDetail": "Nel dettaglio del movimento",
+    "labScamprintPreviewLabel": "CB ESEMPIO-STREAMING*PREMIUM",
+    "labScamprintPreviewAdvice": "Abbonamento sottoscritto a tua insaputa dopo una prova gratuita a 0,01 €. Se non lo riconosci, blocca la carta e contatta la tua banca.",
+    "labScamprintPreviewCategory": "Abbonamento nascosto",
+    "labScamprintPreviewRemedy": "Bloccare la carta e chiedere il rimborso alla banca",
+    "labScamprintPreviewPerceval": "Segnalazione di una frode con carta bancaria",
+    "labScamprintPreviewCybermalveillance": "Assistenza e segnalazione"
 }

@@ -714,6 +714,10 @@ card subscriptions… Once the option is enabled:
 A match is a **signal** ("label reported by other victims"), never a proof of fraud
 (`GET`/`PUT /lab`, `GET /lab/scamprint`).
 
+Below the switch, an **alert preview** shows, on a made-up transaction, the badge of the
+list and the detail the members of the household will see, even before the option is
+enabled.
+
 ## API (Administration menu) { #api-menu-administration }
 
 The documentation of the REST API (Swagger UI from `/swagger/`, described by

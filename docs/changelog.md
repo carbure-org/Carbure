@@ -40,8 +40,9 @@ Sauvegardez la base avant chaque mise à jour.
   première signale les transactions dont le libellé figure dans
   [ScamPrint](https://github.com/ltoinel/ScamPrint), un référentiel ouvert de libellés
   bancaires signalés comme frauduleux : un badge **Signalé** dans la liste, des conseils et
-  où signaler la fraude dans le détail, et une notification au foyer. C'est un signal, pas
-  un verdict ; rien sur l'instance n'est envoyé.
+  où signaler la fraude dans le détail, et une notification au foyer ; l'onglet en montre
+  un aperçu sur une transaction fictive. C'est un signal, pas un verdict ; rien sur
+  l'instance n'est envoyé.
 - Une nouvelle sous-catégorie prend la couleur de sa catégorie parente.
 - **Règles par catégorie** : l'onglet Règles range les règles par catégorie, comme l'onglet
   Catégories ; la vue **Par priorité** garde l'ordre d'application et le change.
