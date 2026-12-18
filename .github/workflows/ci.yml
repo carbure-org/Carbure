@@ -128,11 +128,17 @@ jobs:
           path: coverage.xml
           if-no-files-found: ignore
 
-  e2e:
-    name: End-to-end tests (portal)
+  # The tests run one after the other on one database (playwright.config.js): split into
+  # shards, each with its own runner and MariaDB, to run them in parallel
+  e2e-shard:
+    name: End-to-end tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # Usually 5 to 9 minutes
-    timeout-minutes: 25
+    # Usually 4 to 6 minutes
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       mariadb:
         image: mariadb:10.11
@@ -175,17 +181,31 @@ jobs:
 
       # Playwright starts the PHP built-in server with the e2e router (tests/e2e/server)
       - name: Portal tests
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             tests/e2e/playwright-report/
             tests/e2e/test-results/
             tests/e2e/.data/logs/
           if-no-files-found: ignore
+
+  # Result of all the shards, under the name of the required check of main
+  e2e:
+    name: End-to-end tests (portal)
+    needs: e2e-shard
+    # Not when the run is cancelled (a new push): the other required checks are cancelled too
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All the shards passed
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: test "$RESULT" = success
 
   docker:
     name: Docker image
