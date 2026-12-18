@@ -733,7 +733,7 @@
     "recurringStatus_expected": "Erwartet",
     "recurringStatus_late": "Verspätet",
     "recurringStatus_missing": "Fehlt",
-    "searchPlaceholder": "Buchungstext oder Kommentar suchen…",
+    "searchPlaceholder": "Buchungstext, Kommentar oder Betrag suchen…",
     "searchResultsTitle": "Suchergebnisse",
     "clearSearch": "Suche löschen",
     "advancedSearch": "Erweiterte Suche",

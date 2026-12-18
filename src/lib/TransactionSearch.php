@@ -27,7 +27,8 @@ final class TransactionSearch
     /**
      * Reads the criteria; each one is optional, at least one is needed.
      *
-     * @param string|null $query      Text found in the label or the comment (2 characters minimum), or #tag
+     * @param string|null $query      Text found in the label or the comment (2 characters minimum), or #tag;
+     *                                an amount also finds the transactions of this amount
      * @param mixed       $min        Smallest amount, without sign
      * @param mixed       $max        Largest amount, without sign
      * @param string|null $kind       "debit" (expenses) or "credit" (incomes)
@@ -80,18 +81,20 @@ final class TransactionSearch
     /**
      * Text in the label (stored in upper case, LIKE wildcards escaped) or in the comment (once
      * the migration 2026-11-19_transaction_comment is applied; case-insensitive collation),
-     * or the tag of this name.
+     * or the tag of this name. A text that is an amount also finds the transactions of this
+     * amount, without sign (#613).
      *
      * @param string $query     Trimmed text ('' when none)
-     * @param bool   $labelOnly In the label only, not in the comment
-     * @throws Error If it is shorter than 2 characters (400)
+     * @param bool   $labelOnly In the label only, not in the comment nor the amount
+     * @throws Error If it is shorter than 2 characters and not an amount (400)
      */
     private function addQuery(string $query, bool $labelOnly): void
     {
         if ($query === '') {
             return;
         }
-        if (mb_strlen($query) < 2) {
+        $amount = $labelOnly ? null : self::queryAmount($query);
+        if (mb_strlen($query) < 2 && $amount === null) {
             throw new ApiError("Search query must contain at least 2 characters", 400, 'search_too_short');
         }
         if (str_starts_with($query, '#')) {
@@ -100,11 +103,37 @@ final class TransactionSearch
             return;
         }
         $like = '%' . addcslashes(strtoupper($query), '%_\\') . '%';
-        if (!$labelOnly && Transaction::commentReady()) {
-            $this->add("(b.label LIKE ? OR b.comment LIKE ?)", 'ss', $like, $like);
-            return;
+        [$condition, $types, $params] = !$labelOnly && Transaction::commentReady()
+            ? ["b.label LIKE ? OR b.comment LIKE ?", 'ss', [$like, $like]]
+            : ["b.label LIKE ?", 's', [$like]];
+        if ($amount !== null) {
+            $condition .= " OR " . $amount[0];
+            $types .= $amount[1];
+            array_push($params, ...$amount[2]);
         }
-        $this->add("b.label LIKE ?", 's', $like);
+        $this->add("($condition)", $types, ...$params);
+    }
+
+    /**
+     * The condition on the amount of a text that is one, without sign: "42,50", "-42.5" or
+     * "42,50 €" find the amounts of 42.50; "42" the ones from 42.00 to 42.99. Spaces are
+     * ignored ("1 250,00").
+     *
+     * @param string $query Trimmed text
+     * @return array{0: string, 1: string, 2: list<int|string>}|null The condition, its types and its
+     *                                                               parameters; null if it is not an amount
+     */
+    private static function queryAmount(string $query): ?array
+    {
+        $value = (string)preg_replace('/[\s\x{00A0}\x{202F}]+/u', '', $query);
+        if (!preg_match('/^[+-]?(\d{1,8})(?:[.,](\d{1,2}))?[€$£]?$/u', $value, $match)) {
+            return null;
+        }
+        $units = (int)$match[1];
+        if (!isset($match[2])) {
+            return ["(ABS(b.amount) >= ? AND ABS(b.amount) < ?)", 'ii', [$units, $units + 1]];
+        }
+        return ["ABS(b.amount) = CAST(? AS DECIMAL(10,2))", 's', ["$units.{$match[2]}"]];
     }
 
     /**

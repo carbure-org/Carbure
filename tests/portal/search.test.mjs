@@ -2,7 +2,7 @@
 import { mockFetch, json } from './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSearchModule, filterCount, searchParams, EMPTY_FILTERS } from '../../portal/modules/searchModule.js';
+import { createSearchModule, filterCount, isSearchText, searchParams, EMPTY_FILTERS } from '../../portal/modules/searchModule.js';
 import { createTransactionModule } from '../../portal/modules/transactionModule.js';
 import { createApiService } from '../../portal/services/apiService.js';
 
@@ -60,6 +60,18 @@ test('searchParams: the text from 2 characters, the criteria set, a comma as dec
     assert.deepEqual(searchParams('e', EMPTY_FILTERS, true), {});
 });
 
+test('isSearchText: from 2 characters, or an amount from a single digit (#613)', () => {
+    for (const text of ['5', ' 7 ', '42', '42,50', '-42.5', '1 250,00 €', 'ed']) {
+        assert.equal(isSearchText(text), true, text);
+    }
+    for (const text of ['', ' ', 'a', '-', '€']) {
+        assert.equal(isSearchText(text), false, text);
+    }
+    assert.deepEqual(searchParams('5'), { query: '5' });
+    // The transactions similar to one: the label only, from 2 characters
+    assert.deepEqual(searchParams('5', EMPTY_FILTERS, true), {});
+});
+
 test('the categories of the modal: chosen in the list, shown in their order, removed one by one', () => {
     const context = searchContext();
     context.ruleCategories = CATEGORIES;
@@ -84,6 +96,9 @@ test('the categories of the modal: chosen in the list, shown in their order, rem
 test('isSearching: from 2 characters, or with a criterion and no text', () => {
     const context = searchContext();
     assert.equal(context.isSearching, false);
+    context.searchQuery = '8';
+    assert.equal(context.isSearching, true);
+    context.searchQuery = '';
     context.searchFilters = { ...EMPTY_FILTERS, kind: 'credit' };
     assert.equal(context.isSearching, true);
 });

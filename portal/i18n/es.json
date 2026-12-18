@@ -733,7 +733,7 @@
     "recurringStatus_expected": "Prevista",
     "recurringStatus_late": "Con retraso",
     "recurringStatus_missing": "Ausente",
-    "searchPlaceholder": "Buscar un concepto o un comentario…",
+    "searchPlaceholder": "Buscar un concepto, un comentario o un importe…",
     "searchResultsTitle": "Resultados de la búsqueda",
     "clearSearch": "Borrar la búsqueda",
     "advancedSearch": "Búsqueda avanzada",

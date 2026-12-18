@@ -23,14 +23,14 @@ test('adds a manual account, then enters and changes a cash expense', async ({ a
     await expect(modal.getByLabel(tr('manualAccount'))).toHaveValue(/\d+/);
     await modal.getByLabel(tr('manualAmount', { currency: '€' })).fill('12.50');
     await modal.getByLabel(tr('manualLabel')).fill('Marché du dimanche');
-    await pickCategory(modal, 'Alimentation');
+    await pickCategory(modal, 'Supermarché');
     await modal.getByRole('button', { name: tr('save') }).click();
     await expect(modal).toHaveCount(0);
     await expect(page.locator('.toast')).toHaveText(tr('manualTransactionAdded'));
 
     const added = row(page, 'MARCHÉ DU DIMANCHE');
     await expect(added.locator('.transaction-amount')).toHaveText(euros(-12.5));
-    await expect(added.locator('.category-chip')).toHaveText('Alimentation');
+    await expect(added.locator('.category-chip')).toHaveText('Supermarché');
 
     // Changed from its detail (once the message is gone: it covers the buttons of the modal)
     await expect(page.locator('.toast')).toHaveCount(0);

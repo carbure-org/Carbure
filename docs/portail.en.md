@@ -156,9 +156,9 @@ taskbar or the home screen.
   its amount ("≈" if it varies). At the top, the number and total of the received and
   expected ones. On a phone, the calendar becomes the list of the days that have recurring
   transactions.
-- **Search**: the search field (2 characters minimum) queries
+- **Search**: the search field (2 characters minimum, or an amount) queries
   `GET /transaction/search` across all months and shows the **total** of the transactions
-  found; the filters (unchecked, without a category) also apply to the results. The cross clears the search.
+  found. An amount typed (`42,50`, `-42.5`, `42,50 €`) also finds the transactions of this amount, expenses as well as incomes; a whole amount (`42`) the ones from 42.00 to 42.99; the filters (unchecked, without a category) also apply to the results. The cross clears the search.
 - **Manual categorization**: a transaction without a category offers a
   "Categorize…" picker (icons, colors, search); the transaction is also checked. This
   picker, like those of the detail, of the manual entry and of the split, shows first the

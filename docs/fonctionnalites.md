@@ -300,7 +300,9 @@ la création, la modification et la suppression d'une catégorie aux autres util
 ![Catégories hiérarchiques de dépenses et de revenus, avec leur icône et leur couleur](assets/screenshot-categories.webp)
 
 - **Deux niveaux** : des catégories (Alimentation) et leurs sous-catégories (Supermarché,
-  Restaurant). Les transactions d'une sous-catégorie comptent aussi pour son parent.
+  Restaurant). Les transactions d'une sous-catégorie comptent aussi pour son parent. Une
+  catégorie qui a des sous-catégories n'est plus proposée pour classer une transaction à la
+  main : on choisit l'une de ses sous-catégories.
 - **Trois types**, qui pilotent les calculs :
 
 | Type | Sens | Exemples |

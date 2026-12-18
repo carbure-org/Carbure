@@ -733,7 +733,7 @@
     "recurringStatus_expected": "Expected",
     "recurringStatus_late": "Late",
     "recurringStatus_missing": "Missing",
-    "searchPlaceholder": "Search a label or a comment…",
+    "searchPlaceholder": "Search a label, a comment or an amount…",
     "searchResultsTitle": "Search results",
     "clearSearch": "Clear search",
     "advancedSearch": "Advanced search",
