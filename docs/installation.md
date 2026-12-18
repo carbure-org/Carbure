@@ -337,7 +337,10 @@ Exemple nginx (celui de l'image Docker est dans `docker/nginx.conf`) :
 
 ```nginx
 location = / { return 302 /portal/; }
-location /portal/ { root /var/www/carbure; }
+location /portal/ {
+    root /var/www/carbure;
+    add_header Cache-Control "no-cache";   # revalidé à chaque chargement, voir docker/nginx.conf
+}
 location /api/ {
     include fastcgi_params;
     fastcgi_param SCRIPT_FILENAME /var/www/carbure/src/api.php;
