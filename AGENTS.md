@@ -101,9 +101,10 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
     its message).
 - SQL: prepared statements only (`Db::execute`, `Db::queryOne`).
 - Current user: `Jwt::getUserIdFromToken()`; headers: `Webservice::getHeader()`.
-- Admin actions (`users.is_admin`): use `admin: true` above; call `User::requireAdmin()`
-  in the method only for a conditional check (e.g. `PUT /user` on another user or
-  `is_admin`). Portal shows them only if `isAdmin`. Non-admins read/edit
+- Admin actions (`users.role = 'admin'`; `is_admin` is no longer a column, only a
+  deprecated field derived from the role in the responses and accepted by `POST|PUT /user`):
+  use `admin: true` above; call `User::requireAdmin()` in the method only for a conditional
+  check (e.g. `PUT /user` on another user or `role`). Portal shows them only if `isAdmin`. Non-admins read/edit
   only their own profile. `tests/unit/ApiResolverTest.php` pins the access level
   (public/user/admin) of every route: add each new route there.
 - Passwords: `password_hash()`; legacy salted SHA-256 migrated at login (`User::verifyPassword`).

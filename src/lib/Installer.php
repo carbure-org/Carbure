@@ -186,7 +186,20 @@ final class Installer {
      */
     public static function hasAdmin(mysqli $db): bool
     {
-        return Db::rowsOn($db, "SELECT id FROM users WHERE is_admin = 1 LIMIT 1")->num_rows > 0;
+        $admin = self::hasRole($db) ? "role = 'admin'" : "is_admin = 1";
+        return Db::rowsOn($db, "SELECT id FROM users WHERE $admin LIMIT 1")->num_rows > 0;
+    }
+
+    /**
+     * Whether the roles are stored (migration 2026-11-28_user_role applied): before it,
+     * an administrator has users.is_admin = 1 (dropped by 2026-12-18_user_drop_is_admin).
+     *
+     * @param mysqli $db The connection
+     * @return bool True if the column users.role exists
+     */
+    private static function hasRole(mysqli $db): bool
+    {
+        return Db::rowsOn($db, "SHOW COLUMNS FROM users LIKE 'role'")->num_rows > 0;
     }
 
     /**
@@ -212,7 +225,8 @@ final class Installer {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $email = $email === '' ? null : $email;
         $language = self::language($language);
-        $stmt = Db::prepareOn($db, "INSERT INTO users (username, password, email, is_admin, language) VALUES (?, ?, ?, 1, ?)");
+        $admin = self::hasRole($db) ? ["role", "'admin'"] : ["is_admin", "1"];
+        $stmt = Db::prepareOn($db, "INSERT INTO users (username, password, email, $admin[0], language) VALUES (?, ?, ?, $admin[1], ?)");
         $stmt->bind_param('ssss', $username, $hash, $email, $language);
         $stmt->execute();
     }

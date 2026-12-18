@@ -259,7 +259,8 @@ does not exist).
 ### `GET /user/me` { #get-userme }
 
 Profile of the logged-in user: `id`, `username`, `firstname`, `lastname`, `email`,
-`is_admin`, `language`, `theme` (portal theme: `system`, `light` or `dark`),
+`role` (`admin`, `member` or `viewer`), `is_admin` (deprecated: `1` for the `admin` role),
+`language`, `theme` (portal theme: `system`, `light` or `dark`),
 `alert_threshold` (`null` if alerts are disabled).
 
 ```bash
@@ -274,9 +275,9 @@ as `GET /user/me`, plus `last_login` (last successful login, `null` if never) an
 
 ### `POST /user` — administrator { #post-user-administrateur }
 
-`username`, `password`, `email` (required), `firstname`, `lastname`, `is_admin`, `role`
-(optional; user profile by default). `role` is `admin`, `member` or `viewer` (read-only)
-and wins over `is_admin`. `400` if the username or the email already exists.
+`username`, `password`, `email` (required), `firstname`, `lastname`, `role` (optional;
+`member` by default). `role` is `admin`, `member` or `viewer` (read-only). `is_admin`
+(`true`: `admin`) is still accepted but deprecated; `role` wins. `400` if the username or the email already exists.
 
 ### `PUT /user` { #put-user }
 
@@ -288,16 +289,17 @@ and wins over `is_admin`. `400` if the username or the email already exists.
 | `language` | no | `fr`, `en`, `es`, `it`, `de` or `pt` (European Portuguese); `400` for any other value |
 | `theme` | no | Portal theme: `system` (follows the system's light/dark preference, default), `light` or `dark`; `400` for any other value |
 | `alertThreshold` | no | Alert threshold in euros for new expenses; `""` or `0` disables alerts |
-| `is_admin` | no | Administrator (`true`) or user (`false`) profile; administrators only, `409` when removing the role from the last administrator |
-| `role` | no | `admin`, `member` or `viewer` (read-only); administrators only, wins over `is_admin`; `400` for any other value |
+| `role` | no | `admin`, `member` or `viewer` (read-only); administrators only, `409` when removing the role from the last administrator, `400` for any other value |
+| `is_admin` | no | Deprecated, use `role`: `true` gives `admin`, `false` `member` (a read-only member stays one); ignored when `role` is sent |
 
 ```bash
 curl -X PUT "https://exemple.fr/api/user?id=1" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"language":"en"}'
 ```
 
-Returns the updated user. Users are returned with `role` in addition to `is_admin`
-(`is_admin` is `1` for the `admin` role).
+Returns the updated user. The column `users.is_admin` no longer exists (#632): the
+`is_admin` field of the returned users is deprecated, derived from the role (`1` for
+`admin`); read `role`.
 
 A **read-only** member (`viewer`) gets `403` (`error_code: read_only`) on every route other
 than `GET`, except those that only change their own account (profile, two-factor

@@ -59,15 +59,12 @@ export function createUserModule(getApiService) {
             },
 
             /**
-             * Role of a user: the one of the API, else (older server) from its administrator flag
+             * Role of a user, as the API returns it
              * @param {Object} user - User
              * @returns {string} admin, member or viewer
              */
             userRole(user) {
-                if (Number(user.is_admin)) {
-                    return 'admin';
-                }
-                return user.role === 'viewer' ? 'viewer' : 'member';
+                return ['admin', 'viewer'].includes(user.role) ? user.role : 'member';
             },
 
             /**
@@ -191,7 +188,6 @@ export function createUserModule(getApiService) {
                             this.userFormData.password,
                             null,
                             null,
-                            this.userFormData.role === 'admin',
                             undefined,
                             this.userFormData.role
                         );
@@ -205,7 +201,6 @@ export function createUserModule(getApiService) {
                             this.userFormData.email,
                             this.userFormData.firstname,
                             this.userFormData.lastname,
-                            this.userFormData.role === 'admin',
                             this.userFormData.role
                         );
                         this.showToast(this.t('userCreated'));

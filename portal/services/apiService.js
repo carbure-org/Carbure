@@ -1584,12 +1584,12 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
      * @param {string} email - Email
      * @param {string} firstname - First name (optional)
      * @param {string} lastname - Last name (optional)
+     * @param {string} role - admin, member or viewer (read-only); member when not given
      * @returns {Promise<Object>} Created user object
      * @throws {Error} If request fails
      */
-    async function createUser(username, password, email, firstname, lastname, isAdmin = false, role = null) {
-        const body = { username, password, email, firstname, lastname, is_admin: !!isAdmin };
-        // admin, member or viewer (read-only): wins over is_admin, kept for an older server
+    async function createUser(username, password, email, firstname, lastname, role = null) {
+        const body = { username, password, email, firstname, lastname };
         if (role) {
             body.role = role;
         }
@@ -1615,12 +1615,12 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
      * @param {string} password - New password (optional)
      * @param {string} language - Interface language (optional, 'fr' or 'en')
      * @param {number|string} alertThreshold - Large expense alert threshold (optional, '' disables)
-     * @param {boolean} isAdmin - Administrator profile (optional, administrators only)
      * @param {string} theme - Display theme (optional, 'system', 'light' or 'dark')
+     * @param {string} role - admin, member or viewer (optional, administrators only)
      * @returns {Promise<Object>} Updated user object
      * @throws {Error} If request fails
      */
-    async function updateUser(userId, email, firstname, lastname, password, language, alertThreshold, isAdmin, theme, role = null) {
+    async function updateUser(userId, email, firstname, lastname, password, language, alertThreshold, theme, role = null) {
         const url = `${baseUrl}/user?id=${userId}`;
         const body = { email, firstname, lastname };
 
@@ -1629,11 +1629,7 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
             body.theme = theme;
         }
 
-        if (isAdmin !== undefined && isAdmin !== null) {
-            body.is_admin = !!isAdmin;
-        }
-
-        // admin, member or viewer (read-only): wins over is_admin, kept for an older server
+        // admin, member or viewer (read-only): administrators only
         if (role) {
             body.role = role;
         }

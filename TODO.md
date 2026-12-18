@@ -39,8 +39,12 @@ keeps track of what was done).
 - [ ] **Read-only role (#539), what is left**: the portal hides the write actions from a
       read-only member (e2e `viewer.spec.js`); left: the iOS and Android apps (separate
       repositories) do not know the role (handle the 403 `read_only`, hide the write
-      actions); drop `users.is_admin` once every client reads `role`. Deployment: migration `2026-11-28_user_role` applied at container start (the code
-      works before it: nobody is read-only until then).
+      actions). Deployment: migrations `2026-11-28_user_role` and
+      `2026-12-18_user_drop_is_admin` (#632, drops `users.is_admin`) applied at container
+      start (the code works before them: nobody is read-only until then).
+- [ ] **Deprecated `is_admin` of the API (#632)**: still accepted by `POST|PUT /user` and
+      returned (derived from `role`) for the scripts and MCP clients; remove it in a later
+      major version, announced in the release notes.
 
 - [ ] **Deployment of the session revocation (#533)**: the migration
       `2026-11-27_user_tokens_valid_after` (`users.tokens_valid_after`) is applied at container

@@ -371,9 +371,9 @@ class UserTest extends DatabaseTestCase
 
         // Demote then promote a user
         User::update($created['id'], null, null, null, null, null, null, false);
-        $this->assertEquals(0, Db::queryOne("SELECT is_admin FROM users WHERE id = ?", "i", $created['id'])['is_admin']);
+        $this->assertSame('member', Db::queryOne("SELECT role FROM users WHERE id = ?", "i", $created['id'])['role']);
         User::update(self::USER, null, null, null, null, null, null, true);
-        $this->assertEquals(1, Db::queryOne("SELECT is_admin FROM users WHERE id = ?", "i", self::USER)['is_admin']);
+        $this->assertSame('admin', Db::queryOne("SELECT role FROM users WHERE id = ?", "i", self::USER)['role']);
     }
 
     public function testLastAdministratorKeepsTheRole()
@@ -419,8 +419,7 @@ class UserTest extends DatabaseTestCase
         $this->loginAs(self::ADMIN);
         $created = User::create('paul', 'password123', 'paul@example.org', role: 'viewer');
         $this->assertSame(['viewer', 0], [$created['role'], $created['is_admin']]);
-        $this->assertSame(['role' => 'viewer', 'is_admin' => 0],
-            array_map(fn($value) => is_numeric($value) ? (int)$value : $value, Db::queryOne("SELECT role, is_admin FROM users WHERE id = ?", "i", $created['id'])));
+        $this->assertSame('viewer', Db::queryOne("SELECT role FROM users WHERE id = ?", "i", $created['id'])['role']);
     }
 
     /**
@@ -444,7 +443,7 @@ class UserTest extends DatabaseTestCase
      */
     private function assertRefusedAfter(string $other, callable $change, array $error): void
     {
-        Db::execute("UPDATE users SET is_admin = 1 WHERE id = ?", "i", self::USER);
+        Db::execute("UPDATE users SET role = 'admin' WHERE id = ?", "i", self::USER);
         $concurrent = $this->otherRequest();
         $concurrent->begin_transaction();
         $concurrent->query($other);
@@ -463,7 +462,7 @@ class UserTest extends DatabaseTestCase
             } catch (ApiError $e) {
                 $this->assertSame($error, [$e->getCode(), $e->getErrorCode()]);
             }
-            $this->assertSame(1, (int)Db::queryOne("SELECT is_admin FROM users WHERE id = ?", "i", self::ADMIN)['is_admin']);
+            $this->assertSame('admin', Db::queryOne("SELECT role FROM users WHERE id = ?", "i", self::ADMIN)['role']);
         } finally {
             Db::query("SET SESSION innodb_lock_wait_timeout = DEFAULT");
             $concurrent->close();
@@ -474,7 +473,7 @@ class UserTest extends DatabaseTestCase
     {
         // #568: the administrator gives up his role while another request demotes the user
         $this->loginAs(self::ADMIN);
-        $this->assertRefusedAfter("UPDATE users SET is_admin = 0, role = 'member' WHERE id = " . self::USER,
+        $this->assertRefusedAfter("UPDATE users SET role = 'member' WHERE id = " . self::USER,
             fn() => User::update(self::ADMIN, role: 'member'), [409, 'admin_required']);
     }
 

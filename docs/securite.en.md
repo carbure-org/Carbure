@@ -210,7 +210,7 @@ data, whatever the bank account or the person who added it.
 |---|---|
 | User | Household data (accounts, transactions, budgets, insights, trends), checking and category of transactions, budget amounts, synchronization through the API, their profile, their devices, their MCP access tokens |
 | Read-only (`users.role = 'viewer'`) | Reads the same household data as a user, without changing anything nor starting a synchronization. Keeps the management of their own account: profile and password, two-factor authentication, devices, notifications, MCP access tokens (read-only tools), insight alerts |
-| Administrator (`users.is_admin = 1`) | In addition: categorization rules, categories, bank connections and followed accounts (and their synchronization from the portal), woob module updates, insights (SQL queries), enabling the MCP server, server settings (including SMTP) and logs, database update, users (profile, unlocking, two-factor authentication reset), required two-factor authentication |
+| Administrator (`users.role = 'admin'`) | In addition: categorization rules, categories, bank connections and followed accounts (and their synchronization from the portal), woob module updates, insights (SQL queries), enabling the MCP server, server settings (including SMTP) and logs, database update, users (profile, unlocking, two-factor authentication reset), required two-factor authentication |
 
 Restricted routes are declared in their attribute (`#[ApiRoute(..., admin: true)]`) and
 return `403` before the method is called; a unit test pins the access level of
