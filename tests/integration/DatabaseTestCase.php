@@ -167,10 +167,10 @@ abstract class DatabaseTestCase extends TestCase
         Db::query("SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_AUTO_VALUE_ON_ZERO')");
 
         $legacy = hash('sha256', Config::get('password_salt') . 'legacypass');
-        Db::execute("INSERT INTO users (id, username, password, email, firstname, lastname, is_admin, language) VALUES
-            (1, 'admin', ?, 'admin@example.com', 'Ada', 'Admin', 1, 'fr'),
-            (2, 'user', ?, 'user@example.com', 'Ugo', 'User', 0, 'en'),
-            (3, 'legacy', ?, 'legacy@example.com', NULL, NULL, 0, 'fr')", "sss",
+        Db::execute("INSERT INTO users (id, username, password, email, firstname, lastname, role, language) VALUES
+            (1, 'admin', ?, 'admin@example.com', 'Ada', 'Admin', 'admin', 'fr'),
+            (2, 'user', ?, 'user@example.com', 'Ugo', 'User', 'member', 'en'),
+            (3, 'legacy', ?, 'legacy@example.com', NULL, NULL, 'member', 'fr')", "sss",
             self::passwordHash('adminpass'), self::passwordHash('userpass'), $legacy);
 
         Db::query("INSERT INTO bank_transaction_category (id, name, parent_category, type, icon, color) VALUES

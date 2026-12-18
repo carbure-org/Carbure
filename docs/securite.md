@@ -211,7 +211,7 @@ foyer, quel que soit le compte bancaire ou la personne qui l'a ajouté.
 |---|---|
 | Utilisateur | Données du foyer (comptes, transactions, budgets, insights, tendances), pointage et catégorie des transactions, montants des budgets, synchronisation par l'API, son profil, ses appareils, ses jetons d'accès MCP |
 | Lecture seule (`users.role = 'viewer'`) | Lit les mêmes données du foyer qu'un utilisateur, sans rien y modifier ni lancer de synchronisation. Garde la gestion de son propre compte : profil et mot de passe, double authentification, appareils, notifications, jetons d'accès MCP (outils en lecture seule), alertes d'insight |
-| Administrateur (`users.is_admin = 1`) | En plus : règles de catégorisation, catégories, connexions bancaires et comptes suivis (et leur synchronisation depuis le portail), mise à jour des modules woob, insights (requêtes SQL), activation du serveur MCP, paramètres du serveur (dont SMTP) et logs, mise à jour de la base de données, utilisateurs (profil, déblocage, réinitialisation de la double authentification), double authentification imposée |
+| Administrateur (`users.role = 'admin'`) | En plus : règles de catégorisation, catégories, connexions bancaires et comptes suivis (et leur synchronisation depuis le portail), mise à jour des modules woob, insights (requêtes SQL), activation du serveur MCP, paramètres du serveur (dont SMTP) et logs, mise à jour de la base de données, utilisateurs (profil, déblocage, réinitialisation de la double authentification), double authentification imposée |
 
 Les routes réservées sont déclarées dans leur attribut (`#[ApiRoute(..., admin: true)]`) et
 renvoient `403` avant l'appel de la méthode ; un test unitaire fixe le niveau d'accès de

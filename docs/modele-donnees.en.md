@@ -47,7 +47,7 @@ erDiagram
         varchar firstname
         varchar lastname
         varchar email UK
-        tinyint is_admin
+        varchar role "admin, member or viewer"
         varchar language "fr or en"
         varchar theme "system, light or dark"
         decimal alert_threshold "alert threshold, NULL = disabled"
@@ -216,7 +216,7 @@ erDiagram
 
 | Table | Role |
 |---|---|
-| `users` | Accounts. `is_admin` grants the administrator profile; `language` the portal language; `theme` its theme (`system`: the system one, `light`, `dark`); `alert_threshold` the amount from which a new expense triggers a notification (`NULL` = disabled); `budget_threshold` the percentage of a category's monthly budget from which its expenses trigger an alert (50 to 200, 100 by default); `budget_alert_category` the category whose budget is watched by these alerts (`NULL` = all budgets, reset to `NULL` when the category is deleted); `last_login` the last successful login; `failed_logins` the consecutive failed logins and `locked_until` the end of the lockout (24 h after 5 failures). |
+| `users` | Accounts. `role` gives the profile: `admin` (administrator), `member` (user) or `viewer` (read-only); `language` the portal language; `theme` its theme (`system`: the system one, `light`, `dark`); `alert_threshold` the amount from which a new expense triggers a notification (`NULL` = disabled); `budget_threshold` the percentage of a category's monthly budget from which its expenses trigger an alert (50 to 200, 100 by default); `budget_alert_category` the category whose budget is watched by these alerts (`NULL` = all budgets, reset to `NULL` when the category is deleted); `last_login` the last successful login; `failed_logins` the consecutive failed logins and `locked_until` the end of the lockout (24 h after 5 failures). |
 | `devices` | Mobile devices (APNs token for `ios`, FCM for `android`, `platform` = `ios` by default), registered at login. Deleted with the user, or when the push notification service reports their token as unregistered. | A device already registered for a user exempts them from two-factor authentication.
 | `user_mfa` | Two-factor authentication of a user: TOTP `secret` (base32), `enabled` (0 until enrollment is confirmed by a first code), `last_step` the last accepted time step (a code can be used only once). Deleted with the user. |
 | `mfa_recovery_code` | Two-factor authentication recovery codes: only the SHA-256 hash (`code_hash`) is stored, the row is deleted when used. Deleted with the user. |

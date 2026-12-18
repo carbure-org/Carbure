@@ -61,9 +61,21 @@ final class User {
     private static function columns(): string
     {
         $theme = self::hasThemeColumn() ? "theme" : "'system' AS theme";
-        // The administrator flag wins; before the migration of the roles, nobody is read-only
-        $role = "IF(is_admin = 1, 'admin', " . (self::roleReady() ? "role" : "'member'") . ") AS role";
-        return "id, username, firstname, lastname, email, is_admin, $role, language, $theme, alert_threshold";
+        // is_admin is no longer stored (#632): still returned, derived from the role, for the
+        // scripts and MCP clients that read it
+        $role = self::roleSql();
+        return "id, username, firstname, lastname, email, IF($role = 'admin', 1, 0) AS is_admin, $role AS role, language, $theme, alert_threshold";
+    }
+
+    /**
+     * SQL expression of the role of a user: the column role, or before its migration
+     * (2026-11-28_user_role) the former administrator flag, nobody being read-only.
+     *
+     * @return string admin, member or viewer, as an SQL expression on the table users
+     */
+    private static function roleSql(): string
+    {
+        return self::roleReady() ? "role" : "IF(is_admin = 1, 'admin', 'member')";
     }
 
     /**
@@ -339,8 +351,7 @@ final class User {
      */
     public static function isAdmin(): bool
     {
-        $user = Db::queryOne("SELECT is_admin FROM users WHERE id=?", "i", Jwt::getUserIdFromToken());
-        return $user !== null && (bool)$user['is_admin'];
+        return self::role() === 'admin';
     }
 
     /**
@@ -359,14 +370,23 @@ final class User {
     /**
      * Check if the authenticated user is a read-only member (role viewer): reads the
      * household data, writes only what is their own (profile, second factor, devices...).
-     * The administrator flag wins: an administrator is never read-only.
      *
      * @return bool True if the user is read-only
      */
     public static function isViewer(): bool
     {
-        $user = Db::queryOne("SELECT * FROM users WHERE id=?", "i", Jwt::getUserIdFromToken());
-        return $user !== null && !$user['is_admin'] && ($user['role'] ?? 'member') === 'viewer';
+        return self::role() === 'viewer';
+    }
+
+    /**
+     * Role of the authenticated user.
+     *
+     * @return string|null admin, member or viewer; null if the user does not exist anymore
+     */
+    private static function role(): ?string
+    {
+        $user = Db::queryOne("SELECT " . self::roleSql() . " AS role FROM users WHERE id=?", "i", Jwt::getUserIdFromToken());
+        return $user === null ? null : (string)$user['role'];
     }
 
     /**
@@ -434,7 +454,8 @@ final class User {
      * @param string      $email     The email
      * @param string|null $firstname The first name (optional)
      * @param string|null $lastname  The last name (optional)
-     * @param bool|int|string|null $is_admin Administrator profile (optional, user by default): true, "true", 1...
+     * @param bool|int|string|null $is_admin Deprecated, use role: administrator profile (optional, user
+     *                               by default): true, "true", 1...
      * @param string|null $role      The role (optional): admin, member or viewer (read-only);
      *                               wins over is_admin
      * @return array<string, mixed> The created user data with id
@@ -470,10 +491,11 @@ final class User {
         // Insert the new user, with its role in the same statement: never a member
         // instead of the role chosen
         $isAdmin = $role === 'admin' ? 1 : 0;
+        [$column, $type, $value] = self::roleField($role);
         $row = ['username' => $username, 'password' => $hashedPassword, 'email' => $email, 'firstname' => $firstname,
-            'lastname' => $lastname, 'is_admin' => $isAdmin, ...(self::roleReady() ? ['role' => $role] : [])];
+            'lastname' => $lastname, $column => $value];
         $sql = "INSERT INTO users (" . implode(', ', array_keys($row)) . ") VALUES (" . implode(', ', array_fill(0, count($row), '?')) . ")";
-        $stmt = Db::execute($sql, "sssssi" . (isset($row['role']) ? "s" : ""), ...array_values($row));
+        $stmt = Db::execute($sql, "sssss" . $type, ...array_values($row));
 
         $userId = $stmt->insert_id;
 
@@ -589,7 +611,8 @@ final class User {
      * @param string|null $language  The interface language (optional, fr|en|es|it|de|pt)
      * @param float|string|null $alertThreshold Push alert threshold for new expenses
      *                                    (optional, "" or 0 disables the alerts)
-     * @param bool|int|string|null $is_admin Administrator profile (optional, administrators only): true, "true", 1...
+     * @param bool|int|string|null $is_admin Deprecated, use role: administrator profile (optional,
+     *                               administrators only): true, "true", 1...
      * @param string|null $theme     The display theme of the portal (optional, system|light|dark)
      * @param string|null $role      The role (optional, administrators only): admin, member or
      *                               viewer (read-only); wins over is_admin
@@ -610,12 +633,11 @@ final class User {
 
         $currentUser = self::findForUpdate($id);
         $role = self::roleChange($id, $currentUser, $role, $is_admin);
-        $is_admin = $role === null ? null : (int)($role === 'admin');
         self::checkEmailFree($id, $email, $currentUser['email']);
 
         // Update only the provided fields
-        $fields = [...self::updateFields($email, $firstname, $lastname, $language, $is_admin, $alertThreshold, $password),
-            ...self::themeField($theme), ...($role === null || !self::roleReady() ? [] : [["role", "s", $role]])];
+        $fields = [...self::updateFields($email, $firstname, $lastname, $language, $alertThreshold, $password),
+            ...self::themeField($theme), ...($role === null ? [] : [self::roleField($role)])];
         self::write($id, $fields, $role !== null && $role !== 'admin');
 
         // A new password revokes the browsers trusted for the second factor and closes
@@ -674,7 +696,7 @@ final class User {
      */
     private static function requireOtherAdmin(int $id): void
     {
-        $admins = Db::select("SELECT id FROM users WHERE is_admin = 1 FOR UPDATE")->fetch_all(MYSQLI_ASSOC);
+        $admins = Db::select("SELECT id FROM users WHERE " . self::roleSql() . " = 'admin' FOR UPDATE")->fetch_all(MYSQLI_ASSOC);
         if (array_diff(array_map('intval', array_column($admins, 'id')), [$id]) === []) {
             throw new ApiError("At least one administrator is required", 409, 'admin_required');
         }
@@ -699,6 +721,18 @@ final class User {
             throw new Error("Apply the pending database migrations first: the read-only role cannot be saved yet", 409);
         }
         return $role;
+    }
+
+    /**
+     * Column that stores a role: role, or before its migration (2026-11-28_user_role) the
+     * former administrator flag.
+     *
+     * @param string $role admin, member or viewer (checked by roleValue())
+     * @return array{0: string, 1: string, 2: int|string} [column, bind type, value]
+     */
+    private static function roleField(string $role): array
+    {
+        return self::roleReady() ? ["role", "s", $role] : ["is_admin", "i", (int)($role === 'admin')];
     }
 
     /**
@@ -772,14 +806,13 @@ final class User {
      * @param string|null            $firstname      The first name
      * @param string|null            $lastname       The last name
      * @param string|null            $language       The interface language (fr|en|es|it|de|pt)
-     * @param int|null               $is_admin       Administrator flag (1 or 0)
      * @param float|int|string|null  $alertThreshold Push alert threshold ("" or 0 disables)
      * @param string|null            $password       The new password (hashed here)
      * @return list<array{0: string, 1: string, 2: mixed}> [column, bind type, value]
      * @throws Error If the language or the alert threshold is invalid
      */
     private static function updateFields(?string $email, ?string $firstname, ?string $lastname, ?string $language,
-        ?int $is_admin, float|int|string|null $alertThreshold, ?string $password): array
+        float|int|string|null $alertThreshold, ?string $password): array
     {
         $fields = [];
         foreach (['email' => $email, 'firstname' => $firstname, 'lastname' => $lastname] as $column => $value) {
@@ -792,9 +825,6 @@ final class User {
                 throw new ApiError("Unsupported language: $language", 400, 'language_unsupported', ['language' => $language]);
             }
             $fields[] = ["language", "s", $language];
-        }
-        if ($is_admin !== null) {
-            $fields[] = ["is_admin", "i", $is_admin];
         }
         if ($alertThreshold !== null) {
             $fields[] = ["alert_threshold", "d", self::alertThresholdValue($alertThreshold)];

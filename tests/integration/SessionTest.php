@@ -172,10 +172,10 @@ class SessionTest extends DatabaseTestCase
 
     public function testAnAdministratorWhoLosesTheRoleIsRefusedAtOnce()
     {
-        Db::execute("UPDATE users SET is_admin = 1 WHERE id = ?", "i", self::USER);
+        Db::execute("UPDATE users SET role = 'admin' WHERE id = ?", "i", self::USER);
         $token = $this->session('user', 'userpass');
         $this->callRoute('GET', '/system/config');
-        Db::execute("UPDATE users SET is_admin = 0 WHERE id = ?", "i", self::USER);
+        Db::execute("UPDATE users SET role = 'member' WHERE id = ?", "i", self::USER);
 
         // Same token: the role is read from the database on each administrator route
         $this->assertTrue($this->accepted($token));

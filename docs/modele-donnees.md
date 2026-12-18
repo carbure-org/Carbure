@@ -47,7 +47,7 @@ erDiagram
         varchar firstname
         varchar lastname
         varchar email UK
-        tinyint is_admin
+        varchar role "admin, member ou viewer"
         varchar language "fr ou en"
         varchar theme "system, light ou dark"
         decimal alert_threshold "seuil d'alerte, NULL = désactivé"
@@ -216,7 +216,7 @@ erDiagram
 
 | Table | Rôle |
 |---|---|
-| `users` | Comptes. `is_admin` donne le profil administrateur ; `language` la langue du portail ; `theme` son thème (`system` : celui du système, `light`, `dark`) ; `alert_threshold` le montant à partir duquel une nouvelle dépense déclenche une notification (`NULL` = désactivé) ; `budget_threshold` le pourcentage du budget du mois d'une catégorie à partir duquel ses dépenses l'alertent (50 à 200, 100 par défaut) ; `budget_alert_category` la catégorie dont le budget est surveillé par ces alertes (`NULL` = tous les budgets, remis à `NULL` à la suppression de la catégorie) ; `last_login` la dernière connexion réussie ; `failed_logins` les échecs de connexion d'affilée et `locked_until` la fin du blocage (24 h après 5 échecs). |
+| `users` | Comptes. `role` donne le profil : `admin` (administrateur), `member` (utilisateur) ou `viewer` (lecture seule) ; `language` la langue du portail ; `theme` son thème (`system` : celui du système, `light`, `dark`) ; `alert_threshold` le montant à partir duquel une nouvelle dépense déclenche une notification (`NULL` = désactivé) ; `budget_threshold` le pourcentage du budget du mois d'une catégorie à partir duquel ses dépenses l'alertent (50 à 200, 100 par défaut) ; `budget_alert_category` la catégorie dont le budget est surveillé par ces alertes (`NULL` = tous les budgets, remis à `NULL` à la suppression de la catégorie) ; `last_login` la dernière connexion réussie ; `failed_logins` les échecs de connexion d'affilée et `locked_until` la fin du blocage (24 h après 5 échecs). |
 | `devices` | Appareils mobiles (token APNs pour `ios`, FCM pour `android`, `platform` = `ios` par défaut), enregistrés à la connexion. Supprimés avec l'utilisateur, ou quand le service de notifications push signale leur token désinscrit. | Un appareil déjà enregistré pour un utilisateur le dispense de la double authentification.
 | `user_mfa` | Double authentification d'un utilisateur : `secret` TOTP (base32), `enabled` (0 tant que l'enrôlement n'est pas confirmé par un premier code), `last_step` le dernier pas de temps accepté (un code ne sert qu'une fois). Supprimée avec l'utilisateur. |
 | `mfa_recovery_code` | Codes de secours de la double authentification : seule l'empreinte SHA-256 (`code_hash`) est stockée, la ligne est supprimée à l'usage. Supprimés avec l'utilisateur. |

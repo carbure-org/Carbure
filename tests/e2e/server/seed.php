@@ -30,10 +30,10 @@
 use Carbure\Lib\Config;
 use Carbure\Resources\Rule;
 
-/** Users of the data set: username => [password, is_admin, firstname, lastname] */
+/** Users of the data set: username => [password, role, firstname, lastname] */
 const E2E_USERS = [
-    'admin' => ['admin-password', 1, 'Ada', 'Admin'],
-    'marie' => ['marie-password', 0, 'Marie', 'Martin'],
+    'admin' => ['admin-password', 'admin', 'Ada', 'Admin'],
+    'marie' => ['marie-password', 'member', 'Marie', 'Martin'],
 ];
 
 /**
@@ -78,9 +78,9 @@ function carbure_e2e_seed($demo = false)
     $conn->query("SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'");
 
     $id = 1;
-    foreach (E2E_USERS as $username => [$password, $admin, $firstname, $lastname]) {
-        $exec("INSERT INTO users (id, username, password, firstname, lastname, email, is_admin, language) VALUES (?, ?, ?, ?, ?, ?, ?, 'fr')",
-            "isssssi", $id++, $username, password_hash($password, PASSWORD_DEFAULT), $firstname, $lastname, "$username@example.com", $admin);
+    foreach (E2E_USERS as $username => [$password, $role, $firstname, $lastname]) {
+        $exec("INSERT INTO users (id, username, password, firstname, lastname, email, role, language) VALUES (?, ?, ?, ?, ?, ?, ?, 'fr')",
+            "issssss", $id++, $username, password_hash($password, PASSWORD_DEFAULT), $firstname, $lastname, "$username@example.com", $role);
     }
 
     $conn->query("INSERT INTO bank_transaction_category (id, name, parent_category, type, icon, color) VALUES

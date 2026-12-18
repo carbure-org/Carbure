@@ -262,8 +262,7 @@ CREATE TABLE `users` (
   `firstname` varchar(50) DEFAULT NULL,
   `lastname` varchar(50) DEFAULT NULL,
   `email` varchar(50) DEFAULT NULL,
-  `is_admin` tinyint(1) NOT NULL DEFAULT 0,
-  `role` varchar(10) NOT NULL DEFAULT 'member' COMMENT 'admin, member or viewer (read-only); is_admin = 1 for admin',
+  `role` varchar(10) NOT NULL DEFAULT 'member' COMMENT 'admin, member or viewer (read-only)',
   `language` varchar(5) NOT NULL DEFAULT 'fr',
   `theme` varchar(10) NOT NULL DEFAULT 'system' COMMENT 'Display theme of the portal: system, light or dark',
   `alert_threshold` decimal(10,2) DEFAULT NULL,
@@ -473,7 +472,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-11-25_transaction_account'),
 ('2026-11-27_user_tokens_valid_after'),
 ('2026-11-28_user_role'),
-('2026-11-29_category_rule');
+('2026-11-29_category_rule'),
+('2026-12-18_user_drop_is_admin');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;

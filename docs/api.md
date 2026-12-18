@@ -262,7 +262,8 @@ n'existe pas).
 ### `GET /user/me`
 
 Profil de l'utilisateur connecté : `id`, `username`, `firstname`, `lastname`, `email`,
-`is_admin`, `language`, `theme` (thème du portail : `system`, `light` ou `dark`),
+`role` (`admin`, `member` ou `viewer`), `is_admin` (déprécié : `1` pour le rôle `admin`),
+`language`, `theme` (thème du portail : `system`, `light` ou `dark`),
 `alert_threshold` (`null` si les alertes sont désactivées).
 
 ```bash
@@ -277,9 +278,9 @@ que `GET /user/me`, plus `last_login` (dernière connexion réussie, `null` si j
 
 ### `POST /user` — administrateur
 
-`username`, `password`, `email` (requis), `firstname`, `lastname`, `is_admin`, `role`
-(facultatifs ; profil utilisateur par défaut). `role` vaut `admin`, `member` ou `viewer`
-(lecture seule) et l'emporte sur `is_admin`. `400` si l'identifiant ou l'e-mail existe déjà.
+`username`, `password`, `email` (requis), `firstname`, `lastname`, `role` (facultatifs ;
+`member` par défaut). `role` vaut `admin`, `member` ou `viewer` (lecture seule). `is_admin`
+(`true` : `admin`) est encore accepté mais déprécié ; `role` l'emporte. `400` si l'identifiant ou l'e-mail existe déjà.
 
 ### `PUT /user`
 
@@ -291,16 +292,17 @@ que `GET /user/me`, plus `last_login` (dernière connexion réussie, `null` si j
 | `language` | non | `fr`, `en`, `es`, `it`, `de` ou `pt` (portugais du Portugal) ; `400` pour une autre valeur |
 | `theme` | non | Thème du portail : `system` (suit la préférence clair/sombre du système, par défaut), `light` ou `dark` ; `400` pour une autre valeur |
 | `alertThreshold` | non | Seuil d'alerte en euros pour les nouvelles dépenses ; `""` ou `0` désactive les alertes |
-| `is_admin` | non | Profil administrateur (`true`) ou utilisateur (`false`) ; administrateurs seulement, `409` pour retirer le rôle au dernier administrateur |
-| `role` | non | `admin`, `member` ou `viewer` (lecture seule) ; administrateurs seulement, l'emporte sur `is_admin` ; `400` pour une autre valeur |
+| `role` | non | `admin`, `member` ou `viewer` (lecture seule) ; administrateurs seulement, `409` pour retirer le rôle au dernier administrateur, `400` pour une autre valeur |
+| `is_admin` | non | Déprécié, utiliser `role` : `true` donne `admin`, `false` `member` (un membre en lecture seule le reste) ; ignoré si `role` est envoyé |
 
 ```bash
 curl -X PUT "https://exemple.fr/api/user?id=1" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"language":"en"}'
 ```
 
-Renvoie l'utilisateur mis à jour. Les utilisateurs sont renvoyés avec `role` en plus de
-`is_admin` (`is_admin` vaut `1` pour le rôle `admin`).
+Renvoie l'utilisateur mis à jour. La colonne `users.is_admin` n'existe plus (#632) : le
+champ `is_admin` des utilisateurs renvoyés est déprécié, déduit du rôle (`1` pour `admin`) ;
+lire `role`.
 
 Un membre en **lecture seule** (`viewer`) reçoit `403` (`error_code: read_only`) sur toute
 route autre que `GET`, sauf celles qui ne modifient que son propre compte (profil, double

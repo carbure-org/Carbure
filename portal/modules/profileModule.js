@@ -56,13 +56,12 @@ export function isLoopbackUrl(url) {
 
 /**
  * Whether a user is a read-only member (role viewer): the portal hides the actions that
- * write the household data, the API refuses them anyway (403 read_only). An administrator
- * is never read-only, whatever an inconsistent role says
- * @param {Object|null} user - User as returned by the API (role, is_admin)
+ * write the household data, the API refuses them anyway (403 read_only)
+ * @param {Object|null} user - User as returned by the API (role)
  * @returns {boolean}
  */
 export function isReadOnlyUser(user) {
-    return !!(user && !Number(user.is_admin) && user.role === 'viewer');
+    return !!(user && user.role === 'viewer');
 }
 
 /** Sub-tabs of the profile page, in their order */
@@ -193,7 +192,7 @@ export function createProfileModule(getApiService) {
              * @returns {boolean}
              */
             isAdmin() {
-                return !!(this.currentUser && Number(this.currentUser.is_admin));
+                return !!(this.currentUser && this.currentUser.role === 'admin');
             },
 
             /**
@@ -254,7 +253,7 @@ export function createProfileModule(getApiService) {
                         this.changeLocale(language);
                     }
 
-                    if (Number(this.currentUser.is_admin)) {
+                    if (this.currentUser.role === 'admin') {
                         this.loadSchemaStatus();
                         this.loadRelease();
                     }
@@ -721,7 +720,6 @@ export function createProfileModule(getApiService) {
                         this.profileForm.lastname,
                         this.profileForm.password,
                         this.profileForm.language,
-                        undefined,
                         undefined,
                         this.profileForm.theme
                     );

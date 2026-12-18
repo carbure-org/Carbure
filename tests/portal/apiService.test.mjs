@@ -172,9 +172,9 @@ test('updateUser only sends the fields given', async () => {
     assert.equal(calls[0].options.method, 'PUT');
     assert.deepEqual(JSON.parse(calls[0].options.body), { email: 'm@example.com', firstname: 'Marie', lastname: 'Martin' });
 
-    await api.updateUser(2, 'm@example.com', 'Marie', 'Martin', 'secret-1', 'en', 150, 1);
+    await api.updateUser(2, 'm@example.com', 'Marie', 'Martin', 'secret-1', 'en', 150, undefined, 'admin');
     assert.deepEqual(JSON.parse(calls[1].options.body), {
-        email: 'm@example.com', firstname: 'Marie', lastname: 'Martin', is_admin: true, language: 'en', alertThreshold: '150', password: 'secret-1',
+        email: 'm@example.com', firstname: 'Marie', lastname: 'Martin', role: 'admin', language: 'en', alertThreshold: '150', password: 'secret-1',
     });
 });
 

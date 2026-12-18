@@ -941,22 +941,23 @@ test('profile: sub-tabs, the two-factor one hidden before its migration; platfor
     assert.equal(details({}), '');
 });
 
-test('profile: a read-only member is a viewer who is not an administrator', async () => {
+test('profile: the role of the API tells the read-only members and the administrators', async () => {
     const { createProfileModule, isReadOnlyUser } = await import('../../portal/modules/profileModule.js');
-    assert.equal(isReadOnlyUser({ role: 'viewer', is_admin: 0 }), true);
-    assert.equal(isReadOnlyUser({ role: 'viewer', is_admin: '0' }), true);
-    assert.equal(isReadOnlyUser({ role: 'member', is_admin: 0 }), false);
-    assert.equal(isReadOnlyUser({ role: 'admin', is_admin: 1 }), false);
-    // An inconsistent row: the administrator wins
-    assert.equal(isReadOnlyUser({ role: 'viewer', is_admin: '1' }), false);
-    // A server older than the roles, or the user not loaded yet
-    assert.equal(isReadOnlyUser({ is_admin: 0 }), false);
+    assert.equal(isReadOnlyUser({ role: 'viewer' }), true);
+    assert.equal(isReadOnlyUser({ role: 'member' }), false);
+    assert.equal(isReadOnlyUser({ role: 'admin' }), false);
+    // The user not loaded yet
+    assert.equal(isReadOnlyUser({}), false);
     assert.equal(isReadOnlyUser(null), false);
     assert.equal(isReadOnlyUser(undefined), false);
 
-    const { isViewer } = createProfileModule(() => null).computed;
-    assert.equal(isViewer.call({ currentUser: { role: 'viewer', is_admin: 0 } }), true);
+    const { isViewer, isAdmin } = createProfileModule(() => null).computed;
+    assert.equal(isViewer.call({ currentUser: { role: 'viewer' } }), true);
     assert.equal(isViewer.call({ currentUser: null }), false);
+    // #632: is_admin is no longer read, the role alone decides
+    assert.equal(isAdmin.call({ currentUser: { role: 'admin' } }), true);
+    assert.equal(isAdmin.call({ currentUser: { role: 'member', is_admin: 1 } }), false);
+    assert.equal(isAdmin.call({ currentUser: null }), false);
 });
 
 test('profile: QR code of the mobile apps, with the public address of the API when there is one', async () => {
@@ -2244,4 +2245,13 @@ test('ruleSections: one section by type of category, or every rule in its order'
     assert.deepEqual(byCategory[0].categories.map(c => [c.category.id, c.level, c.rules.length]), [[2, 0, 0], [3, 1, 1]]);
     const byPriority = rules.computed.ruleSections.call({ ruleView: 'priority', ruleGroups, displayedRules });
     assert.deepEqual(byPriority, [{ type: null, count: 1, categories: [{ category: null, level: 0, rules: displayedRules }] }]);
+});
+
+test('users: the role shown is the one of the API, is_admin no longer read', async () => {
+    const { createUserModule } = await import('../../portal/modules/userModule.js');
+    const { userRole } = createUserModule(() => null).methods;
+    assert.equal(userRole({ role: 'admin' }), 'admin');
+    assert.equal(userRole({ role: 'viewer' }), 'viewer');
+    assert.equal(userRole({ role: 'member', is_admin: 1 }), 'member');
+    assert.equal(userRole({}), 'member');
 });

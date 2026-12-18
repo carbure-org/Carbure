@@ -197,9 +197,9 @@ class SetupTest extends TestCase
         // Schema with its version, default category and administrator
         $db = $this->db();
         $this->assertSame('Non catégorisé', $db->query("SELECT name FROM bank_transaction_category WHERE id = 0")->fetch_row()[0]);
-        $admin = $db->query("SELECT password, is_admin, language FROM users WHERE username = 'boss'")->fetch_assoc();
+        $admin = $db->query("SELECT password, role, language FROM users WHERE username = 'boss'")->fetch_assoc();
         $this->assertTrue(password_verify('supersecret', $admin['password']));
-        $this->assertEquals(1, $admin['is_admin']);
+        $this->assertSame('admin', $admin['role']);
         $this->assertSame('en', $admin['language']);
         // The schema of carbure.sql is at the level of the last migration
         $migrations = (new Migrator($db))->available();

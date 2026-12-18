@@ -96,9 +96,9 @@ class InstallCommandIntegrationTest extends TestCase
         $this->assertSame('https://carbure.example.org', parse_ini_file($this->configFile, true)['global']['public_url']);
 
         $db = new mysqli($ini['db_hostname'], $ini['db_username'], $ini['db_password'], $ini['db_name'], (int)$ini['db_port']);
-        $admin = $db->query("SELECT password, is_admin, language, email FROM users WHERE username = 'marie'")->fetch_assoc();
+        $admin = $db->query("SELECT password, role, language, email FROM users WHERE username = 'marie'")->fetch_assoc();
         $this->assertTrue(password_verify('supersecret', $admin['password']));
-        $this->assertEquals(1, $admin['is_admin']);
+        $this->assertSame('admin', $admin['role']);
         $this->assertSame('en', $admin['language']);
         $this->assertSame('marie@example.com', $admin['email']);
         // --starter: the categories with their rules, and the insights

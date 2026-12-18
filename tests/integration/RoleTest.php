@@ -3,7 +3,10 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiResolver;
 use Carbure\Lib\ApiRoute;
+use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\File;
+use Carbure\Lib\Installer;
 use Carbure\Resources\Transaction;
 use Carbure\Resources\User;
 
@@ -174,6 +177,9 @@ class RoleTest extends DatabaseTestCase
 
     public function testBeforeTheMigrationNobodyIsReadOnly()
     {
+        // Schema before 2026-11-28_user_role: the administrators have the flag is_admin
+        Db::query("ALTER TABLE users ADD COLUMN is_admin tinyint(1) NOT NULL DEFAULT 0 AFTER email");
+        Db::query("UPDATE users SET is_admin = 1 WHERE role = 'admin'");
         Db::query("ALTER TABLE users DROP COLUMN role");
         User::forgetSchema();
         try {
@@ -190,9 +196,32 @@ class RoleTest extends DatabaseTestCase
             }
             $this->loginAs(self::LEGACY);
             User::requireWriter();
+            $this->assertSame([1, 1], array_map(fn($row) => (int)$row['is_admin'],
+                Db::select("SELECT is_admin FROM users WHERE id IN (?, ?)", "ii", self::ADMIN, self::USER)->fetch_all(MYSQLI_ASSOC)));
         } finally {
-            Db::query("ALTER TABLE users ADD COLUMN role varchar(10) NOT NULL DEFAULT 'member' AFTER is_admin");
+            Db::query("ALTER TABLE users ADD COLUMN role varchar(10) NOT NULL DEFAULT 'member' AFTER email");
+            Db::query("UPDATE users SET role = 'admin' WHERE is_admin = 1");
+            Db::query("ALTER TABLE users DROP COLUMN is_admin");
             User::forgetSchema();
         }
+    }
+
+    public function testTheDropOfTheFlagKeepsTheAdministrators()
+    {
+        // #632: an administrator by the flag alone (written by an older version) stays one
+        Db::query("ALTER TABLE users ADD COLUMN is_admin tinyint(1) NOT NULL DEFAULT 0 AFTER email");
+        Db::query("UPDATE users SET is_admin = 1 WHERE id IN (" . self::ADMIN . ", " . self::USER . ")");
+        $port = Config::has('db_port') ? (int)Config::get('db_port') : 3306;
+        $db = new mysqli(Config::get('db_hostname'), Config::get('db_username'), Config::get('db_password'), Config::get('db_name'), $port);
+        try {
+            Installer::runScript($db, File::read(__DIR__ . '/../../sql/migrations/2026-12-18_user_drop_is_admin.sql'));
+        } finally {
+            $db->close();
+        }
+        $this->assertNull(Db::queryOne("SELECT COLUMN_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_admin'", ""));
+        $this->loginAs(self::ADMIN);
+        $this->assertSame(['admin' => ['admin', '1'], 'legacy' => ['member', '0'], 'user' => ['admin', '1']],
+            array_map(fn($user) => [$user['role'], (string)$user['is_admin']], array_column(User::get(), null, 'username')));
     }
 }
