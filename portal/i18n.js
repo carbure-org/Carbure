@@ -47,7 +47,7 @@ function intlLocale(locale) {
  * @returns {string}
  */
 function storedLocale() {
-    let stored = null;
+    let stored;
     try {
         stored = localStorage.getItem('locale');
     } catch (e) {

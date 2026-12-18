@@ -66,7 +66,7 @@ function browserStorage() {
  *          default), type (DEBIT), level (top) and the ids of the hidden categories
  */
 export function readCategoryChartPrefs(storage) {
-    let saved = null;
+    let saved;
     try {
         saved = JSON.parse(storage?.getItem(CATEGORY_CHART_KEY) || 'null');
     } catch (e) {

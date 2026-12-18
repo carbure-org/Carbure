@@ -302,6 +302,14 @@ for f in $(find portal -name '*.js'); do cp "$f" /tmp/check.mjs && node --check 
 
 The portal files are ES modules: `node --check` must read them as `.mjs`.
 
+ESLint also checks the JavaScript of the portal and of its tests (unused variables, undefined
+names…), with the configuration `tools/eslint/eslint.config.mjs`:
+
+```bash
+npm ci --prefix tools/eslint          # once
+npm run --prefix tools/eslint lint
+```
+
 ## Git hooks { #hooks-git }
 
 ```bash
@@ -310,7 +318,7 @@ git config core.hooksPath .githooks
 
 | Hook | Check |
 |---|---|
-| `pre-commit` | `php -l` and `node --check` on staged files, PHPStan if a PHP file is staged (`composer install` required) |
+| `pre-commit` | `php -l`, `node --check` and ESLint (when installed) on staged files, PHPStan if a PHP file is staged (`composer install` required) |
 | `pre-push` | PHP unit tests (`composer install` required) and portal unit tests |
 
 ## Continuous integration and delivery { #integration-et-livraison-continues }

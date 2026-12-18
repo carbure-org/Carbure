@@ -47,8 +47,8 @@ jobs:
           # Files that change neither the portal nor the image: documentation, other
           # workflows, repository settings
           common='^(docs/|overrides/|mkdocs\.yml$|LICENSE$|.*\.md$|\.githooks/|\.gitleaks\.toml$|\.github/dependabot\.yml$|\.github/workflows/(docs|security|pr-title|release)\.yml$)'
-          # Development tools (Composer: PHPStan, PHPUnit) and PHP test suites
-          dev='^(composer\.(json|lock)$|phpstan(\.tests)?\.neon$|phpunit\.xml$)'
+          # Development tools (Composer: PHPStan, PHPUnit; ESLint) and PHP test suites
+          dev='^(composer\.(json|lock)$|phpstan(\.tests)?\.neon$|phpunit\.xml$|tools/eslint/)'
           # A job runs when one changed file is not in its list (or when no file is listed)
           runs() { if [ ! -s changed.txt ] || grep -qvE "$1" changed.txt; then echo true; else echo false; fi; }
           echo "e2e=$(runs "$common|$dev|^(docker/|\.trivyignore$|tests/(unit|integration)/)")" | tee -a "$GITHUB_OUTPUT"
@@ -90,6 +90,11 @@ jobs:
             cp "$file" /tmp/check.mjs
             node --check /tmp/check.mjs || { echo "::error file=$file::JavaScript syntax error"; exit 1; }
           done
+
+      - name: JavaScript lint (ESLint: portal and its tests)
+        run: |
+          npm ci --prefix tools/eslint --no-audit --no-fund
+          npm run --prefix tools/eslint lint
 
       - name: Portal unit tests
         run: node --test 'tests/portal/*.test.mjs'

@@ -49,6 +49,17 @@ for file in $(echo "$files" | grep -E '^portal/.*\.js$'); do
     rm -f "$tmp"
 done
 
+# ESLint on the staged JavaScript of the portal and of its tests (see tools/eslint)
+js=$(echo "$files" | grep -E '^(portal|tests/portal|tests/e2e)/.*\.m?js$' | grep -v '^portal/vendor/')
+if [ -n "$js" ]; then
+    if [ -x tools/eslint/node_modules/.bin/eslint ]; then
+        # shellcheck disable=SC2086
+        tools/eslint/node_modules/.bin/eslint -c tools/eslint/eslint.config.mjs $js || status=1
+    else
+        echo "pre-commit: ESLint not installed, JavaScript lint skipped (run: npm ci --prefix tools/eslint)" >&2
+    fi
+fi
+
 if [ $status -ne 0 ]; then
     echo "pre-commit: lint failed, commit aborted" >&2
 fi

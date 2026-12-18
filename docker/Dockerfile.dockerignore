@@ -18,5 +18,6 @@ composer.lock
 phpstan.neon
 phpunit.xml
 tools/phpstan
+tools/eslint
 tools/coverage-check.php
 mkdocs.yml

@@ -1,0 +1,13 @@
+{
+  "name": "carbure-eslint",
+  "private": true,
+  "description": "Lint of the JavaScript of the Carbure portal and of its tests (ESLint), run from the root of the project",
+  "scripts": {
+    "lint": "cd ../.. && tools/eslint/node_modules/.bin/eslint -c tools/eslint/eslint.config.mjs portal tests/portal tests/e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0"
+  }
+}

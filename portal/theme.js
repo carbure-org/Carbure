@@ -96,7 +96,7 @@
         });
     }
 
-    let cached = null;
+    let cached;
     try {
         cached = root.localStorage.getItem('theme');
     } catch (e) {

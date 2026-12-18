@@ -44,6 +44,7 @@ built by the GitHub release workflow; committing/pushing is not deploying.
 find src tests swagger -name '*.php' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 php -l
 composer install && composer phpstan   # dev tools (PHPStan, PHPUnit) + PHP types
 for f in $(find portal -name '*.js' -not -path '*/vendor/*'); do cp "$f" /tmp/c.mjs && node --check /tmp/c.mjs; done
+npm ci --prefix tools/eslint && npm run --prefix tools/eslint lint   # ESLint: portal + its tests (tools/eslint/eslint.config.mjs)
 composer test                          # PHPUnit unit suite (vendor/bin/phpunit --testsuite unit)
 DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root composer test:all   # + integration (recreates carbure_test)
 node --test 'tests/portal/*.test.mjs'
@@ -205,7 +206,7 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 
 ## Definition of done
 
-- PHP/JS lint clean, PHPStan clean; unit tests green, new code tested.
+- PHP/JS lint clean (ESLint included), PHPStan clean; unit tests green, new code tested.
 - Portal change: e2e spec added, e2e suite green.
 - PHP coverage ≥ 90 % in CI (unit + integration).
 - SQL migration if schema changed, flagged as deployment action.

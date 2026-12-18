@@ -302,6 +302,14 @@ for f in $(find portal -name '*.js'); do cp "$f" /tmp/check.mjs && node --check 
 
 Les fichiers du portail sont des modules ES : `node --check` doit les lire en `.mjs`.
 
+ESLint vérifie en plus le JavaScript du portail et de ses tests (variables inutilisées, noms
+non définis…), avec la configuration `tools/eslint/eslint.config.mjs` :
+
+```bash
+npm ci --prefix tools/eslint          # une fois
+npm run --prefix tools/eslint lint
+```
+
 ## Hooks Git
 
 ```bash
@@ -310,7 +318,7 @@ git config core.hooksPath .githooks
 
 | Hook | Vérification |
 |---|---|
-| `pre-commit` | `php -l` et `node --check` sur les fichiers indexés, PHPStan si un fichier PHP est indexé (`composer install` requis) |
+| `pre-commit` | `php -l`, `node --check` et ESLint (s'il est installé) sur les fichiers indexés, PHPStan si un fichier PHP est indexé (`composer install` requis) |
 | `pre-push` | Tests unitaires PHP (`composer install` requis) et du portail |
 
 ## Intégration et livraison continues
