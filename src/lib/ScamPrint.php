@@ -649,10 +649,8 @@ final class ScamPrint {
         $test = getenv(self::TEST_URL_VARIABLE);
         $test = is_string($test) && $test !== '' ? $test : null;
         $curl = curl_init($test ?? self::URL);
-        // A conditional request: GitHub answers 304, without the file, when it did not change
-        $headers = $etag !== '' && preg_match('/^(W\/)?"[^"\r\n]*"$/', $etag) === 1 ? ['User-Agent: Carbure', "If-None-Match: $etag"] : ['User-Agent: Carbure'];
         curl_setopt_array($curl, [
-            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_HTTPHEADER => self::headers($etag),
             CURLOPT_HEADERFUNCTION => self::header(...),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 3,
@@ -672,6 +670,22 @@ final class ScamPrint {
             return null;
         }
         return $response;
+    }
+
+    /**
+     * The headers of the request: a conditional one with the ETag kept, GitHub then
+     * answers 304, without the file, when it did not change.
+     *
+     * @param string $etag ETag of the referential kept ('': none)
+     * @return list<string>
+     */
+    private static function headers(string $etag): array
+    {
+        $headers = ['User-Agent: Carbure'];
+        if (preg_match('/^(W\/)?"[^"\r\n]{1,200}"$/', $etag) === 1) {
+            $headers[] = "If-None-Match: $etag";
+        }
+        return $headers;
     }
 
     /**
