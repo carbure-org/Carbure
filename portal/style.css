@@ -6503,14 +6503,7 @@ a.release-banner-notes .material-icons {
     font-size: 18px;
 }
 
-/* ===== API (Administration): Swagger UI framed from /swagger/ ===== */
-.api-docs .panel-header {
-    /* At 320 px the link goes under the title instead of widening the page */
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-}
-
-a.api-docs-open,
+/* ===== Store link (button look) ===== */
 a.app-store-link {
     display: inline-flex;
     align-items: center;
@@ -6525,45 +6518,13 @@ a.app-store-link {
     text-decoration: underline;
 }
 
-a.api-docs-open:hover,
 a.app-store-link:hover {
     background: var(--hover-surface);
     color: var(--text-primary);
 }
 
-a.api-docs-open .material-icons,
 a.app-store-link .material-icons {
     font-size: 18px;
-}
-
-.api-docs-frame {
-    display: block;
-    width: 100%;
-    /* Tall enough to browse the routes, scrolled inside the frame */
-    height: 75vh;
-    min-height: 420px;
-    border: 1px solid var(--divider);
-    border-radius: var(--border-radius-md);
-    background: var(--surface);
-}
-
-/* Swagger UI refused in a frame: why, instead of an empty frame */
-.api-docs-blocked {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 0;
-    padding: 12px 14px;
-    border-radius: var(--border-radius-sm);
-    background: var(--warning-light);
-    color: var(--text-primary);
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.api-docs-blocked .material-icons {
-    color: var(--warning-color);
-    font-size: 20px;
 }
 
 /* ===== Transaction detail ===== */

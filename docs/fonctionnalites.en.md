@@ -633,7 +633,7 @@ Details: [Web portal](portail.md#accessibilite).
 ## Administration { #administration }
 
 The **Rules** and **Accounts** tabs, and the **Administration** menu
-(**Users**, **Devices**, **Categories**, **Logs**, **Settings**, **Sync**, **Mobile push**, **AI agent**, **Backup**, **Purge**, **Lab**, **API**) are reserved for administrators; other
+(**Users**, **Devices**, **Categories**, **Logs**, **Settings**, **Sync**, **Mobile push**, **AI agent**, **Backup**, **Purge**, **Lab**) are reserved for administrators; other
 users open **AI agent** from their menu.
 
 - **Users**: creation, editing (including the profile), deletion, last
@@ -669,8 +669,6 @@ users open **AI agent** from their menu.
   **Reported** badge in the list, advice and sources in the detail, notification at the
   synchronization. A signal, never a proof of fraud (see
   [Lab](portail.md#lab-menu-administration)).
-- **API**: the API documentation (Swagger UI) in the portal; "Try it out" calls
-  the API with the administrator's session.
 - **Database update**: when a new version changes the database, a banner
   reports it and applies it in one click (automatic with Docker).
 - **New release**: a banner reports that a new release of Carbure is published, with a

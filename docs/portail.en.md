@@ -56,7 +56,7 @@ signed-in member reads all the household data (see
 |---|---|
 | **User** | Transactions, Budget, Insights, Trends, Tags; **AI agent** and **My profile** in the user menu |
 | **Read-only** | The same tabs as the user, for consultation: the portal offers them no change to the household data (no entry, import, selection, checking, categorization, date, comment, tags or split of a transaction; no budget, copy of the previous month, tag, or insight added, moved or hidden) and the detail of a transaction is shown as text. The server refuses those changes anyway (message "Your account is read-only"). They manage their own profile, two-factor authentication, devices, notifications, access tokens and insight alerts. A **Read-only** badge next to their name is a reminder |
-| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Devices, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab, API); adding and editing insights; enabling the MCP server; database update |
+| **Administrator** | In addition: Rules, Accounts, and the **Administration** menu (Users, Devices, Categories, Sync, Mobile push, AI agent, Logs, Settings, Backup, Purge, Lab); adding and editing insights; enabling the MCP server; database update |
 
 The administration pages (Rules, Categories, Accounts, Users) and the
 Insights and AI agent tabs share the same layout: a header with the title and the help, and
@@ -713,19 +713,6 @@ card subscriptions… Once the option is enabled:
 
 A match is a **signal** ("label reported by other victims"), never a proof of fraud
 (`GET`/`PUT /lab`, `GET /lab/scamprint`).
-
-## API (Administration menu) { #api-menu-administration }
-
-The documentation of the REST API (Swagger UI from `/swagger/`, described by
-`swagger/swagger.php`) shown in the portal, in its light or dark theme.
-Swagger UI reuses the session of the logged-in administrator: **Try it out** calls
-the API (`/api/...`) with their token in the `Authorization` header, never in the URL; the
-requests really run (a `POST`/`PUT`/`DELETE` route changes the data).
-**Open Swagger UI** opens it in a new tab.
-If a reverse proxy forbids showing `/swagger/` in a frame (header
-`X-Frame-Options: DENY` or `frame-ancestors 'none'`), the tab says so instead of an empty
-frame: allow `X-Frame-Options: SAMEORIGIN` / `frame-ancestors 'self'`, or use
-**Open Swagger UI**.
 
 ## My profile { #mon-profil }
 

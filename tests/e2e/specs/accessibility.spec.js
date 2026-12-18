@@ -240,15 +240,6 @@ test('the registration on the push service and the test push are readable', asyn
     expect(problems).toEqual([]);
 });
 
-test('the API tab is readable, its link on hover included', async ({ adminPage: page }) => {
-    // A test of its own: Swagger UI, framed by the tab, is long to load
-    await page.locator('.tabs').getByRole('button', { name: tr('tabAdministration'), exact: true }).click();
-    await page.getByRole('tab', { name: tr('tabApi'), exact: true }).click();
-    await expect(page.getByRole('tab', { name: tr('tabApi'), exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.frameLocator('iframe.api-docs-frame').locator('.opblock').first()).toBeVisible({ timeout: 15_000 });
-    expect(await contrastProblems(page, tr('tabApi'))).toEqual([]);
-});
-
 test('the banner of a new release is readable, its link and its close icon on hover included (#520)', async ({ page, adminPage }) => {
     const release = { enabled: true, current: '1.9.1', latest: '1.10.0', url: 'https://github.com/carbure-org/Carbure/releases/tag/v1.10.0', available: true, checked_at: '2026-11-01 10:00:00' };
     await page.route('**/api/system/release', route => route.fulfill({ json: release }));

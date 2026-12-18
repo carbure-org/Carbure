@@ -642,7 +642,7 @@ Détails : [Portail web](portail.md#accessibilite).
 ## Administration
 
 Les onglets **Règles** et **Comptes**, et le menu **Administration**
-(**Utilisateurs**, **Appareils**, **Catégories**, **Logs**, **Paramètres**, **Synchro**, **Push mobile**, **Agent IA**, **Sauvegarde**, **Purge**, **Lab**, **API**) sont réservés aux administrateurs ; les autres
+(**Utilisateurs**, **Appareils**, **Catégories**, **Logs**, **Paramètres**, **Synchro**, **Push mobile**, **Agent IA**, **Sauvegarde**, **Purge**, **Lab**) sont réservés aux administrateurs ; les autres
 utilisateurs ouvrent **Agent IA** depuis leur menu.
 
 - **Utilisateurs** : création, modification (dont le profil), suppression, dernière
@@ -678,8 +678,6 @@ utilisateurs ouvrent **Agent IA** depuis leur menu.
   par jour : badge **Signalé** dans la liste, conseils et sources dans le détail,
   notification à la synchronisation. Un signal, jamais une preuve de fraude (voir
   [Lab](portail.md#lab-menu-administration)).
-- **API** : la documentation de l'API (Swagger UI) dans le portail ; « Try it out » appelle
-  l'API avec la session de l'administrateur.
 - **Mise à jour de la base** : quand une nouvelle version modifie la base, un bandeau le
   signale et l'applique en un clic (automatique avec Docker).
 - **Nouvelle version** : un bandeau signale la publication d'une nouvelle version de Carbure,
