@@ -207,6 +207,26 @@ class WoobTest extends TestCase
         $this->assertSame(['DEMO0000001@cic_pro', '00087654321@cic_pro'], array_column(Woob::listAccounts('cic_pro'), 'id'));
     }
 
+    public function testAValidationNotDoneInTheBankAppAsksATwoFactorAuthentication()
+    {
+        // woob waited in vain for a validation in the bank app (creditmutuel, #470)
+        foreach ([
+            'woob returned no account: Error(creditmutuel): The app validation has expired',
+            'Error while calling woob (exit code: 1): Error(cm): The app validation has been cancelled',
+        ] as $error) {
+            $this->assertTrue(Woob::needsTwoFactor($error), $error);
+            $this->assertTrue(Woob::appValidationFailed($error), $error);
+        }
+        // woob refused to start the authentication without a terminal: not waited for
+        $refused = 'Error(cm): You have to run bank in interactive mode to perform a two-factor authentication';
+        $this->assertTrue(Woob::needsTwoFactor($refused));
+        $this->assertFalse(Woob::appValidationFailed($refused));
+        foreach ([null, '', 'Error(bnp): BrowserIncorrectPassword', 'Error(cm): The transfer amount is invalid'] as $error) {
+            $this->assertFalse(Woob::needsTwoFactor($error), (string)$error);
+            $this->assertFalse(Woob::appValidationFailed($error), (string)$error);
+        }
+    }
+
     public function testAccountsOfABankAskingATwoFactorAuthentication()
     {
         // Without a terminal, woob refuses to start the authentication of the first connection (#299)
@@ -340,7 +360,7 @@ class WoobTest extends TestCase
     public function testAnAccountNotListedByTheBankFails()
     {
         $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Account unlisted@bnp not in the 16 account(s) listed by woob for bnp');
+        $this->expectExceptionMessage('Account unlisted@bnp not in the 17 account(s) listed by woob for bnp');
         Woob::findAccount('unlisted@bnp');
     }
 

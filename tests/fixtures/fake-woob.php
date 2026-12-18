@@ -31,6 +31,8 @@
  * - account "nocoming@bank": the coming transactions fail (code 1), the history works
  * - account "validate@bank": asks a validation in the bank app (even on a terminal) until
  *                          the file carbure-fake-woob-validated exists in its directory
+ * - account "expired@bank": a validation in the bank app not done in time (exit code 1),
+ *                          like woob after waiting for it (creditmutuel, #470)
  * - account "2fa@bank"   : asks a two-factor authentication, only possible when the output
  *                          is a terminal (like woob); otherwise fails with code 1
  * - other accounts       : one JSON array of transactions per line, like woob -f json
@@ -260,7 +262,7 @@ if (($argv[1] ?? '') === 'bank' && $type === 'list') {
         // except "unlisted@<backend>"
         echo json_encode(array_map(fn($account) => ['id' => "$account@$backend"],
             ['DEMO0000001', '00087654321', '1', '111', '123', '222', '333', 'fail', 'empty', 'broken',
-             'forbidden', 'slow', 'nocoming', 'validate', '2fa', 'labelonly'])) . "\n";
+             'forbidden', 'slow', 'nocoming', 'validate', 'expired', '2fa', 'labelonly'])) . "\n";
         exit(0);
     }
     echo json_encode([
@@ -318,6 +320,11 @@ if ($account === 'nocoming@bank' && $type === 'coming') {
 
 if ($account === 'validate@bank' && !is_file(fake_woob_file('validated'))) {
     fwrite(STDERR, "Error(bank): You have to run bank in interactive mode to perform a two-factor authentication\n");
+    exit(1);
+}
+
+if ($account === 'expired@bank') {
+    fwrite(STDERR, "Error(bank): The app validation has expired\n");
     exit(1);
 }
 

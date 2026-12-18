@@ -427,6 +427,16 @@ test('accountName: the name given to the account, else the bank and the end of t
     assert.equal(context.bankIdName('fail@bank'), 'BANK ···fail');
 });
 
+test('sync: a validation in the bank app not done in time asks a strong authentication (#470)', async () => {
+    const { createSyncModule } = await import('../../portal/modules/syncModule.js');
+    const { needsTwoFactor } = createSyncModule(() => null).methods;
+    assert.ok(needsTwoFactor('Error(cm): You have to run bank in interactive mode to perform a two-factor authentication'));
+    assert.ok(needsTwoFactor('woob returned no account: Error(creditmutuel): The app validation has expired'));
+    assert.ok(needsTwoFactor('Error(cm): The app validation has been cancelled'));
+    assert.ok(!needsTwoFactor('Error(bnp): BrowserIncorrectPassword'));
+    assert.ok(!needsTwoFactor(null));
+});
+
 test('sync: the debug logs of woob are not steps nor transactions', async () => {
     const { createSyncModule } = await import('../../portal/modules/syncModule.js');
     const { syncSteps } = createSyncModule(() => null).computed;

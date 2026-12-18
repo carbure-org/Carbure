@@ -134,12 +134,14 @@ export function createSyncModule(getApiService) {
         methods: {
             /**
              * Whether a synchronization error asks a two-factor authentication, which
-             * woob only starts in interactive mode
+             * woob only starts in interactive mode: refused without a terminal, or a
+             * validation in the bank app not done in time or cancelled (#470). Same
+             * rule as Woob::needsTwoFactor() on the API.
              * @param {string|null} error - Error of a synchronization step
              * @returns {boolean}
              */
             needsTwoFactor(error) {
-                return /interactive mode to perform a two-factor authentication/i.test(error || '');
+                return /interactive mode to perform a two-factor authentication|app validation has (expired|been cancelled)/i.test(error || '');
             },
 
             /**

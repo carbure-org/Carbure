@@ -616,7 +616,9 @@ asks for approval in its app is synchronized again after `woob_2fa_wait`
 seconds (15 by default), up to `woob_2fa_retries` times (1 by default): the approval may
 have been given in the meantime. Only that account waits (`data: Waiting for a validation <account>:
 new attempt in 15 s (1/1)`, then `: heartbeat` comments); only the result of the last
-attempt is recorded and notified.
+attempt is recorded and notified. An approval that woob already waited for in vain (`The app
+validation has expired` or `has been cancelled`, Crédit Mutuel module) is not retried;
+it counts as a strong authentication needed.
 
 The response is a `text/event-stream`: `data: …` messages (progress,
 result of each step) and `: heartbeat` comments every 15 s while
