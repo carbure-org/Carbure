@@ -19,6 +19,8 @@ parameters:
         - tools
     excludePaths:
         - vendor
+        # Packages of ESLint (npm ci --prefix tools/eslint): one ships a PHP file
+        - tools/eslint/node_modules (?)
 
 # Parameters, return values and properties typed in the code, not only in the PHPDoc
 rules:

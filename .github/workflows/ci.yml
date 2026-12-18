@@ -69,7 +69,7 @@ jobs:
           coverage: none
 
       - name: PHP syntax
-        run: find src tests swagger tools -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find src tests swagger tools -name '*.php' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 php -l
 
       - name: Development tools (Composer)
         run: composer install --no-interaction --no-progress
