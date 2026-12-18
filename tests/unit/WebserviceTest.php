@@ -25,7 +25,8 @@ final class EchoResource
     public static function broken(int $id)
     {
         // A bug of the server: a call with a wrong type inside the method
-        return strlen(...[[$id]]);
+        $decoded = json_decode('[' . $id . ']');
+        return strlen($decoded);
     }
 
     public static function nested(array $args)

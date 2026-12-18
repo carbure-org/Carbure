@@ -339,6 +339,7 @@ final class Webservice {
      *                       after a successful call; the ones bumped by the method itself
      *                       (Changes::touch) are written even after a failure
      * @return string The JSON encoded response
+     * @throws Error If the parameters do not fit the method (400), or the method refuses the request
      * @throws Exception If the response cannot be encoded in JSON (invalid UTF-8...)
      */
     public static function callService(string $resource, string $method, array $data, bool $raw = false, array $changes = []): string
