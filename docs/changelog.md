@@ -102,8 +102,10 @@ Sauvegardez la base avant chaque mise à jour.
 - **Reconnexion** : chacun se reconnecte une fois dans le portail (la session passe dans
   un cookie). Après un changement de mot de passe depuis l'application mobile, celle-ci
   revient à son écran de connexion.
-- Quatre migrations : `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
-  `2026-11-28_user_role` et `2026-11-29_category_rule`.
+- **Scripts et clients de l'API** : le champ `is_admin` des utilisateurs est obsolète, `role`
+  fait foi. `is_admin` est encore renvoyé (déduit du rôle) et accepté par `POST|PUT /user`.
+- Cinq migrations : `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
+  `2026-11-28_user_role`, `2026-11-29_category_rule` et `2026-12-18_user_drop_is_admin`.
 
 ## 1.13.0 — 23 novembre 2026
 

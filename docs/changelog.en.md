@@ -98,8 +98,10 @@ upgrade of the package takes care of them (see
 - **Signing in again**: everyone signs in to the portal once more (the session moves to a
   cookie). After changing the password from the mobile app, the app goes back to its
   login screen.
-- Four migrations: `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
-  `2026-11-28_user_role` and `2026-11-29_category_rule`.
+- **API scripts and clients**: the `is_admin` field of the users is deprecated, `role`
+  decides. `is_admin` is still returned (derived from the role) and accepted by `POST|PUT /user`.
+- Five migrations: `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
+  `2026-11-28_user_role`, `2026-11-29_category_rule` and `2026-12-18_user_drop_is_admin`.
 
 ## 1.13.0 — November 23, 2026 { #1130-23-novembre-2026 }
 
