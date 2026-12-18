@@ -479,6 +479,33 @@ household already follows the target account.
 
 Stops following the account; its already imported transactions are kept.
 
+### `GET /bank/balance/alert` { #get-bankbalancealert }
+
+The alerts of the user on the balance of the followed accounts: `[{"account", "direction",
+"threshold", "triggered"}]` (`account`: `account_number@bank_name`; `triggered`: alert sent,
+the balance still beyond the amount). Empty list before the migrations
+`2026-12-18_bank_account_balance` and `2026-12-18_balance_alert`.
+
+### `PUT /bank/balance/alert` { #put-bankbalancealert }
+
+`account` (`account_number@bank_name` of a followed account, not a manual one), `direction`
+(`below` or `above`), `threshold` (amount, negative for an overdraft): sets or replaces the
+alert of the user on this account in this direction (a low and a high alert per account),
+armed again. Returns `{"account", "direction", "threshold", "triggered"}`. Errors: `404`
+`account_not_found`, `400` `balance_alert_account_invalid`, `balance_alert_manual`,
+`balance_alert_direction_invalid`, `balance_alert_threshold_invalid`, `409`
+`balance_migration_pending` (migration not applied).
+
+The alert is checked at the end of each synchronization, on the balance read by woob, and
+sent on the channels of the notification kind `balance` (`PUT /user/notifications`, off by
+default): once when the balance crosses the amount (strictly below or above), then again
+after it is back on the other side. Unfollowing the account deletes its alerts.
+
+### `DELETE /bank/balance/alert?account=&direction=` { #delete-bankbalancealertaccountdirection }
+
+Removes the alert of the user on this account in this direction; `404`
+(`balance_alert_not_found`) if they have none.
+
 ### `GET /bank/backends`, `GET /bank/modules` — administrator { #get-bankbackends-get-bankmodules-administrateur }
 
 Banks configured in woob (`name`, `module`, `label`: name given to the connection, `null`

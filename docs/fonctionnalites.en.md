@@ -33,6 +33,7 @@ who view the same data.
 | View transactions, budgets, flow, insights, trends | ✅ | ✅ |
 | Show or hide the insights | ✅ | ✅ |
 | Set one's alerts on the insights | ✅ | ✅ |
+| Set one's alerts on the balance of the accounts | ✅ | ✅ |
 | Check off and categorize transactions | ✅ | ✅ |
 | Change budget amounts | ✅ | ✅ |
 | Manage their profile, devices, access tokens | ✅ | ✅ |
@@ -516,6 +517,7 @@ administrator registers the instance after accepting its consent terms (see
 | A new transaction matches a "Send a notification" rule | The whole household | The keyword, the label and the amount (only one notification per transaction) |
 | The month's expenses of a budgeted category reach the budget threshold | Each user who has enabled these alerts | "Budget exceeded: Groceries", "312,40 € of 300,00 € (104%)" |
 | The value of the month of an insight goes above or below the amount of its alert | The user who set the alert, if they have enabled these alerts | "Insight above its threshold: Expenses", "2,140.00 € this month (threshold: 2,000.00 €)" |
+| The balance of a synchronized account goes below or above the amount of an alert | The user who set the alert, if they have enabled these alerts | "Low balance: Current account", "Balance: 152.30 € (threshold: 200.00 €)" |
 
 The app **badge** shows the number of transactions to review. The alert threshold is
 set in **My profile → Notifications**, under "Large expense" (empty = no alert).
@@ -531,8 +533,9 @@ The server's texts are gathered in `src/lib/Messages.php`.
 
 Each user chooses, in **My profile → Notifications**, the channels for each type
 of notification (result of a synchronization, "Notify" rule, large expense,
-budget exceeded, insight alert): push, email, both or none. By default, everything is sent
-by push and nothing by email, except the budget and insight alerts, which are disabled
+budget exceeded, insight alert, account balance): push, email, both or none. By default,
+everything is sent by push and nothing by email, except the budget, insight and balance
+alerts, which are disabled
 until the user enables them.
 Email is offered only if an SMTP server is configured (**Administration →
 Settings**, `[smtp]` section) and the profile has an email address; the failure of one channel
@@ -571,6 +574,19 @@ prevents neither the other nor the synchronization.
 - **Once** per insight, month and user. Changing the direction or the amount arms the
   alert again for the current month.
 - Only a **shown** insight alerts: hiding or deleting it deletes its alerts.
+
+### Balance alerts { #alertes-de-solde }
+
+- **Setting**: in **My profile → Notifications**, under "Account balance", each user adds
+  their alerts: a synchronized account, the direction (**below** or **above**) and an
+  amount, negative to watch an overdraft. A low and a high alert per account ("below
+  200 €" and "above 10,000 €"). The channels are chosen on the same line (off by default).
+- **When**: at the end of each synchronization, on the balance the bank (woob) gave for
+  the account. The manual accounts, and those whose bank gives no balance, do not alert.
+- **Once** per crossing: strictly below or above the amount; not at each synchronization
+  while the balance stays there. The alert is armed again when the balance comes back on
+  the other side, or when it is changed.
+- Unfollowing an account deletes its alerts.
 
 ## AI agents { #agents-ia }
 

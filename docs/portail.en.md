@@ -745,7 +745,12 @@ Four sub-tabs, like the administration: **Profile**, **Two-factor authentication
     for a category** creates a row with the first budget of the month without a threshold
     (at the global threshold), where to choose the budget among those of the **Budget** tab,
     in its order (a sub-category is shown as "Category › Sub-category"), and its percentage;
-    the bin removes the row. The threshold of a category replaces the global one for it.
+    the bin removes the row. The threshold of a category replaces the global one for it;
+  - **Account balance** (off by default): **Add a balance alert** creates a row (below 0 on
+    the first synchronized account), where to choose the account, the direction (**below**
+    or **above**) and the amount, negative for an overdraft; the bin removes the row. See
+    [Balance alerts](fonctionnalites.md#alertes-de-solde)
+    (`GET`/`PUT`/`DELETE /bank/balance/alert`).
 
   All the boxes of the push column are disabled and grayed out, with the reason below the
   table, as long as the administrator has not registered the instance with the Carbure Push service

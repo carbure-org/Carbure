@@ -485,6 +485,34 @@ foyer suit déjà le compte visé.
 
 Ne suit plus le compte ; ses transactions déjà importées sont conservées.
 
+### `GET /bank/balance/alert`
+
+Les alertes de l'utilisateur sur le solde des comptes suivis : `[{"account", "direction",
+"threshold", "triggered"}]` (`account` : `account_number@bank_name` ; `triggered` : alerte
+envoyée, le solde toujours au-delà du montant). Liste vide avant les migrations
+`2026-12-18_bank_account_balance` et `2026-12-18_balance_alert`.
+
+### `PUT /bank/balance/alert`
+
+`account` (`account_number@bank_name` d'un compte suivi, pas un compte manuel), `direction`
+(`below` ou `above`), `threshold` (montant, négatif pour un découvert) : pose ou remplace
+l'alerte de l'utilisateur sur ce compte dans ce sens (une alerte basse et une haute par
+compte), réarmée. Renvoie `{"account", "direction", "threshold", "triggered"}`. Erreurs :
+`404` `account_not_found`, `400` `balance_alert_account_invalid`, `balance_alert_manual`,
+`balance_alert_direction_invalid`, `balance_alert_threshold_invalid`, `409`
+`balance_migration_pending` (migration non appliquée).
+
+L'alerte est vérifiée à la fin de chaque synchronisation, sur le solde lu par woob, et part
+sur les canaux du type de notification `balance` (`PUT /user/notifications`, désactivé par
+défaut) : une seule fois quand le solde franchit le montant (strictement en dessous ou
+au-dessus), puis de nouveau après son retour de l'autre côté. Ne plus suivre le compte
+supprime ses alertes.
+
+### `DELETE /bank/balance/alert?account=&direction=`
+
+Retire l'alerte de l'utilisateur sur ce compte dans ce sens ; `404`
+(`balance_alert_not_found`) s'il n'en a pas.
+
 ### `GET /bank/backends`, `GET /bank/modules` — administrateur
 
 Banques configurées dans woob (`name`, `module`, `label` : nom donné à la connexion, `null`

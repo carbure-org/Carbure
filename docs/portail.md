@@ -760,7 +760,12 @@ Quatre sous-onglets, comme l'administration : **Profil**, **Double authentificat
     une ligne avec le premier budget du mois sans seuil (au seuil global), où choisir le
     budget parmi ceux de l'onglet **Budget**, dans son ordre (une sous-catégorie est
     présentée « Catégorie › Sous-catégorie »), et son pourcentage ; la corbeille retire la
-    ligne. Le seuil d'une catégorie remplace le seuil global pour elle.
+    ligne. Le seuil d'une catégorie remplace le seuil global pour elle ;
+  - **Solde d'un compte** (désactivé par défaut) : **Ajouter une alerte de solde** crée une
+    ligne (sous 0 sur le premier compte synchronisé), où choisir le compte, le sens (**sous**
+    ou **au-dessus de**) et le montant, négatif pour un découvert ; la corbeille retire la
+    ligne. Voir [Alertes de solde](fonctionnalites.md#alertes-de-solde)
+    (`GET`/`PUT`/`DELETE /bank/balance/alert`).
 
   Toutes les cases de la colonne push sont désactivées et grisées, avec la raison sous le
   tableau, tant que l'administrateur n'a pas inscrit l'instance au service Carbure Push

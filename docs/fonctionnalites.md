@@ -33,6 +33,7 @@ qui consultent les mêmes données.
 | Consulter transactions, budgets, flux, insights, tendances | ✅ | ✅ |
 | Afficher ou masquer les insights | ✅ | ✅ |
 | Poser ses alertes sur les insights | ✅ | ✅ |
+| Poser ses alertes sur le solde des comptes | ✅ | ✅ |
 | Pointer et catégoriser les transactions | ✅ | ✅ |
 | Modifier les montants des budgets | ✅ | ✅ |
 | Gérer son profil, ses appareils, ses jetons d'accès | ✅ | ✅ |
@@ -524,6 +525,7 @@ administrateur inscrit l'instance après avoir accepté son consentement (voir
 | Une nouvelle transaction correspond à une règle « Envoyer une notification » | Tout le foyer | Le mot-clé, le libellé et le montant (une seule notification par transaction) |
 | Les dépenses du mois d'une catégorie budgétée atteignent le seuil des budgets | Chaque utilisateur qui a activé ces alertes | « Budget dépassé : Courses », « 312,40 € sur 300,00 € (104 %) » |
 | La valeur du mois d'un insight passe au-dessus ou en dessous du montant de son alerte | L'utilisateur qui a posé l'alerte, s'il a activé ces alertes | « Insight au-dessus du seuil : Dépenses », « 2 140,00 € ce mois-ci (seuil : 2 000,00 €) » |
+| Le solde d'un compte synchronisé passe sous ou au-dessus du montant d'une alerte | L'utilisateur qui a posé l'alerte, s'il a activé ces alertes | « Solde bas : Compte courant », « Solde : 152,30 € (seuil : 200,00 €) » |
 
 Le **badge** de l'app indique le nombre de transactions à vérifier. Le seuil d'alerte se
 règle dans **Mon profil → Notifications**, sous « Dépense importante » (vide = pas d'alerte).
@@ -539,8 +541,9 @@ Les textes du serveur sont regroupés dans `src/lib/Messages.php`.
 
 Chaque utilisateur choisit, dans **Mon profil → Notifications**, les canaux de chaque type
 de notification (résultat d'une synchronisation, règle « Notifier », dépense importante,
-budget dépassé, alerte d'un insight) : push, email, les deux ou aucun. Par défaut, tout est
-envoyé en push et rien par email, sauf les alertes de budget et des insights, désactivées
+budget dépassé, alerte d'un insight, solde d'un compte) : push, email, les deux ou aucun.
+Par défaut, tout est envoyé en push et rien par email, sauf les alertes de budget, des
+insights et de solde, désactivées
 tant que l'utilisateur ne les active pas.
 L'email n'est proposé que si un serveur SMTP est configuré (**Administration →
 Paramètres**, section `[smtp]`) et que le profil a une adresse email ; l'échec d'un canal
@@ -580,6 +583,21 @@ n'empêche ni l'autre ni la synchronisation.
 - **Une fois** par insight, mois et utilisateur. Changer le sens ou le montant réarme
   l'alerte pour le mois en cours.
 - Seul un insight **affiché** alerte : le masquer ou le supprimer supprime ses alertes.
+
+### Alertes de solde
+
+- **Réglage** : dans **Mon profil → Notifications**, sous « Solde d'un compte », chacun
+  ajoute ses alertes : un compte synchronisé, le sens (**sous** ou **au-dessus de**) et un
+  montant, négatif pour surveiller un découvert. Une alerte basse et une haute par compte
+  (« sous 200 € » et « au-dessus de 10 000 € »). Les canaux se choisissent sur la même ligne
+  (désactivés par défaut).
+- **Quand** : à la fin de chaque synchronisation, sur le solde que la banque (woob) a donné
+  pour le compte. Les comptes manuels, et ceux dont la banque ne donne pas de solde,
+  n'alertent pas.
+- **Une fois** par franchissement : strictement sous ou au-dessus du montant ; pas à chaque
+  synchronisation tant que le solde y reste. L'alerte se réarme quand le solde revient de
+  l'autre côté, ou quand elle est modifiée.
+- Ne plus suivre un compte supprime ses alertes.
 
 ## Agents IA
 

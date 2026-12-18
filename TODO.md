@@ -42,6 +42,11 @@ keeps track of what was done).
       actions). Deployment: migrations `2026-11-28_user_role` and
       `2026-12-18_user_drop_is_admin` (#632, drops `users.is_admin`) applied at container
       start (the code works before them: nobody is read-only until then).
+- [ ] **Balance alerts (#653), what is left**: the mobile apps do not set them yet (the kind
+      `balance` is already in `GET /user/notifications`, its alerts in
+      `GET|PUT|DELETE /bank/balance/alert`); the balance alerts are not in the backups.
+      Deployment: the migration `2026-12-18_balance_alert` (after
+      `2026-12-18_bank_account_balance`) is applied at container start; no alert before it.
 - [ ] **Deprecated `is_admin` of the API (#632)**: still accepted by `POST|PUT /user` and
       returned (derived from `role`) for the scripts and MCP clients; remove it in a later
       major version, announced in the release notes.

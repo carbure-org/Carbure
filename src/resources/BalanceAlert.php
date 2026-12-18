@@ -62,10 +62,8 @@ final class BalanceAlert {
      */
     public static function ready(): bool
     {
-        return self::$ready ??= Db::queryOne("SELECT
-            (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'balance_alert')
-          + (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_account'
-                AND COLUMN_NAME = 'balance') AS found", "")['found'] == 2;
+        return self::$ready ??= Bank::balanceReady() && Db::queryOne("SELECT 1 FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'balance_alert'", "") !== null;
     }
 
     /**
