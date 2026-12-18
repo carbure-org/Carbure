@@ -20,6 +20,11 @@ upgrade of the package takes care of them (see
 
 **Features**
 
+- **Balances of the accounts** on the home page: the balance given by the bank at the last
+  sync of each synchronized account, with its date, and the total per currency.
+- **Balance alerts**: everyone gets a notification (push or email, off by default) when the
+  balance of a synchronized account goes below or above an amount, once per crossing. They
+  are set in **My profile → Notifications**.
 - **Rules with conditions**: a categorization rule combines several conditions (label,
   amount, direction), all of them or at least one; the rules apply in the chosen order
   (the first one that matches wins), can be disabled without being deleted and show the
@@ -47,6 +52,12 @@ upgrade of the package takes care of them (see
   transactions of this amount; a whole amount (`42`) the ones from 42.00 to 42.99.
 - The **Administration** menu no longer has an **API** tab: the API documentation
   (Swagger UI) stays at the `/swagger/` address of the server.
+- **Administration → Logs**: the message of each entry is folded until its line is
+  clicked.
+- **ScamPrint**: the referential is checked once a week and downloaded only when it
+  changed.
+- Below a failed synchronization, the bank modules update button is gone: it stays in the
+  header of the Accounts tab.
 
 **Fixes**
 
@@ -110,8 +121,9 @@ upgrade of the package takes care of them (see
   login screen.
 - **API scripts and clients**: the `is_admin` field of the users is deprecated, `role`
   decides. `is_admin` is still returned (derived from the role) and accepted by `POST|PUT /user`.
-- Five migrations: `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
-  `2026-11-28_user_role`, `2026-11-29_category_rule` and `2026-12-18_user_drop_is_admin`.
+- Seven migrations: `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
+  `2026-11-28_user_role`, `2026-11-29_category_rule`, `2026-12-18_user_drop_is_admin`,
+  `2026-12-18_bank_account_balance` and `2026-12-18_balance_alert`.
 
 ## 1.13.0 — November 23, 2026 { #1130-23-novembre-2026 }
 

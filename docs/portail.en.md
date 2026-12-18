@@ -127,6 +127,9 @@ taskbar or the home screen.
 
 ![Transactions screen of the Carbure web portal](assets/en/screenshot-transactions.webp)
 
+- **Balances of the accounts** at the top of the page: one card per synchronized account
+  with the balance given by the bank at the last sync and its date ("Updated on …"), and
+  the total per currency when there are several accounts (`GET /bank`).
 - Statistics of the month: income, expenses, balance.
 - **On a phone**, the three figures of the month fit on one compact line, the list
   scrolls with the page (no scroll of its own), the buttons of the

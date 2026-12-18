@@ -128,6 +128,9 @@ tâches ou l'écran d'accueil.
 
 ![Écran Transactions du portail web Carbure](assets/screenshot-transactions.webp)
 
+- **Soldes des comptes** en haut de la page : une carte par compte synchronisé avec le solde
+  donné par la banque à la dernière synchronisation et sa date (« Mis à jour le … »), et le
+  total par devise quand il y a plusieurs comptes (`GET /bank`).
 - Statistiques du mois : revenus, dépenses, solde.
 - **Sur téléphone**, les trois chiffres du mois tiennent sur une ligne compacte, la liste
   défile avec la page (sans défilement propre), les boutons de la

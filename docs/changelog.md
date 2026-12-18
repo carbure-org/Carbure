@@ -21,6 +21,11 @@ Sauvegardez la base avant chaque mise à jour.
 
 **Nouveautés**
 
+- **Soldes des comptes** sur la page d'accueil : le solde donné par la banque à la dernière
+  synchronisation de chaque compte synchronisé, avec sa date, et le total par devise.
+- **Alertes de solde** : chacun reçoit une notification (push ou e-mail, désactivée par
+  défaut) quand le solde d'un compte synchronisé passe sous ou au-dessus d'un montant, une
+  fois par franchissement. Elles se règlent dans **Mon profil → Notifications**.
 - **Règles avec conditions** : une règle de catégorisation combine plusieurs conditions
   (libellé, montant, sens), toutes ou au moins une ; les règles s'appliquent dans l'ordre
   choisi (la première qui correspond l'emporte), se désactivent sans être supprimées et
@@ -50,6 +55,12 @@ Sauvegardez la base avant chaque mise à jour.
   les transactions de ce montant ; un montant entier (`42`) celles de 42,00 à 42,99.
 - Le menu **Administration** n'a plus d'onglet **API** : la documentation de l'API
   (Swagger UI) reste à l'adresse `/swagger/` du serveur.
+- **Administration → Logs** : le message de chaque entrée est replié jusqu'au clic sur sa
+  ligne.
+- **ScamPrint** : le référentiel est vérifié une fois par semaine et téléchargé seulement
+  s'il a changé.
+- Sous une synchronisation en échec, le bouton de mise à jour des modules bancaires
+  disparaît : il reste dans l'en-tête de l'onglet Comptes.
 
 **Corrections**
 
@@ -115,8 +126,9 @@ Sauvegardez la base avant chaque mise à jour.
   revient à son écran de connexion.
 - **Scripts et clients de l'API** : le champ `is_admin` des utilisateurs est obsolète, `role`
   fait foi. `is_admin` est encore renvoyé (déduit du rôle) et accepté par `POST|PUT /user`.
-- Cinq migrations : `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
-  `2026-11-28_user_role`, `2026-11-29_category_rule` et `2026-12-18_user_drop_is_admin`.
+- Sept migrations : `2026-11-25_transaction_account`, `2026-11-27_user_tokens_valid_after`,
+  `2026-11-28_user_role`, `2026-11-29_category_rule`, `2026-12-18_user_drop_is_admin`,
+  `2026-12-18_bank_account_balance` et `2026-12-18_balance_alert`.
 
 ## 1.13.0 — 23 novembre 2026
 
