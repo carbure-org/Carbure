@@ -710,7 +710,7 @@ faut au moins un (`400 search_too_short` sinon).
 
 | Paramètre | Requis | Description |
 |---|---|---|
-| `query` | non | Texte recherché dans le libellé ou le commentaire (2 caractères minimum, insensible à la casse) ; `#nom` : les transactions du tag |
+| `query` | non | Texte recherché dans le libellé ou le commentaire (2 caractères minimum, insensible à la casse) ; `#nom` : les transactions du tag ; un montant (`42,50`, `-42.5`, `42,50 €`, dès un chiffre) trouve aussi les transactions de ce montant sans signe, un montant entier (`42`) celles de 42,00 à 42,99 (sauf avec `in=label`) |
 | `min`, `max` | non | Montant minimal et maximal, sans signe : `min=50` trouve une dépense de -50 comme un revenu de 50 (`400 search_amount_invalid` si négatif ou `min` > `max`) |
 | `in` | non | `label` : le texte de `query` dans le libellé seulement, pas dans le commentaire (transactions similaires à une autre) |
 | `kind` | non | `debit` : dépenses seules, `credit` : revenus seuls |
@@ -905,7 +905,8 @@ curl -X DELETE "https://exemple.fr/api/transaction?id=42" -H "Authorization: Bea
 note), `consummed` (transactions de la catégorie et de ses
 sous-catégories, dans le sens de son type : dépense nette d'une catégorie `DEBIT`, revenu
 net d'une catégorie `CREDIT`, jamais négatif — un remboursement plus grand que les dépenses
-du mois donne 0 ; valeur absolue pour `HORS-BUDGET`), `progress` (%), `children`
+du mois donne 0 ; valeur absolue pour `HORS-BUDGET`), `net` (somme signée de ces
+transactions : positive pour une dépense plus que remboursée), `progress` (%), `children`
 (nombre de sous-catégories), `children_budget` (somme de leurs budgets) et `budget_mode` :
 `own` (montant défini pour la catégorie) ou `children` (catégorie avec sous-catégories et
 sans montant défini : `budget` est alors la somme des budgets des sous-catégories).

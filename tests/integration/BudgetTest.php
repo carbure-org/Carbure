@@ -389,6 +389,8 @@ class BudgetTest extends DatabaseTestCase
         $budget = $this->byName(Budget::get());
         $this->assertEquals(0, $budget['Enfants']['consummed']);
         $this->assertEquals(0, $budget['Enfants']['progress']);
+        // The amount received stays known, signed (#611)
+        $this->assertEquals(50, $budget['Enfants']['net']);
 
         // A spending larger than the refund stays counted
         Db::execute("INSERT INTO bank_transaction (uuid, date, rdate, type, label, category, amount, user)

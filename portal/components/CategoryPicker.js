@@ -6,7 +6,8 @@
  * matching text is highlighted, the arrow keys move in the list and Enter chooses.
  * Given the amount of the transaction, the categories of its direction come first
  * (income for a credit, expenses for a debit), then the off-budget ones (transfers),
- * then the others (a refund is a credit on an expense category).
+ * then the others (a refund is a credit on an expense category). With leaves-only, a
+ * category with sub-categories is not offered: only its sub-categories are.
  *
  * @component
  * @example
@@ -60,7 +61,12 @@ export default {
          */
         compact: { type: Boolean, default: false },
         /** Amount of the transaction: the categories of its direction come first (null: usual order) */
-        amount: { type: [Number, String], default: null }
+        amount: { type: [Number, String], default: null },
+        /**
+         * Only the categories a transaction can be put on: a category with sub-categories is
+         * left out (its sub-categories show its name), as in the mobile apps (#609)
+         */
+        leavesOnly: { type: Boolean, default: false }
     },
 
     emits: ['update:modelValue'],
@@ -97,11 +103,12 @@ export default {
             const usable = this.categories.filter(c => this.withDefault || Number(c.id) !== 0);
             const matches = (c, parent) => !search || c.name.toLowerCase().includes(search)
                 || (parent && parent.name.toLowerCase().includes(search));
+            const hasChildren = parent => usable.some(c => isChild(c) && Number(c.parent_category) === Number(parent.id));
 
             return typeOrder(this.amount).map(type => {
                 const items = [];
                 for (const parent of usable.filter(c => !isChild(c) && c.type === type).sort(byName)) {
-                    if (matches(parent, null)) {
+                    if (matches(parent, null) && !(this.leavesOnly && hasChildren(parent))) {
                         items.push({ category: parent, parent: null });
                     }
                     usable.filter(c => isChild(c) && Number(c.parent_category) === Number(parent.id))

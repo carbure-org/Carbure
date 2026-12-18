@@ -733,7 +733,7 @@
     "recurringStatus_expected": "Attendue",
     "recurringStatus_late": "En retard",
     "recurringStatus_missing": "Absente",
-    "searchPlaceholder": "Rechercher un libellé ou un commentaire…",
+    "searchPlaceholder": "Rechercher un libellé, un commentaire ou un montant…",
     "searchResultsTitle": "Résultats de recherche",
     "clearSearch": "Effacer la recherche",
     "advancedSearch": "Recherche avancée",

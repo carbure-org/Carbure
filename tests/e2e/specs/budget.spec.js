@@ -114,6 +114,24 @@ test('the budget of a parent category is the sum of its sub-categories', async (
     await expect(card(page, 'Logement')).toBeVisible();
 });
 
+test('an expense category refunded more than spent shows the amount received, not 0 (#611)', async ({ adminPage: page, api }) => {
+    // Restaurant: 45 spent, then a refund of 100 (net +55)
+    const { month, year } = currentMonth();
+    const date = `${year}-${String(month).padStart(2, '0')}-05`;
+    expect((await api.post('/api/transaction', { data: { account: 1, date, label: 'REMBOURSEMENT RESTAURANT', amount: 100, category: 3 } })).ok()).toBe(true);
+    expect((await apiBudget(api, 'Restaurant', 1)).net).toBe(55);
+
+    await openBudgets(page);
+    await card(page, 'Alimentation').click();
+    const restaurant = card(page, 'Restaurant');
+    const spent = restaurant.locator('.budget-card-amounts .spent');
+    await expect(spent).toHaveText('+' + euros(55));
+    await expect(spent).toHaveClass(/positive/);
+    // Nothing consumed: the whole budget remains, no overspending
+    await expect(restaurant.locator('.budget-card-percent')).toHaveText('0 %');
+    await expect(restaurant).toContainText(tr('remainingAmount', { amount: euros(100) }));
+});
+
 test('edits the budget of a sub-category', async ({ adminPage: page, api }) => {
     await openBudgets(page);
     await card(page, 'Alimentation').click();
