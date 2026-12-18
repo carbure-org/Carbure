@@ -441,6 +441,38 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
+     * Fetches the alerts of the user on the balance of the followed accounts
+     * @returns {Promise<Array>} Array of {account (bankId), direction, threshold, triggered}
+     */
+    async function fetchBalanceAlerts() {
+        const data = await request(`${baseUrl}/bank/balance/alert`, {}, 'Failed to fetch the balance alerts');
+        return Array.isArray(data) ? data : [];
+    }
+
+    /**
+     * Sets an alert of the user on the balance of an account, replacing his previous one
+     * in that direction
+     * @param {string} account - bankId of the account (account_number@bank_name)
+     * @param {string} direction - below or above
+     * @param {number} threshold - Amount compared with the balance (negative: an overdraft)
+     * @returns {Promise<Object>} {account, direction, threshold, triggered}
+     */
+    async function setBalanceAlert(account, direction, threshold) {
+        return request(`${baseUrl}/bank/balance/alert`, { method: 'PUT', body: JSON.stringify({ account, direction, threshold }) }, 'Failed to save the balance alert');
+    }
+
+    /**
+     * Removes an alert of the user on the balance of an account
+     * @param {string} account - bankId of the account
+     * @param {string} direction - below or above
+     * @returns {Promise<void>}
+     */
+    async function deleteBalanceAlert(account, direction) {
+        const query = `account=${encodeURIComponent(account)}&direction=${encodeURIComponent(direction)}`;
+        await request(`${baseUrl}/bank/balance/alert?${query}`, { method: 'DELETE' }, 'Failed to remove the balance alert');
+    }
+
+    /**
      * Deletes an insight
      * @param {number} id - Insight ID
      * @returns {Promise<void>}
@@ -1774,6 +1806,9 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         fetchInsightAlerts,
         setInsightAlert,
         deleteInsightAlert,
+        fetchBalanceAlerts,
+        setBalanceAlert,
+        deleteBalanceAlert,
         saveInsight,
         deleteInsight,
         checkInsight,

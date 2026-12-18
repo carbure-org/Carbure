@@ -1,6 +1,6 @@
 // Profile page, in four sub-tabs: personal information and language, two-factor
 // authentication, notifications (channels, large expense threshold, budget watched and
-// its threshold), devices (mobile apps, web browsers and trusted web browsers)
+// its threshold, balance alerts), devices (mobile apps, web browsers and trusted web browsers)
 const { test, expect, tr, sessionCookie } = require('../fixtures');
 const { startFakeSmtp } = require('../fake-smtp');
 
@@ -290,7 +290,7 @@ test('chooses the channels of each notification', async ({ userPage: page, api }
     // checkbox disabled and greyed, the reason readable under the table
     await expect(page.getByRole('columnheader', { name: tr('notificationsChannel_push') })).toBeVisible();
     await expect(page.locator('#notifications-push-unavailable')).toContainText(tr('notificationsPushUnavailable'));
-    for (const kind of ['sync', 'rule', 'expense', 'budget', 'insight', 'scam']) {
+    for (const kind of ['sync', 'rule', 'expense', 'budget', 'insight', 'scam', 'balance']) {
         await expect(notification(page, kind, 'push')).toBeDisabled();
     }
     await expect(notification(page, 'sync', 'push')).toBeChecked();
@@ -414,6 +414,71 @@ test('alerts by email when the spending of a budget reaches the threshold', asyn
         const again = await api.post('/api/transaction/import', { data: { file: statement('CB SUPERMARCHE FRANPRIX'), filename: 'releve.csv' } });
         expect(again.ok()).toBeTruthy();
         expect(smtp.messages).toHaveLength(1);
+    } finally {
+        await smtp.close();
+    }
+});
+
+test('alerts by email when the balance of an account goes below the amount of the user', async ({ userPage: page, api }) => {
+    const smtp = await startFakeSmtp();
+    try {
+        const response = await api.put('/api/system/config', { data: { values: { smtp_host: '127.0.0.1', smtp_port: String(smtp.port), smtp_from: 'carbure@example.com' } } });
+        expect(response.ok()).toBeTruthy();
+        await openProfile(page, 'notificationsTitle');
+
+        // Opt-in: off on every channel, no alert yet
+        await expect(notification(page, 'balance', 'push')).not.toBeChecked();
+        await expect(notification(page, 'balance', 'email')).not.toBeChecked();
+        const list = page.locator('.balance-alerts .budget-threshold-list');
+        await expect(list).toHaveCount(0);
+        await expect(page.locator('#balance-rows-help')).toHaveText(tr('balanceAlertsHelp'));
+
+        // Added below 0 on the first account, then moved to DEMO0000001 below 2 000 €
+        await page.getByRole('button', { name: tr('balanceAlertAdd') }).click();
+        await expect(page.locator('.toast')).toHaveText(tr('notificationsSaved'));
+        const account = page.locator('#balance-row-account-0');
+        await expect(account.locator('option')).toHaveText(['fail', 'DEMO0000001']);
+        await expect(page.locator('#balance-row-direction-0 option:checked')).toHaveText(tr('balanceAlertDirection_below'));
+        const amount = page.locator('#balance-row-threshold-0');
+        await expect(amount).toHaveValue('0');
+        await account.selectOption('DEMO0000001@bnp');
+        await expect(page.locator('.toast')).toHaveText(tr('notificationsSaved'));
+
+        // No amount: refused, not sent
+        await amount.fill('');
+        await amount.press('Enter');
+        await expect(page.locator('#balance-rows-error')).toHaveText(tr('balanceAlertThresholdInvalid'));
+        await expect(amount).toHaveAttribute('aria-invalid', 'true');
+        await amount.fill('2000');
+        await amount.press('Enter');
+        await expect(page.locator('#balance-rows-error')).toHaveCount(0);
+        await expect(page.locator('.toast')).toHaveText(tr('notificationsSaved'));
+        await notification(page, 'balance', 'email').check();
+        await expect(page.locator('.toast')).toHaveText(tr('notificationsSaved'));
+
+        // Saved on the server
+        await page.reload();
+        await openProfile(page, 'notificationsTitle');
+        await expect(page.locator('#balance-row-account-0 option:checked')).toHaveText('DEMO0000001');
+        await expect(page.locator('#balance-row-threshold-0')).toHaveValue('2000');
+        await expect(notification(page, 'balance', 'email')).toBeChecked();
+
+        // A synchronization reads a balance of 1 234,56 €: below 2 000 €
+        const synced = await api.get('/api/bank/sync?account=DEMO0000001%40bnp');
+        expect(synced.ok()).toBeTruthy();
+        await expect.poll(() => smtp.messages.length).toBe(1);
+        expect(smtp.messages[0].to).toEqual(['marie@example.com']);
+        expect(smtp.messages[0].data).toContain('Subject: [Carbure] Solde bas : DEMO0000001');
+
+        // Once per crossing: the next synchronization alerts nothing more
+        const again = await api.get('/api/bank/sync?account=DEMO0000001%40bnp');
+        expect(again.ok()).toBeTruthy();
+        expect(smtp.messages).toHaveLength(1);
+
+        // Removed
+        await page.getByRole('button', { name: tr('balanceAlertRemove', { account: 'DEMO0000001' }) }).click();
+        await expect(page.locator('.toast')).toHaveText(tr('notificationsSaved'));
+        await expect(list).toHaveCount(0);
     } finally {
         await smtp.close();
     }

@@ -397,6 +397,21 @@ CREATE TABLE `insight_alert` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table `balance_alert`: alert of a user when the balance of a followed account goes below
+-- or above his threshold, once per crossing (armed again when the balance comes back)
+
+CREATE TABLE `balance_alert` (
+  `user_id` int(10) unsigned NOT NULL,
+  `account_number` varchar(100) NOT NULL,
+  `bank_name` varchar(50) NOT NULL,
+  `direction` enum('above','below') NOT NULL COMMENT 'Alert when the balance goes above or below the threshold',
+  `threshold` decimal(15,2) NOT NULL COMMENT 'Amount compared with the balance (negative: an overdraft)',
+  `triggered` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'Alerted, the balance still beyond the threshold (0: armed)',
+  PRIMARY KEY (`user_id`, `account_number`, `bank_name`, `direction`),
+  CONSTRAINT `fk_balance_alert_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table `data_change`: change markers of the household data, one version per kind of
 -- data bumped by every write, so that the clients reload only what changed (GET /changes)
 
@@ -477,7 +492,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-11-28_user_role'),
 ('2026-11-29_category_rule'),
 ('2026-12-18_user_drop_is_admin'),
-('2026-12-18_bank_account_balance');
+('2026-12-18_bank_account_balance'),
+('2026-12-18_balance_alert');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;

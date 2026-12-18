@@ -161,7 +161,7 @@ abstract class DatabaseTestCase extends TestCase
         Db::query("SET FOREIGN_KEY_CHECKS=0");
         foreach (['bank_account', 'bank_backend', 'bank_transaction', 'bank_transaction_deleted', 'bank_transaction_category', 'bank_transaction_category_keyword',
                   'budget', 'budget_alert', 'budget_alert_threshold', 'budget_insight', 'devices', 'api_tokens', 'oauth_codes', 'oauth_clients', 'settings', 'user_notification', 'users',
-                  'user_mfa', 'mfa_recovery_code', 'mfa_trusted_browser', 'user_browser', 'data_change', 'tag', 'transaction_tag', 'insight_alert', 'category_rule', 'category_rule_condition'] as $table) {
+                  'user_mfa', 'mfa_recovery_code', 'mfa_trusted_browser', 'user_browser', 'data_change', 'tag', 'transaction_tag', 'insight_alert', 'balance_alert', 'category_rule', 'category_rule_condition'] as $table) {
             Db::query("TRUNCATE TABLE `$table`");
         }
         Db::query("SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_AUTO_VALUE_ON_ZERO')");

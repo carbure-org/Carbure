@@ -2265,3 +2265,91 @@ test('users: the role shown is the one of the API, is_admin no longer read', asy
     assert.equal(userRole({ role: 'member', is_admin: 1 }), 'member');
     assert.equal(userRole({}), 'member');
 });
+
+test('notifications: the amount of a balance alert, and two alerts in the same direction', async () => {
+    const { balanceThresholdError, balanceRowsError, NOTIFICATION_KINDS } = await import('../../portal/modules/notificationsModule.js');
+    assert.ok(NOTIFICATION_KINDS.includes('balance'));
+    for (const value of [0, '200', '-150.5', ' 10000 ']) {
+        assert.equal(balanceThresholdError(value), '', String(value));
+    }
+    for (const value of ['', null, undefined, 'abc', '1e14']) {
+        assert.equal(balanceThresholdError(value), 'balanceAlertThresholdInvalid', String(value));
+    }
+    const row = (account, direction, threshold = '0') => ({ account, direction, threshold });
+    assert.equal(balanceRowsError([row('1@bnp', 'below'), row('1@bnp', 'above'), row('2@bnp', 'below')]), '');
+    assert.equal(balanceRowsError([row('1@bnp', 'below'), row('1@bnp', 'below', '5')]), 'balanceAlertDuplicate');
+    assert.equal(balanceRowsError([row('1@bnp', 'below', 'x')]), 'balanceAlertThresholdInvalid');
+});
+
+test('notifications: the balance alerts are loaded, added, moved and removed', async () => {
+    const { createNotificationsModule } = await import('../../portal/modules/notificationsModule.js');
+    const calls = [];
+    let refuse = false;
+    const api = {
+        fetchAccounts: async () => [
+            { bankId: '111@bnp', account_number: '111', label: 'Courant', manual: false },
+            { bankId: 'cash@manual', account_number: 'cash', label: 'Espèces', manual: true },
+            { bankId: '222@bnp', account_number: '222', label: null, manual: false },
+        ],
+        fetchBalanceAlerts: async () => [{ account: '111@bnp', direction: 'below', threshold: 200, triggered: false }],
+        setBalanceAlert: async (account, direction, threshold) => {
+            calls.push(['PUT', account, direction, threshold]);
+            if (refuse) {
+                throw new Error('Refused');
+            }
+            return { account, direction, threshold, triggered: false };
+        },
+        deleteBalanceAlert: async (account, direction) => { calls.push(['DELETE', account, direction]); },
+    };
+    const { methods, data } = createNotificationsModule(() => api);
+    const toasts = [];
+    const context = { ...data(), ...methods, apiErrorText, t: key => key, showToast: message => toasts.push(message) };
+
+    await context.loadBalanceAlerts();
+    // The manual accounts have no balance
+    assert.deepEqual(context.balanceAccounts.map(account => account.bankId), ['111@bnp', '222@bnp']);
+    assert.equal(context.balanceRows.length, 1);
+    assert.equal(context.balanceRowName(context.balanceRows[0]), 'Courant');
+    assert.equal(context.balanceAccountName(context.balanceAccounts[1]), '222');
+
+    // Added below 0 on the first account without a low alert
+    await context.addBalanceRow();
+    assert.deepEqual(calls, [['PUT', '222@bnp', 'below', 0]]);
+
+    // Moved to another direction: the previous one removed, then the new one saved
+    const row = context.balanceRows[0];
+    row.direction = 'above';
+    row.threshold = '5000';
+    await context.saveBalanceRow(row);
+    assert.deepEqual(calls.slice(1), [['DELETE', '111@bnp', 'below'], ['PUT', '111@bnp', 'above', 5000]]);
+    assert.deepEqual(row.saved, { account: '111@bnp', direction: 'above' });
+
+    // A duplicate or an invalid amount is not sent
+    context.balanceRows[1].account = '111@bnp';
+    context.balanceRows[1].direction = 'above';
+    await context.saveBalanceRow(context.balanceRows[1]);
+    assert.equal(context.balanceRowsErrorKey, 'balanceAlertDuplicate');
+    assert.equal(calls.length, 3);
+    context.balanceRows[1].account = '222@bnp';
+    context.balanceRows[1].direction = 'below';
+    context.balanceRows[1].threshold = '';
+    await context.saveBalanceRow(context.balanceRows[1]);
+    assert.equal(context.balanceRowsErrorKey, 'balanceAlertThresholdInvalid');
+    assert.equal(context.balanceRowInvalid(context.balanceRows[1]), true);
+
+    // Refused by the server: the message shown
+    refuse = true;
+    context.balanceRows[1].threshold = '-50';
+    await context.saveBalanceRow(context.balanceRows[1]);
+    assert.equal(toasts.at(-1), 'Refused');
+    assert.equal(context.savingBalanceRules, false);
+
+    await context.removeBalanceRow(row);
+    assert.deepEqual(calls.at(-1), ['DELETE', '111@bnp', 'above']);
+    assert.deepEqual(context.balanceRows.map(other => other.account), ['222@bnp']);
+
+    // Unreadable: no alert, the other notifications unchanged
+    api.fetchBalanceAlerts = async () => { throw new Error('Failed to fetch the balance alerts (500)'); };
+    await context.loadBalanceAlerts();
+    assert.deepEqual([context.balanceAccounts, context.balanceRows], [[], []]);
+});

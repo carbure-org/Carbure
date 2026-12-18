@@ -324,8 +324,9 @@ final class Bank {
     #[ApiRoute('/bank', method: 'DELETE', admin: true, changes: ['accounts'])]
     public static function delete(int $id): bool
     {
-        self::existingAccount($id);
+        $account = self::existingAccount($id);
         Db::execute("DELETE FROM bank_account WHERE id = ?", "i", $id);
+        BalanceAlert::dropAlerts((string)$account['account_number'], (string)$account['bank_name']);
         return true;
     }
 
@@ -1191,7 +1192,8 @@ final class Bank {
 
     /**
      * End of a synchronization: categories of the new transactions, budget alerts of
-     * the month (BudgetAlert) and insight alerts (InsightAlert), cleanup of the old logs, then
+     * the month (BudgetAlert), insight alerts (InsightAlert) and balance alerts
+     * (BalanceAlert), cleanup of the old logs, then
      * the completion event.
      *
      * @param bool $synced At least one account was synchronized
@@ -1208,6 +1210,7 @@ final class Bank {
             Webservice::sendProgress("Checking the budgets...");
             BudgetAlert::check();
             InsightAlert::check();
+            BalanceAlert::check();
         }
 
         // Delete the log files older than the retention: a cleanup must not fail the sync

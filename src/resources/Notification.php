@@ -8,7 +8,7 @@
  * service Carbure Push: API key of the configuration file) and email to the address of
  * his profile (SMTP server of the configuration file). Without a
  * choice, a kind is pushed and not emailed (table user_notification, no row), except
- * the budget and insight alerts, off on every channel (opt-in).
+ * the budget, insight and balance alerts, off on every channel (opt-in).
  *
  * @author     Ludovic Toinel
  * @copyright  2026 Carbure App
@@ -35,15 +35,16 @@ final class Notification {
      * rule marked "notify", large expense (alert threshold of the user), spending of a
      * budget over the budget threshold of the user (BudgetAlert), value of an insight above or
      * below a threshold of the user (InsightAlert), new transaction whose label is a scam
-     * reported in ScamPrint (lab option)
+     * reported in ScamPrint (lab option), balance of an account below or above a threshold
+     * of the user (BalanceAlert)
      */
-    const KINDS = ['sync', 'rule', 'expense', 'budget', 'insight', 'scam'];
+    const KINDS = ['sync', 'rule', 'expense', 'budget', 'insight', 'scam', 'balance'];
 
     /** Channels of a notification, and whether each one is on without a choice of the user */
     const DEFAULTS = ['push' => true, 'email' => false];
 
     /** Kinds off on every channel without a choice of the user (opt-in) */
-    const OPT_IN = ['budget', 'insight'];
+    const OPT_IN = ['budget', 'insight', 'balance'];
 
     /** Values of a channel accepted by PUT /user/notifications (JSON or query string) */
     private const FLAGS = ['true' => true, '1' => true, 'false' => false, '0' => false];
@@ -76,7 +77,7 @@ final class Notification {
      * settings of his alerts; the kinds, channels and settings not sent are kept.
      *
      * @param array<mixed>          $preferences     {kind: {push?, email?}}: kind sync, rule, expense,
-     *                                               budget, insight or scam, each channel true, false, "true",
+     *                                               budget, insight, scam or balance, each channel true, false, "true",
      *                                               "false", 1 or 0 (optional)
      * @param int|float|string|null $budgetThreshold Percent of a budget whose spending alerts
      *                                               (kind budget): integer from 50 to 200 (optional)
@@ -274,7 +275,7 @@ final class Notification {
      * that fails is logged and does not stop the other one (nor the synchronization).
      *
      * @param int    $userId The user
-     * @param string $kind   sync, rule, expense, budget, insight or scam
+     * @param string $kind   sync, rule, expense, budget, insight, scam or balance
      * @param string $title  Title (subject of the email)
      * @param string $body   Text
      * @param int    $badge  Badge of the app icon (push)

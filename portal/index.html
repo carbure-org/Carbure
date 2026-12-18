@@ -3152,6 +3152,50 @@
                                                 <div v-else-if="kind === 'insight'" class="notification-settings">
                                                     <small>{{ t('notificationsInsightHelp') }}</small>
                                                 </div>
+                                                <!-- Balance alert: alerts on the followed accounts, each an account, below or above, an amount -->
+                                                <div v-else-if="kind === 'balance'" class="notification-settings">
+                                                    <fieldset class="budget-thresholds balance-alerts">
+                                                        <legend>{{ t('balanceAlerts') }}</legend>
+                                                        <ul v-if="balanceRows.length" class="budget-threshold-list">
+                                                            <li v-for="(row, index) in balanceRows" :key="row.key" class="notification-setting-row notification-setting-row-end">
+                                                                <div class="notification-setting notification-setting-grow">
+                                                                    <label :for="'balance-row-account-' + index">{{ t('balanceAlertAccount') }}</label>
+                                                                    <select :id="'balance-row-account-' + index" v-model="row.account" :disabled="savingBalanceRules" @change="saveBalanceRow(row)">
+                                                                        <option v-for="account in balanceAccounts" :key="account.bankId" :value="account.bankId">{{ balanceAccountName(account) }}</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div class="notification-setting">
+                                                                    <label :for="'balance-row-direction-' + index">{{ t('balanceAlertDirection') }}</label>
+                                                                    <select :id="'balance-row-direction-' + index" v-model="row.direction" :disabled="savingBalanceRules" @change="saveBalanceRow(row)">
+                                                                        <option v-for="direction in balanceDirections" :key="direction" :value="direction">{{ t('balanceAlertDirection_' + direction) }}</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div class="notification-setting">
+                                                                    <label :for="'balance-row-threshold-' + index">{{ t('balanceAlertThreshold') }}</label>
+                                                                    <div class="input-unit">
+                                                                        <input :id="'balance-row-threshold-' + index" type="number" step="0.01" inputmode="decimal" v-model="row.threshold"
+                                                                               :aria-invalid="balanceRowsErrorKey && balanceRowInvalid(row) ? 'true' : null"
+                                                                               :aria-describedby="balanceRowsErrorKey ? 'balance-rows-error balance-rows-help' : 'balance-rows-help'"
+                                                                               :disabled="savingBalanceRules"
+                                                                               @change="saveBalanceRow(row)" @keydown.enter.prevent="saveBalanceRow(row)" />
+                                                                        <span class="input-unit-suffix" aria-hidden="true">{{ currencySymbol }}</span>
+                                                                    </div>
+                                                                </div>
+                                                                <button type="button" class="btn-icon btn-icon-delete" :disabled="savingBalanceRules"
+                                                                        :title="t('balanceAlertRemove', { account: balanceRowName(row) })"
+                                                                        :aria-label="t('balanceAlertRemove', { account: balanceRowName(row) })"
+                                                                        @click="removeBalanceRow(row)">
+                                                                    <span class="material-icons" aria-hidden="true">delete</span>
+                                                                </button>
+                                                            </li>
+                                                        </ul>
+                                                        <p v-if="balanceRowsErrorKey" id="balance-rows-error" class="sync-step-error" role="alert">{{ t(balanceRowsErrorKey) }}</p>
+                                                        <button type="button" class="btn-secondary budget-threshold-add" :disabled="savingBalanceRules || !balanceAccounts.length" @click="addBalanceRow">
+                                                            <span class="material-icons" aria-hidden="true">add</span>{{ t('balanceAlertAdd') }}
+                                                        </button>
+                                                        <small id="balance-rows-help">{{ t(balanceAccounts.length ? 'balanceAlertsHelp' : 'balanceAlertsNoAccount') }}</small>
+                                                    </fieldset>
+                                                </div>
                                             </th>
                                             <td v-for="channel in notificationChannels" :key="channel">
                                                 <input type="checkbox" :id="'notification-' + kind + '-' + channel"

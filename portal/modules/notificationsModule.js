@@ -8,13 +8,45 @@
  * push service; email to the address of the profile), and the settings shown under the
  * label of their kind: the amount of a large expense, and for the budget alerts a global
  * threshold (percent of every budget, which can be turned off) and thresholds of
- * categories, used instead of it for their category. Each change is saved at once.
+ * categories, used instead of it for their category; for the balance alerts, a list of
+ * alerts on the followed accounts (an account, below or above, an amount). Each change is
+ * saved at once.
  *
  * @module notificationsModule
  */
 
 /** Kinds of notification, in the order of the table */
-export const NOTIFICATION_KINDS = ['sync', 'rule', 'expense', 'budget', 'insight', 'scam'];
+export const NOTIFICATION_KINDS = ['sync', 'rule', 'expense', 'budget', 'insight', 'scam', 'balance'];
+
+/** Directions of a balance alert: the balance goes below or above the amount */
+export const BALANCE_ALERT_DIRECTIONS = ['below', 'above'];
+
+/**
+ * Why the amount of a balance alert is refused ('' when it is valid): an amount, negative
+ * for an overdraft
+ * @param {number|string} value - Amount typed
+ * @returns {string} Translation key of the error, or ''
+ */
+export function balanceThresholdError(value) {
+    const text = String(value ?? '').trim();
+    const number = Number(text);
+    return text !== '' && Number.isFinite(number) && Math.abs(number) < 1e13 ? '' : 'balanceAlertThresholdInvalid';
+}
+
+/**
+ * Why the balance alerts typed cannot be saved ('' when they can): an amount refused, or
+ * two alerts on the same account in the same direction
+ * @param {Array<{account: string, direction: string, threshold: string}>} rows - The alerts typed
+ * @returns {string} Translation key of the error, or ''
+ */
+export function balanceRowsError(rows) {
+    const invalid = rows.map(row => balanceThresholdError(row.threshold)).find(Boolean);
+    if (invalid) {
+        return invalid;
+    }
+    const keys = rows.map(row => `${row.direction} ${row.account}`);
+    return new Set(keys).size === keys.length ? '' : 'balanceAlertDuplicate';
+}
 
 /** Bounds of the budget alert threshold, in percent of the budget */
 export const BUDGET_THRESHOLD_MIN = 50;
@@ -110,7 +142,15 @@ export function createNotificationsModule(getApiService) {
                 budgetRows: [],
                 budgetRowsErrorKey: '',
                 savingBudgetRules: false,
-                nextBudgetRowKey: 0
+                nextBudgetRowKey: 0,
+                // Balance alerts: the accounts with a balance (synchronized, not manual), and
+                // the alerts typed: [{key, account (bankId), direction, threshold, saved
+                // ({account, direction} on the server, null if not saved yet)}]
+                balanceAccounts: [],
+                balanceRows: [],
+                balanceRowsErrorKey: '',
+                savingBalanceRules: false,
+                balanceDirections: BALANCE_ALERT_DIRECTIONS
             };
         },
 
@@ -172,6 +212,119 @@ export function createNotificationsModule(getApiService) {
                 this.budgetRows = (this.notifications.budget_thresholds || []).map(({ category, threshold }) => (
                     { key: this.nextBudgetRowKey++, category: String(category), threshold: String(threshold) }));
                 this.budgetRowsErrorKey = '';
+            },
+
+            /**
+             * Loads the accounts that have a balance and the balance alerts of the user
+             * @returns {Promise<void>}
+             */
+            async loadBalanceAlerts() {
+                this.balanceRowsErrorKey = '';
+                try {
+                    const [accounts, alerts] = await Promise.all([getApiService().fetchAccounts(), getApiService().fetchBalanceAlerts()]);
+                    this.balanceAccounts = accounts.filter(account => !account.manual);
+                    this.balanceRows = alerts.map(({ account, direction, threshold }) => (
+                        { key: this.nextBudgetRowKey++, account, direction, threshold: String(threshold), saved: { account, direction } }));
+                } catch (error) {
+                    // The other notifications stay usable
+                    this.balanceAccounts = [];
+                    this.balanceRows = [];
+                    this.showToast(this.apiErrorText(error));
+                }
+            },
+
+            /**
+             * Name of an account in the list of the balance alerts: its label, else its number
+             * @param {Object} account - Account of GET /bank
+             * @returns {string}
+             */
+            balanceAccountName(account) {
+                return account.label || account.account_number;
+            },
+
+            /**
+             * Name of the account of a balance alert, for the label of its button
+             * @param {Object} row - The balance alert
+             * @returns {string}
+             */
+            balanceRowName(row) {
+                const account = this.balanceAccounts.find(item => item.bankId === row.account);
+                return account ? this.balanceAccountName(account) : row.account;
+            },
+
+            /**
+             * Whether the amount typed for a balance alert is refused
+             * @param {Object} row - The balance alert
+             * @returns {boolean}
+             */
+            balanceRowInvalid(row) {
+                return !!balanceThresholdError(row.threshold);
+            },
+
+            /**
+             * Adds a balance alert below 0 on the first account and saves it
+             * @returns {Promise<void>}
+             */
+            async addBalanceRow() {
+                const account = this.balanceAccounts[0];
+                if (!account) {
+                    return;
+                }
+                const used = new Set(this.balanceRows.map(row => `${row.direction} ${row.account}`));
+                const free = this.balanceAccounts.find(item => !used.has(`below ${item.bankId}`)) || account;
+                const row = { key: this.nextBudgetRowKey++, account: free.bankId, direction: 'below', threshold: '0', saved: null };
+                this.balanceRows.push(row);
+                await this.saveBalanceRow(row);
+            },
+
+            /**
+             * Checks and saves a balance alert typed (its account or direction changed: the
+             * previous one is removed); an invalid one is not sent, its error shown under the list
+             * @param {Object} row - The balance alert
+             * @returns {Promise<void>}
+             */
+            async saveBalanceRow(row) {
+                this.balanceRowsErrorKey = balanceRowsError(this.balanceRows);
+                if (this.balanceRowsErrorKey) {
+                    return;
+                }
+                this.savingBalanceRules = true;
+                try {
+                    const api = getApiService();
+                    if (row.saved && (row.saved.account !== row.account || row.saved.direction !== row.direction)) {
+                        await api.deleteBalanceAlert(row.saved.account, row.saved.direction);
+                        row.saved = null;
+                    }
+                    const alert = await api.setBalanceAlert(row.account, row.direction, Number(row.threshold));
+                    row.saved = { account: alert.account, direction: alert.direction };
+                    row.threshold = String(alert.threshold);
+                    this.showToast(this.t('notificationsSaved'));
+                } catch (error) {
+                    this.showToast(this.apiErrorText(error));
+                } finally {
+                    this.savingBalanceRules = false;
+                }
+            },
+
+            /**
+             * Removes a balance alert
+             * @param {Object} row - The balance alert
+             * @returns {Promise<void>}
+             */
+            async removeBalanceRow(row) {
+                this.savingBalanceRules = true;
+                try {
+                    if (row.saved) {
+                        await getApiService().deleteBalanceAlert(row.saved.account, row.saved.direction);
+                    }
+                    this.balanceRows = this.balanceRows.filter(other => other !== row);
+                    this.balanceRowsErrorKey = balanceRowsError(this.balanceRows);
+                    this.showToast(this.t('notificationsSaved'));
+                } catch (error) {
+                    this.showToast(this.apiErrorText(error));
+                } finally {
+                    this.savingBalanceRules = false;
+                }
             },
 
             /**

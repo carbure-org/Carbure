@@ -105,6 +105,19 @@ test('the API of the insight alerts', async () => {
     assert.deepEqual(JSON.parse(calls[1].options.body), { insight: 1, direction: 'below', threshold: 150.5 });
 });
 
+test('the API of the balance alerts', async () => {
+    const base = 'https://carbure.example.com/api';
+    const calls = mockFetch(() => json([{ account: '111@bnp', direction: 'below', threshold: 200, triggered: false }]));
+    const api = createApiService(base, 't');
+
+    assert.deepEqual(await api.fetchBalanceAlerts(), [{ account: '111@bnp', direction: 'below', threshold: 200, triggered: false }]);
+    await api.setBalanceAlert('111@bnp', 'above', -50.5);
+    await api.deleteBalanceAlert('111@bnp', 'below');
+    assert.deepEqual(calls.map(c => [c.url, c.options.method || 'GET']), [[`${base}/bank/balance/alert`, 'GET'], [`${base}/bank/balance/alert`, 'PUT'],
+        [`${base}/bank/balance/alert?account=111%40bnp&direction=below`, 'DELETE']]);
+    assert.deepEqual(JSON.parse(calls[1].options.body), { account: '111@bnp', direction: 'above', threshold: -50.5 });
+});
+
 test('the alerts of the user on the insights', async () => {
     const { insightAlertThresholdError, insightAlertsById } = await import('../../portal/modules/insightsModule.js');
     assert.equal(insightAlertThresholdError('2000'), '');

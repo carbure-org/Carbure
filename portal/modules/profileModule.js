@@ -432,6 +432,7 @@ export function createProfileModule(getApiService) {
                 this.loadBrowsers();
                 this.loadAppServer();
                 this.loadNotifications();
+                this.loadBalanceAlerts();
                 this.loadMfaStatus();
             },
 

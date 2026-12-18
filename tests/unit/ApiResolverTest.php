@@ -74,6 +74,7 @@ class ApiResolverTest extends TestCase
     private const ACCESS = [
         'DELETE /bank' => 'admin',
         'DELETE /bank/backend' => 'admin',
+        'DELETE /bank/balance/alert' => 'user',
         'DELETE /category' => 'admin',
         'DELETE /category/keyword' => 'admin',
         'DELETE /device' => 'user',
@@ -97,6 +98,7 @@ class ApiResolverTest extends TestCase
         'GET /bank' => 'user',
         'GET /bank/accounts' => 'admin',
         'GET /bank/backends' => 'admin',
+        'GET /bank/balance/alert' => 'user',
         'GET /bank/discover' => 'admin',
         'GET /bank/discover/interactive' => 'admin',
         'GET /bank/module' => 'admin',
@@ -200,6 +202,7 @@ class ApiResolverTest extends TestCase
         'PUT /bank' => 'admin',
         'PUT /bank/backend' => 'admin',
         'PUT /bank/backend/credentials' => 'admin',
+        'PUT /bank/balance/alert' => 'user',
         'PUT /budget/trends/charts' => 'admin',
         'PUT /category' => 'admin',
         'PUT /category/keyword' => 'admin',
@@ -254,6 +257,7 @@ class ApiResolverTest extends TestCase
      * belongs to the caller. Every other route but GET is refused to them.
      */
     private const SELF = [
+        'DELETE /bank/balance/alert',
         'DELETE /device',
         'DELETE /insight/alert',
         'DELETE /token',
@@ -268,6 +272,7 @@ class ApiResolverTest extends TestCase
         'POST /user/mfa/enable',
         'POST /user/mfa/recovery-codes',
         'POST /user/mfa/setup',
+        'PUT /bank/balance/alert',
         'PUT /insight/alert',
         'PUT /user',
         'PUT /user/notifications',
