@@ -9,7 +9,7 @@
 
 import { withSplitParts } from './splitModule.js';
 import { MAX_TAG_SELECTION } from './tagsModule.js';
-import { EMPTY_FILTERS, searchParams } from './searchModule.js';
+import { EMPTY_FILTERS, isSearchText, searchParams } from './searchModule.js';
 
 // What a bank adds around the merchant: kind of operation first, references after
 const LABEL_PREFIX = /^(FACTURE CARTE DU \d{4,8}|PAIEMENT (PAR )?CB|CB|CARTE|PRLV( SEPA)?|VIREMENT( SEPA)?|VIR( SEPA)?( INST)?|RETRAIT( DAB)?|CHQ|CHEQUE)\s+/;
@@ -188,7 +188,7 @@ export function createTransactionModule(getApiService) {
              * @returns {boolean}
              */
             isSearching() {
-                return this.searchQuery.trim().length >= 2 || (this.searchFilterCount || 0) > 0;
+                return isSearchText(this.searchQuery) || (this.searchFilterCount || 0) > 0;
             },
 
             /**

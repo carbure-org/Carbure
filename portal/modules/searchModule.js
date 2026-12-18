@@ -24,8 +24,21 @@ export function filterCount(filters) {
     return set + (filters.categories || []).length + (filters.accounts || []).length;
 }
 
+/** An amount typed in the search bar: "42", "42,50", "-42.5", "1 250,00 €" (#613) */
+const AMOUNT_QUERY = /^[+-]?\d{1,8}(?:[.,]\d{1,2})?[€$£]?$/u;
+
 /**
- * Parameters of GET /transaction/search: the text from 2 characters, the criteria set
+ * Whether a text typed is searched: from 2 characters, or an amount (a single digit too)
+ * @param {string} query - Text typed
+ * @returns {boolean}
+ */
+export function isSearchText(query) {
+    const text = String(query || '').trim();
+    return text.length >= 2 || AMOUNT_QUERY.test(text.replace(/[\s\u00A0\u202F]+/gu, ''));
+}
+
+/**
+ * Parameters of GET /transaction/search: the text from 2 characters (or an amount), the criteria set
  * @param {string} query - Text typed
  * @param {Object} filters - Criteria
  * @param {boolean} [labelOnly=false] - The text in the label only, not in the comment
@@ -34,7 +47,7 @@ export function filterCount(filters) {
 export function searchParams(query, filters = EMPTY_FILTERS, labelOnly = false) {
     const params = {};
     const text = String(query || '').trim();
-    if (text.length >= 2) {
+    if (isSearchText(text) && (text.length >= 2 || !labelOnly)) {
         params.query = text;
         if (labelOnly) {
             params.in = 'label';

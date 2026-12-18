@@ -300,7 +300,9 @@ la création, la modification et la suppression d'une catégorie aux autres util
 ![Catégories hiérarchiques de dépenses et de revenus, avec leur icône et leur couleur](assets/screenshot-categories.webp)
 
 - **Deux niveaux** : des catégories (Alimentation) et leurs sous-catégories (Supermarché,
-  Restaurant). Les transactions d'une sous-catégorie comptent aussi pour son parent.
+  Restaurant). Les transactions d'une sous-catégorie comptent aussi pour son parent. Une
+  catégorie qui a des sous-catégories n'est plus proposée pour classer une transaction à la
+  main : on choisit l'une de ses sous-catégories.
 - **Trois types**, qui pilotent les calculs :
 
 | Type | Sens | Exemples |
@@ -343,6 +345,9 @@ courante est une règle simple, un **mot-clé** : toute transaction dont le libe
   règles peuvent ainsi partager un mot-clé : « PAYPAL · 10,00 € » → Spotify, ajoutée après
   « PAYPAL » → Shopping, se place tout de même avant elle. Les règles existantes gardent l'ordre d'avant la version 1.14.0
   (celles avec un montant d'abord, puis dans l'ordre de leur création).
+- Une règle donne une catégorie **sans sous-catégorie** : à l'ajout d'une sous-catégorie, le
+  portail indique combien de règles visent encore la catégorie parente, et la liste des règles
+  les signale (« Catégorie parente ») pour les réaffecter à une sous-catégorie.
 - Une règle peut être **désactivée** sans être supprimée : elle ne catégorise plus rien,
   les transactions gardent leur catégorie.
 - **Créer ou modifier une règle l'applique tout de suite à tout l'historique**, transactions

@@ -74,6 +74,21 @@ class TransactionIntegrationTest extends DatabaseTestCase
         $this->assertSame(['VIR SALAIRE'], $this->searchLabels(min: '1000,5'));
     }
 
+    public function testSearchTextAsAnAmount()
+    {
+        // #613: an amount typed finds the transactions of this amount, without sign
+        $this->assertSame(['CB SUPERMARCHE'], $this->searchLabels('80'));
+        $this->assertSame(['PRLV SEPA EDF '], $this->searchLabels('-50,00'));
+        $this->assertSame(['VIR SALAIRE'], $this->searchLabels('2 000 €'));
+        $this->assertSame([], $this->searchLabels('50.5'));
+        // A single digit is an amount: 5.00 to 5.99
+        $this->assertSame(['CB SUPERMARCHE ANCIEN'], $this->searchLabels('5'));
+        // The label still: "100" is in "CB 100% BIO" (of 10.00)
+        $this->assertSame(['CB 100% BIO'], $this->searchLabels('100'));
+        // The transactions similar to one: the label only
+        $this->assertSame([], array_column(Transaction::search('80', in: 'label'), 'label'));
+    }
+
     public function testSearchByKind()
     {
         $this->assertSame(['VIR SALAIRE'], $this->searchLabels(kind: 'credit'));
@@ -111,6 +126,7 @@ class TransactionIntegrationTest extends DatabaseTestCase
             'no criterion' => [[], 'search_too_short'],
             'empty criteria' => [['query' => ' ', 'min' => '', 'categories' => ' , '], 'search_too_short'],
             'short text with a criterion' => [['query' => 'a', 'kind' => 'debit'], 'search_too_short'],
+            'single digit in the label only' => [['query' => '5', 'in' => 'label'], 'search_too_short'],
             'negative amount' => [['min' => '-5'], 'search_amount_invalid'],
             'not an amount' => [['max' => 'abc'], 'search_amount_invalid'],
             'min above max' => [['min' => '20', 'max' => '10'], 'search_amount_invalid'],

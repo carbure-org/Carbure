@@ -249,6 +249,16 @@ export function createRulesModule(getApiService) {
             },
 
             /**
+             * Ids of the categories that have sub-categories
+             * @returns {Set<number>}
+             */
+            ruleParentIds() {
+                return new Set(this.ruleCategories
+                    .filter(c => Number(c.parent_category) !== 0 && Number(c.parent_category) !== Number(c.id))
+                    .map(c => Number(c.parent_category)));
+            },
+
+            /**
              * The rules in their order, with their place, matching the filter (their
              * summary or their category)
              * @returns {Array<{rule: Object, index: number}>}
@@ -310,6 +320,16 @@ export function createRulesModule(getApiService) {
                 } catch {
                     // Private mode: the choice lasts until the page is closed
                 }
+            },
+
+            /**
+             * The rule gives a category that has sub-categories: its transactions go to none
+             * of them, it should give one of them (#608)
+             * @param {Object} rule - Rule
+             * @returns {boolean}
+             */
+            ruleOnParent(rule) {
+                return this.ruleParentIds.has(Number(rule.category));
             },
 
             /**

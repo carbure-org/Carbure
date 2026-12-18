@@ -37,7 +37,8 @@ final class Budget {
      * @param bool|int|string|null $own With a parent category: also an item for the transactions
      *               put on the parent itself, which no sub-category shows ("true"/"1" from a query string)
      * @return list<array<string, mixed>> The list of budget items; besides budget, note (of the
-     *               budget of the month, null if none), consummed and progress: budget_mode ('own' or 'children': sum of the sub-categories),
+     *               budget of the month, null if none), consummed and progress, net (signed sum of the
+     *               transactions: a refund larger than the spending is positive): budget_mode ('own' or 'children': sum of the sub-categories),
      *               children (number of sub-categories) and children_budget (their sum); with $own, the item
      *               of the transactions of the parent itself has own = true (id of the parent, no budget)
      */
@@ -88,6 +89,7 @@ final class Budget {
             $row['children_budget'] = $childrenBudget;
             $consummed = self::consummed($row['type'], $total);
             $row['consummed'] = $consummed;
+            $row['net'] = round($total ?? 0, 2);
             $row['progress'] = $amount == 0 ? 0 : (int)abs(round($consummed / $amount * 100));
             $budget[] = $row;
         }
@@ -122,6 +124,7 @@ final class Budget {
             'children' => 0,
             'children_budget' => 0,
             'consummed' => self::consummed((string)$row['type'], $total),
+            'net' => round($total, 2),
             'progress' => 0,
             'own' => true,
         ];
