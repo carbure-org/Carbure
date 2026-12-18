@@ -91,7 +91,7 @@ jobs:
             node --check /tmp/check.mjs || { echo "::error file=$file::JavaScript syntax error"; exit 1; }
           done
 
-      - name: JavaScript lint (ESLint: portal and its tests)
+      - name: JavaScript lint (ESLint on the portal and its tests)
         run: |
           npm ci --prefix tools/eslint --no-audit --no-fund
           npm run --prefix tools/eslint lint
