@@ -87,6 +87,32 @@ class SettingsTest extends DatabaseTestCase
         $this->assertSame(['push', true, 'password', false], [$key['section'], $key['secret'], $key['kind'], $key['set']]);
     }
 
+    /**
+     * The value that applies to a setting the file does not set (#670)
+     */
+    public function testGetGivesTheDefaults()
+    {
+        $this->loginAs(self::ADMIN);
+        $config = Settings::get();
+
+        $wait = $this->setting($config, 'woob_2fa_wait');
+        $this->assertSame([false, 15], [$wait['set'], $wait['default']]);
+        $this->assertSame(1, $this->setting($config, 'woob_2fa_retries')['default']);
+        $this->assertSame(25, $this->setting($config, 'next_month_day')['default']);
+        $this->assertTrue($this->setting($config, 'update_check')['default']);
+        // Also for a setting of the file, the value of the file kept
+        $transactions = $this->setting($config, 'woob_transactions');
+        $this->assertSame(['100', 100], [$transactions['value'], $transactions['default']]);
+        // No default: no key; never for a secret
+        $this->assertArrayNotHasKey('default', $this->setting($config, 'public_url'));
+        $this->assertArrayNotHasKey('default', $this->setting($config, 'woob_path'));
+        $this->assertArrayNotHasKey('default', $this->setting($config, 'smtp_password'));
+        // The port of the SMTP server: the one of the encryption of the file
+        $this->assertSame(25, $this->setting($config, 'smtp_port')['default']);
+        file_put_contents($this->file, "\n[smtp]\nsmtp_encryption=tls\n", FILE_APPEND);
+        $this->assertSame(465, $this->setting(Settings::get(), 'smtp_port')['default']);
+    }
+
     public function testLegacyApnsSettingsAreReadOnlyAndMasked()
     {
         file_put_contents($this->file, "[apns]\napns_environment=production\napns_certificate_password=pem-secret\n", FILE_APPEND);

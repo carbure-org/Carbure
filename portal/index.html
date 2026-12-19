@@ -2236,6 +2236,7 @@
                                     <div class="config-label">
                                         <label :for="'config-' + setting.key"><code>{{ setting.key }}</code></label>
                                         <span v-if="configHelp(setting.key)" class="config-help">{{ configHelp(setting.key) }}</span>
+                                        <span v-if="configDefault(setting)" class="config-default">{{ t('configDefault', { value: configDefault(setting) }) }}</span>
                                         <span v-if="configWarning(setting.key)" class="config-warning" role="note">
                                             <span class="material-icons" aria-hidden="true">warning</span>
                                             <span><span class="visually-hidden">{{ t('configWarningLabel') }}: </span>{{ configWarning(setting.key) }}</span>
@@ -2244,7 +2245,7 @@
                                     <div class="config-value">
                                         <template v-if="setting.editable && configData.writable">
                                             <select v-if="setting.kind === 'select'" :id="'config-' + setting.key" v-model="configDraft[setting.key]">
-                                                <option v-if="!setting.set" value="">—</option>
+                                                <option v-if="!setting.set && !configDefault(setting)" value="">—</option>
                                                 <option v-for="option in setting.options" :key="option" :value="option">{{ option }}</option>
                                             </select>
                                             <label v-else-if="setting.kind === 'bool'" class="toggle-switch" :class="{ on: configDraft[setting.key] }">
@@ -2252,11 +2253,11 @@
                                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                                 <span class="toggle-label">{{ configDraft[setting.key] ? t('configOn') : t('configOff') }}</span>
                                             </label>
-                                            <input v-else-if="setting.kind === 'number'" type="number" :id="'config-' + setting.key" v-model="configDraft[setting.key]" :min="setting.min" :max="setting.max" />
+                                            <input v-else-if="setting.kind === 'number'" type="number" :id="'config-' + setting.key" v-model="configDraft[setting.key]" :min="setting.min" :max="setting.max" :placeholder="configDefault(setting)" />
                                             <input v-else-if="setting.kind === 'password'" type="password" :id="'config-' + setting.key" v-model="configDraft[setting.key]"
                                                    :placeholder="setting.set ? t('configPasswordKeep') : t('configPasswordUnset')" autocomplete="new-password" spellcheck="false" />
                                             <input v-else :type="setting.kind === 'url' || setting.kind === 'email' ? setting.kind : 'text'" :id="'config-' + setting.key" v-model.trim="configDraft[setting.key]"
-                                                   :placeholder="setting.kind === 'url' ? 'https://carbure.example.fr' : ''" autocomplete="off" spellcheck="false" />
+                                                   :placeholder="setting.kind === 'url' ? 'https://carbure.example.fr' : configDefault(setting)" autocomplete="off" spellcheck="false" />
                                         </template>
                                         <template v-else>
                                             <ul v-if="setting.kind === 'list'" class="config-list"><li v-for="line in setting.value" :key="line"><code>{{ line }}</code></li></ul>

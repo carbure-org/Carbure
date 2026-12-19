@@ -7760,7 +7760,8 @@ button.recurring-calendar-entry:hover {
 }
 
 /* The tint of a changed setting lowers the contrast of the grey help (4.3:1) */
-.config-row.changed .config-help {
+.config-row.changed .config-help,
+.config-row.changed .config-default {
     color: var(--text-primary);
 }
 
@@ -7783,9 +7784,15 @@ button.recurring-calendar-entry:hover {
     color: var(--text-primary);
 }
 
-.config-help {
+.config-help,
+.config-default {
     font-size: 12px;
     color: var(--text-secondary);
+}
+
+/* Value that applies when the setting is not set (#670) */
+.config-default {
+    font-style: italic;
 }
 
 /* Risk of a setting (woob_relabel): dark orange text on its light tint (WCAG AA 5.6:1) */

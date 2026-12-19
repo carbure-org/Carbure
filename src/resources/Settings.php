@@ -24,6 +24,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Installer;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
+use Carbure\Lib\Mailer;
 use Carbure\Lib\Messages;
 use Carbure\Lib\PushRelay;
 use Carbure\Lib\Setting;
@@ -99,7 +100,8 @@ final class Settings {
      * The configuration file, by section (administrators).
      *
      * @return array<string, mixed> file (path in the instance), writable, sections [{name, settings:
-     *               [{key, value, set, secret, editable, kind, options?, min?, max?}]}]
+     *               [{key, value, set, secret, editable, kind, options?, min?, max?, default?}]}]
+     *               default: the value that applies when the setting is not set (Config::DEFAULTS)
      * @throws Exception If the file cannot be read
      */
     #[ApiRoute('/system/config', method: 'GET', admin: true)]
@@ -113,11 +115,12 @@ final class Settings {
 
         $sections = [];
         $seen = [];
+        $defaults = self::defaults($ini);
         foreach ($ini as $name => $settings) {
             $list = [];
             foreach ((array)$settings as $key => $value) {
                 if (!in_array($key, self::OBSOLETE, true)) {
-                    $list[] = self::describe($key, $value);
+                    $list[] = self::describe($key, $value, $defaults[$key] ?? null);
                     $seen[$key] = true;
                 }
             }
@@ -126,7 +129,7 @@ final class Settings {
         // Editable settings missing from the file: shown as not set
         foreach (self::EDITABLE as $key => $rule) {
             if (!isset($seen[$key])) {
-                $sections[self::SECTIONS[$key]][] = self::describe($key, null);
+                $sections[self::SECTIONS[$key]][] = self::describe($key, null, $defaults[$key] ?? null);
             }
         }
 
@@ -426,10 +429,12 @@ final class Settings {
      * A setting as shown in the portal.
      *
      * @param string                     $key   The key
-     * @param string|array<string>|null $value The raw value (null: not in the file)
+     * @param string|array<string>|null $value   The raw value (null: not in the file)
+     * @param string|int|bool|null       $default Value when it is not set (null: none; never
+     *                                            sent for a secret)
      * @return array<string, mixed>
      */
-    private static function describe(string $key, string|array|null $value): array
+    private static function describe(string $key, string|array|null $value, string|int|bool|null $default = null): array
     {
         $rule = self::EDITABLE[$key] ?? null;
         $secret = in_array($key, self::SECRETS, true);
@@ -447,7 +452,23 @@ final class Settings {
                 $setting[$option] = $rule[$option];
             }
         }
+        if ($default !== null && !$secret) {
+            $setting['default'] = $default;
+        }
         return $setting;
+    }
+
+    /**
+     * Value of each setting when the file does not set it: Config::DEFAULTS, and the
+     * port of the SMTP server, which depends on the encryption of the file.
+     *
+     * @param array<mixed> $ini The file, by section (raw values)
+     * @return array<string, string|int|bool> The defaults, by key
+     */
+    private static function defaults(array $ini): array
+    {
+        $smtp = (array)($ini['smtp'] ?? []);
+        return Config::DEFAULTS + ['smtp_port' => Mailer::defaultPort((string)($smtp['smtp_encryption'] ?? ''))];
     }
 
     /**

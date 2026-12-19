@@ -841,6 +841,7 @@
     "configOn": "Activé",
     "configOff": "Désactivé",
     "configUnset": "non défini",
+    "configDefault": "Par défaut : {value}",
     "configLocked": "Modifiable uniquement sur le serveur",
     "configLockedSecret": "Secret : jamais affiché, modifiable uniquement sur le serveur",
     "configChanges_one": "{count} réglage modifié",

@@ -316,14 +316,14 @@ final class Messages {
 
     /**
      * Currency of the amounts of the instance: the setting currency (ISO 4217 code: EUR,
-     * USD, CHF...), EUR when it is not set or not a currency code.
+     * USD, CHF...), its default (EUR) when it is not set or not a currency code.
      *
      * @return string
      */
     public static function currency(): string
     {
         $currency = strtoupper(trim((string)(Config::has('currency') ? Config::get('currency') : '')));
-        return preg_match(self::CURRENCY, $currency) ? $currency : 'EUR';
+        return preg_match(self::CURRENCY, $currency) ? $currency : Config::DEFAULTS['currency'];
     }
 
     /**

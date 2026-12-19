@@ -224,7 +224,7 @@ final class Logger {
     private static function getMinLevel(): int
     {
         if (self::$minLevel === null) {
-            $configured = strtoupper(Config::get('log_level') ?? 'INFO');
+            $configured = strtoupper((string)Config::value('log_level'));
             self::$minLevel = self::LEVELS[$configured] ?? self::LEVELS['INFO'];
         }
         return self::$minLevel;
@@ -354,13 +354,13 @@ final class Logger {
     }
 
     /**
-     * Number of days the log files are kept (log_retention_days; 0 or absent: forever).
+     * Number of days the log files are kept (log_retention_days; 0, its default: forever).
      *
      * @return int The number of days
      */
     public static function retentionDays(): int
     {
-        return Config::has('log_retention_days') ? max(0, (int)Config::get('log_retention_days')) : 0;
+        return max(0, (int)Config::value('log_retention_days'));
     }
 
     /**

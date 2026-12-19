@@ -996,7 +996,7 @@ final class Bank {
         set_time_limit(0);
 
         // The debug logs of woob may show bank data: only for an administrator
-        $debug = $user && Config::get('woob_debug') && User::isAdmin();
+        $debug = $user && Config::value('woob_debug') && User::isAdmin();
 
         // Acquire exclusive lock to prevent concurrent syncs
         $lockAcquired = (Db::select("SELECT GET_LOCK('bank_sync', 0) AS locked")->fetch_assoc()['locked'] ?? 0);
@@ -1058,7 +1058,7 @@ final class Bank {
     private static function syncAccount(string $bankId, bool $interactive, bool $debug, bool $scheduled = false): bool
     {
         $created = [];
-        $retries = $scheduled && !$interactive ? self::intSetting('woob_2fa_retries', 1, 0, 5) : 0;
+        $retries = $scheduled && !$interactive ? self::intSetting('woob_2fa_retries', 0, 5) : 0;
         for ($attempt = 0; ; $attempt++) {
             [$attemptCreated, $error, $note] = self::syncAttempt($bankId, $interactive, $debug);
             $created = array_merge($created, $attemptCreated);
@@ -1161,7 +1161,7 @@ final class Bank {
      */
     private static function waitForValidation(string $bankId, int $attempt, int $retries): void
     {
-        $seconds = self::intSetting('woob_2fa_wait', 15, 0, 300);
+        $seconds = self::intSetting('woob_2fa_wait', 0, 300);
         Logger::info("Validation asked by the bank of $bankId: new attempt in $seconds s ($attempt/$retries)");
         Webservice::sendProgress("Waiting for a validation $bankId: new attempt in $seconds s ($attempt/$retries)");
         $sleep = self::$sleep ?? fn(int $s) => sleep($s);
@@ -1172,22 +1172,18 @@ final class Bank {
     }
 
     /**
-     * An integer setting, bounded; its default when it is not set or not a number.
+     * An integer setting, bounded; its default (Config::DEFAULTS) when it is not set or
+     * not a number.
      *
-     * @param string $key     The setting key
-     * @param int    $default The value when the setting is not set
-     * @param int    $min     The lowest value
-     * @param int    $max     The highest value
+     * @param string $key The setting key (one of Config::DEFAULTS)
+     * @param int    $min The lowest value
+     * @param int    $max The highest value
      * @return int
      */
-    private static function intSetting(string $key, int $default, int $min, int $max): int
+    private static function intSetting(string $key, int $min, int $max): int
     {
-        try {
-            $value = Config::get($key);
-        } catch (Exception $e) {
-            return $default;
-        }
-        return is_numeric($value) ? max($min, min($max, (int)$value)) : $default;
+        $value = Config::value($key);
+        return is_numeric($value) ? max($min, min($max, (int)$value)) : (int)Config::DEFAULTS[$key];
     }
 
     /**
