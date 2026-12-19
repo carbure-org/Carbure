@@ -1427,5 +1427,7 @@
     "labScamprintPreviewCategory": "Abbonamento nascosto",
     "labScamprintPreviewRemedy": "Bloccare la carta e chiedere il rimborso alla banca",
     "labScamprintPreviewPerceval": "Segnalazione di una frode con carta bancaria",
-    "labScamprintPreviewCybermalveillance": "Assistenza e segnalazione"
+    "labScamprintPreviewCybermalveillance": "Assistenza e segnalazione",
+    "labOptionOn": "Attivata",
+    "labOptionOff": "Disattivata"
 }

@@ -1427,5 +1427,7 @@
     "labScamprintPreviewCategory": "Verstecktes Abonnement",
     "labScamprintPreviewRemedy": "Karte sperren und bei der Bank eine Erstattung verlangen",
     "labScamprintPreviewPerceval": "Meldung eines Kartenbetrugs",
-    "labScamprintPreviewCybermalveillance": "Hilfe und Meldung"
+    "labScamprintPreviewCybermalveillance": "Hilfe und Meldung",
+    "labOptionOn": "Aktiv",
+    "labOptionOff": "Aus"
 }

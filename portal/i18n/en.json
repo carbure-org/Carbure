@@ -1427,5 +1427,7 @@
     "labScamprintPreviewCategory": "Hidden subscription",
     "labScamprintPreviewRemedy": "Block the card and ask the bank for a refund",
     "labScamprintPreviewPerceval": "Reporting a bank card fraud",
-    "labScamprintPreviewCybermalveillance": "Help and reporting"
+    "labScamprintPreviewCybermalveillance": "Help and reporting",
+    "labOptionOn": "On",
+    "labOptionOff": "Off"
 }

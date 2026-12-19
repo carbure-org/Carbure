@@ -1427,5 +1427,7 @@
     "labScamprintPreviewCategory": "Abonnement caché",
     "labScamprintPreviewRemedy": "Opposition à la carte et demande de remboursement à la banque",
     "labScamprintPreviewPerceval": "Signalement d'une fraude à la carte bancaire",
-    "labScamprintPreviewCybermalveillance": "Assistance et signalement"
+    "labScamprintPreviewCybermalveillance": "Assistance et signalement",
+    "labOptionOn": "Activée",
+    "labOptionOff": "Désactivée"
 }

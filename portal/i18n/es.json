@@ -1427,5 +1427,7 @@
     "labScamprintPreviewCategory": "Suscripción oculta",
     "labScamprintPreviewRemedy": "Bloquear la tarjeta y pedir el reembolso al banco",
     "labScamprintPreviewPerceval": "Denuncia de un fraude con tarjeta bancaria",
-    "labScamprintPreviewCybermalveillance": "Asistencia y denuncia"
+    "labScamprintPreviewCybermalveillance": "Asistencia y denuncia",
+    "labOptionOn": "Activada",
+    "labOptionOff": "Desactivada"
 }

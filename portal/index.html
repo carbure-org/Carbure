@@ -2593,7 +2593,8 @@
 
                 <div v-else-if="activeTab === 'lab'" key="lab" class="tab-panel">
                     <section class="trends-card config-card lab-card" aria-labelledby="lab-title">
-                        <div class="panel-header">
+                        <div class="panel-header lab-header">
+                            <span class="lab-header-icon material-icons" aria-hidden="true">science</span>
                             <div>
                                 <h2 id="lab-title">{{ t('labTitle') }}</h2>
                                 <p class="rules-help">{{ t('labHelp') }}</p>
@@ -2603,27 +2604,40 @@
                             <div class="material-icons spin" aria-hidden="true">refresh</div>
                             <p>{{ t('loadingMessage') }}</p>
                         </div>
-                        <div v-else-if="labScamprint" class="lab-option">
-                            <h3 class="lab-option-title">{{ t('labScamprintTitle') }}</h3>
-                            <p class="rules-help">
-                                {{ t('labScamprintHelp') }}
-                                <a :href="labScamprint.source" target="_blank" rel="noopener noreferrer">{{ t('labScamprintSource') }}</a>
-                            </p>
-                            <div class="rules-switch-row">
+                        <article v-else-if="labScamprint" class="lab-option" :class="{ 'lab-option-on': labScamprint.enabled }" aria-labelledby="lab-scamprint-title">
+                            <header class="lab-option-header">
+                                <span class="lab-option-icon material-icons" aria-hidden="true">gpp_maybe</span>
+                                <div class="lab-option-heading">
+                                    <h3 id="lab-scamprint-title" class="lab-option-title">
+                                        {{ t('labScamprintTitle') }}
+                                        <span class="lab-option-state">{{ labScamprint.enabled ? t('labOptionOn') : t('labOptionOff') }}</span>
+                                    </h3>
+                                    <p class="rules-help">{{ t('labScamprintHelp') }}</p>
+                                    <a class="lab-option-link" :href="labScamprint.source" target="_blank" rel="noopener noreferrer">
+                                        {{ t('labScamprintSource') }}<span class="material-icons" aria-hidden="true">open_in_new</span>
+                                    </a>
+                                </div>
+                            </header>
+                            <div class="rules-switch-row lab-option-switch">
                                 <label class="toggle-switch" :class="{ on: labScamprint.enabled }">
                                     <input type="checkbox" role="switch" :checked="labScamprint.enabled" :disabled="switchingScamprint" @change="toggleScamprint" />
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-label">{{ t('labScamprintSwitch') }}</span>
                                 </label>
                             </div>
-                            <dl v-if="labScamprint.enabled || labScamprint.entries" class="transaction-detail-list lab-status">
-                                <dt>{{ t('labScamprintEntries') }}</dt><dd class="lab-scamprint-entries">{{ labScamprint.entries }}</dd>
-                                <template v-if="labScamprint.updated_at">
-                                    <dt>{{ t('labScamprintUpdated') }}</dt><dd>{{ formatDate(labScamprint.updated_at) }}</dd>
-                                </template>
-                                <template v-if="labScamprint.checked_at">
-                                    <dt>{{ t('labScamprintChecked') }}</dt><dd>{{ formatDate(labScamprint.checked_at) }}</dd>
-                                </template>
+                            <dl v-if="labScamprint.enabled || labScamprint.entries" class="lab-stats lab-status">
+                                <div class="lab-stat">
+                                    <dt><span class="material-icons" aria-hidden="true">format_list_numbered</span>{{ t('labScamprintEntries') }}</dt>
+                                    <dd class="lab-scamprint-entries">{{ labScamprint.entries }}</dd>
+                                </div>
+                                <div v-if="labScamprint.updated_at" class="lab-stat">
+                                    <dt><span class="material-icons" aria-hidden="true">update</span>{{ t('labScamprintUpdated') }}</dt>
+                                    <dd>{{ formatDate(labScamprint.updated_at) }}</dd>
+                                </div>
+                                <div v-if="labScamprint.checked_at" class="lab-stat">
+                                    <dt><span class="material-icons" aria-hidden="true">schedule</span>{{ t('labScamprintChecked') }}</dt>
+                                    <dd>{{ formatDate(labScamprint.checked_at) }}</dd>
+                                </div>
                             </dl>
                             <p v-if="labScamprint.error" class="sync-step-error lab-error" role="alert">
                                 <span class="material-icons" aria-hidden="true">error_outline</span>{{ t('labScamprintError', { error: labScamprint.error }) }}
@@ -2635,44 +2649,48 @@
                                     <p class="rules-help">{{ t('labScamprintPreviewHelp') }}</p>
                                 </figcaption>
                                 <div class="lab-preview-frame">
-                                    <p class="lab-preview-step">{{ t('labScamprintPreviewList') }}</p>
-                                    <div class="transaction-item lab-preview-item">
-                                        <div class="transaction-icon type-2">
-                                            <span class="material-icons" aria-hidden="true">credit_card</span>
-                                        </div>
-                                        <div class="transaction-details">
-                                            <div class="transaction-label">{{ t('labScamprintPreviewLabel') }}</div>
-                                            <div class="transaction-date">
-                                                {{ formatDate(labScamprintPreviewDate) }}
-                                                <span class="scam-badge" :title="t('scamBadgeTitle')">
-                                                    <span class="material-icons" aria-hidden="true">report</span>{{ t('scamBadge') }}
-                                                </span>
+                                    <div class="lab-preview-column">
+                                        <p class="lab-preview-step">{{ t('labScamprintPreviewList') }}</p>
+                                        <div class="transaction-item lab-preview-item">
+                                            <div class="transaction-icon type-2">
+                                                <span class="material-icons" aria-hidden="true">credit_card</span>
                                             </div>
+                                            <div class="transaction-details">
+                                                <div class="transaction-label">{{ t('labScamprintPreviewLabel') }}</div>
+                                                <div class="transaction-date">
+                                                    {{ formatDate(labScamprintPreviewDate) }}
+                                                    <span class="scam-badge" :title="t('scamBadgeTitle')">
+                                                        <span class="material-icons" aria-hidden="true">report</span>{{ t('scamBadge') }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="transaction-amount negative">{{ formatAmount(-49.9) }} {{ currencySymbol }}</div>
                                         </div>
-                                        <div class="transaction-amount negative">{{ formatAmount(-49.9) }} {{ currencySymbol }}</div>
                                     </div>
-                                    <p class="lab-preview-step">{{ t('labScamprintPreviewDetail') }}</p>
-                                    <section class="scam-detail lab-preview-detail">
-                                        <h5 class="detail-section-title">
-                                            <span class="material-icons" aria-hidden="true">report</span>{{ t('scamDetailTitle') }}
-                                        </h5>
-                                        <p class="scam-detail-intro">{{ t('scamDetailIntro') }}</p>
-                                        <p class="scam-detail-advice">{{ t('labScamprintPreviewAdvice') }}</p>
-                                        <dl class="transaction-detail-list scam-detail-list">
-                                            <dt>{{ t('scamCategory') }}</dt><dd>{{ t('labScamprintPreviewCategory') }}</dd>
-                                            <dt>{{ t('scamRemedy') }}</dt><dd>{{ t('labScamprintPreviewRemedy') }}</dd>
-                                            <dt>{{ t('scamConfidence') }}</dt><dd>{{ scamConfidenceText('medium') }}</dd>
-                                        </dl>
-                                        <h6 class="scam-detail-subtitle">{{ t('scamReport') }}</h6>
-                                        <ul class="scam-detail-links">
-                                            <li>Perceval<span> : {{ t('labScamprintPreviewPerceval') }}</span></li>
-                                            <li>Cybermalveillance.gouv.fr<span> : {{ t('labScamprintPreviewCybermalveillance') }}</span></li>
-                                        </ul>
-                                        <p class="scam-detail-source">{{ t('scamSourceOf') }} ScamPrint (exemple-abonnement)</p>
-                                    </section>
+                                    <div class="lab-preview-column">
+                                        <p class="lab-preview-step">{{ t('labScamprintPreviewDetail') }}</p>
+                                        <section class="scam-detail lab-preview-detail">
+                                            <h5 class="detail-section-title">
+                                                <span class="material-icons" aria-hidden="true">report</span>{{ t('scamDetailTitle') }}
+                                            </h5>
+                                            <p class="scam-detail-intro">{{ t('scamDetailIntro') }}</p>
+                                            <p class="scam-detail-advice">{{ t('labScamprintPreviewAdvice') }}</p>
+                                            <dl class="transaction-detail-list scam-detail-list">
+                                                <dt>{{ t('scamCategory') }}</dt><dd>{{ t('labScamprintPreviewCategory') }}</dd>
+                                                <dt>{{ t('scamRemedy') }}</dt><dd>{{ t('labScamprintPreviewRemedy') }}</dd>
+                                                <dt>{{ t('scamConfidence') }}</dt><dd>{{ scamConfidenceText('medium') }}</dd>
+                                            </dl>
+                                            <h6 class="scam-detail-subtitle">{{ t('scamReport') }}</h6>
+                                            <ul class="scam-detail-links">
+                                                <li>Perceval<span> : {{ t('labScamprintPreviewPerceval') }}</span></li>
+                                                <li>Cybermalveillance.gouv.fr<span> : {{ t('labScamprintPreviewCybermalveillance') }}</span></li>
+                                            </ul>
+                                            <p class="scam-detail-source">{{ t('scamSourceOf') }} ScamPrint (exemple-abonnement)</p>
+                                        </section>
+                                    </div>
                                 </div>
                             </figure>
-                        </div>
+                        </article>
                     </section>
                 </div>
 
