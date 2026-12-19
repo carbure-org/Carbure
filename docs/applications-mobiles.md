@@ -26,7 +26,7 @@ catégories, insights, utilisateurs, paramètres) et l'import de relevés resten
 | | iPhone | Android |
 |---|---|---|
 | Système minimum | iOS 26 | Android 8.0 |
-| Langues | français, anglais (celle du téléphone) | français, anglais (celle du téléphone) |
+| Langues | français, anglais, allemand, espagnol, italien, portugais (celle du téléphone) | français, anglais (celle du téléphone) |
 | Connexion sans mot de passe | Face ID / Touch ID | empreinte ou visage (biométrie forte) |
 | Notifications push | Apple (APNs) | Google (Firebase Cloud Messaging) |
 | Raccourcis Siri | oui ([voir plus bas](#raccourcis-siri)) | non |

@@ -25,7 +25,7 @@ users, settings) and statement import remain in the [web portal](portail.md).
 | | iPhone | Android |
 |---|---|---|
 | Minimum system | iOS 26 | Android 8.0 |
-| Languages | French, English (the phone's language) | French, English (the phone's language) |
+| Languages | French, English, German, Spanish, Italian, Portuguese (the phone's language) | French, English (the phone's language) |
 | Passwordless login | Face ID / Touch ID | fingerprint or face (strong biometrics) |
 | Push notifications | Apple (APNs) | Google (Firebase Cloud Messaging) |
 | Siri shortcuts | yes ([see below](#raccourcis-siri)) | no |
