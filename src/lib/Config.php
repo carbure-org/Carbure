@@ -36,7 +36,7 @@ final class Config {
         'update_check' => true,
         'mfa_required' => false,
         'woob_transactions' => 100,
-        'woob_logging' => 'error',
+        'woob_logging' => 'warning',
         'woob_debug' => false,
         'woob_auto_update' => true,
         'woob_relabel' => false,
