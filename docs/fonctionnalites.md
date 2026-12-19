@@ -338,10 +338,12 @@ courante est une règle simple, un **mot-clé** : toute transaction dont le libe
   **sens** (débit ou crédit). Pas d'expression régulière.
 - La règle s'applique quand **toutes** ses conditions sont remplies, ou **au moins une**.
   Exemple : « libellé contient AMAZON, montant > 50, débit » → Équipement.
-- **Affichage** : l'onglet Règles range les règles **par catégorie**, comme l'onglet
+- **Affichage** : l'onglet Règles montre l'**arborescence des catégories**, comme l'onglet
   Catégories (dépenses, revenus, hors budget, puis chaque catégorie suivie de ses
-  sous-catégories) ; chaque règle garde son numéro, sa place dans l'ordre d'application. La
-  vue **Par priorité** les liste dans cet ordre ; le navigateur retient la vue choisie.
+  sous-catégories), chacune **repliable** avec son nombre de règles. Les règles d'une
+  catégorie y sont des pastilles, avec leur numéro (leur place dans l'ordre d'application) ;
+  « + Règle » en ajoute une à la catégorie. La vue **Par priorité** les liste dans l'ordre ;
+  le navigateur retient la vue et les catégories repliées.
 - **Ordre des règles** : quand plusieurs règles reconnaissent une transaction, **la première
   dans l'ordre l'emporte**. L'ordre se change dans la vue Par priorité de l'onglet Règles (flèches monter et
   descendre, au clavier comme à la souris) ; une nouvelle règle se place à la fin, sauf une règle simple avec

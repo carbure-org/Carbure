@@ -10383,7 +10383,7 @@ h4.detail-section-title {
     text-decoration: underline;
 }
 
-/* ===== Rules: by category (#610), as the Categories tab ===== */
+/* ===== Rules: the tree of the categories (#610, #656) ===== */
 .rules-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -10391,30 +10391,159 @@ h4.detail-section-title {
     gap: 8px 12px;
 }
 
-.rules-section + .rules-section {
+.rules-tree-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.rules-tree-group + .rules-tree-group {
     margin-top: 20px;
 }
 
-.rules-by-category .rules-list {
-    margin-top: 0;
-    padding-left: 46px;
-}
-
-.rules-by-category .rules-list.rules-list-child {
-    padding-left: 92px;
-}
-
-.rule-category-head {
+.rules-tree,
+.rules-tree ul {
+    list-style: none;
     margin: 0;
-    font-size: inherit;
+    padding: 0;
+}
+
+/* A category: folds or unfolds its rules */
+button.rules-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 0;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--divider);
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+button.rules-tree-row:hover,
+button.rules-tree-row:focus-visible {
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+    color: var(--text-primary);
+    transform: none;
+    box-shadow: none;
+}
+
+button.rules-tree-row.child {
+    font-weight: 400;
+}
+
+.rules-tree-caret.material-icons {
+    font-size: 20px;
+    color: var(--text-secondary);
+}
+
+/* The sub-categories, under their parent */
+.rules-tree .rules-tree-sub {
+    margin-left: 28px;
+    padding-left: 12px;
+    border-left: 2px solid var(--divider);
+}
+
+/* The rules of a category: chips, in their order */
+.rules-tree .rule-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 0 10px 66px;
+}
+
+button.rule-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    background: var(--background);
+    border: 1px solid var(--divider);
+    border-radius: var(--border-radius-md);
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+button.rule-chip:hover,
+button.rule-chip:focus-visible {
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--background));
+    color: color-mix(in srgb, var(--primary-color) 80%, var(--text-primary));
+    transform: none;
+    box-shadow: none;
+}
+
+.rule-chip-position {
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+button.rule-chip:hover .rule-chip-position,
+button.rule-chip:focus-visible .rule-chip-position {
+    color: inherit;
+}
+
+.rule-chip .material-icons {
+    font-size: 16px;
+}
+
+/* A disabled rule: dashed and struck, its text readable (no opacity) */
+button.rule-chip.rule-chip-off {
+    border-style: dashed;
+}
+
+.rule-chip-off .rule-conditions {
+    text-decoration: line-through;
+}
+
+/* A rule with a notification: light red */
+button.rule-chip.rule-chip-notify {
+    background: color-mix(in srgb, var(--error-color) 10%, var(--background));
+    border-color: color-mix(in srgb, var(--error-color) 35%, transparent);
+}
+
+.rule-chip-notify .rule-chip-position {
+    color: var(--text-primary);
+}
+
+.rule-chip-notify .rule-notify,
+.rule-chip-warning.material-icons {
+    color: var(--error-color);
+}
+
+button.rule-chip:hover .material-icons,
+button.rule-chip:focus-visible .material-icons {
+    color: inherit;
+}
+
+/* Adds a rule giving this category */
+button.rule-chip.rule-chip-add {
+    border-style: dashed;
+    color: color-mix(in srgb, var(--primary-color) 80%, var(--text-primary));
+    background: transparent;
 }
 
 @media (max-width: 768px) {
-    .rules-by-category .rules-list {
-        padding-left: 12px;
+    .rules-tree .rules-tree-sub {
+        margin-left: 12px;
     }
 
-    .rules-by-category .rules-list.rules-list-child {
-        padding-left: 32px;
+    .rules-tree .rule-chips {
+        padding-left: 30px;
     }
 }

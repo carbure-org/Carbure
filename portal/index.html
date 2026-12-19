@@ -1817,73 +1817,131 @@
                                     </div>
                                 </div>
                             </div>
-                            <p v-if="rules.length > 1" id="rule-order-help" class="rules-help">
+                            <p v-if="ruleView === 'category' || rules.length > 1" id="rule-order-help" class="rules-help">
                                 {{ t(ruleView === 'category' ? 'ruleOrderByCategory' : (ruleFilter.trim() ? 'ruleOrderFiltered' : 'ruleOrderHelp')) }}
                             </p>
                             <p class="visually-hidden" aria-live="polite">{{ ruleOrderAnnouncement }}</p>
                             <!-- A reload (after a change of the household) keeps the list in place: the focus stays on its controls -->
                             <div v-if="loadingRules && rules.length === 0" class="transactions-hint">{{ t('loadingRules') }}</div>
-                            <div v-else-if="displayedRules.length === 0" class="transactions-hint">{{ t('noRules') }}</div>
-                            <div v-else class="rules-sections" :class="'rules-by-' + ruleView">
-                                <div v-for="section in ruleSections" :key="section.type || 'all'" class="rules-section">
-                                    <h4 v-if="section.type" class="category-group-title" :class="'type-' + section.type.toLowerCase()">
-                                        <span class="material-icons" aria-hidden="true">{{ { DEBIT: 'trending_down', CREDIT: 'trending_up', 'HORS-BUDGET': 'sync_alt' }[section.type] }}</span>
-                                        {{ t('categoryTypes_' + section.type) }}
-                                        <span class="category-chip">{{ section.count }}</span>
-                                    </h4>
-                                    <template v-for="entry in section.categories" :key="entry.category ? entry.category.id : 'all'">
-                                        <div v-if="entry.category" role="heading" :aria-level="5 + entry.level" class="category-row rule-category-head" :class="{ child: entry.level }">
-                                            <span class="budget-card-icon" :style="categoryBadgeStyle(entry.category)">
-                                                <span class="material-icons" aria-hidden="true">{{ categoryIcon(entry.category) }}</span>
-                                            </span>
-                                            <span class="category-row-name">{{ entry.category.name }}</span>
-                                            <span v-if="entry.rules.length" class="category-chip">{{ t('rulesCount', { count: entry.rules.length }) }}</span>
-                                        </div>
-                                        <!-- The rules in their order: the first one that matches a transaction gives its category -->
-                                        <ol v-if="entry.rules.length" class="rules-list" :class="{ 'rules-list-child': entry.level }">
-                                            <li v-for="{ rule, index } in entry.rules" :key="rule.id" class="rule-row"
-                                                :class="{ 'rule-row-disabled': !ruleEnabled(rule), 'rule-row-notify': Number(rule.notify) }">
-                                                <span class="rule-position" aria-hidden="true">{{ index + 1 }}</span>
-                                                <!-- Named by its content (WCAG 2.5.3): the hidden name holds the visible texts -->
-                                                <button type="button" class="rule-open" @click="openRuleModal(rule)">
-                                                    <span class="visually-hidden">{{ t('ruleEditOf', { rule: ruleLabel(rule), category: rule.category_name }) }}</span>
-                                                    <span class="rule-summary" aria-hidden="true">
-                                                        <span class="rule-conditions" :class="{ 'rule-keyword': ruleIsSimple(rule) }">{{ ruleLabel(rule) }}</span>
-                                                        <template v-if="ruleView === 'priority'">
-                                                            <span class="rule-arrow material-icons">arrow_forward</span>
-                                                            <span class="rule-category">{{ rule.category_name }}</span>
-                                                        </template>
-                                                        <span v-if="Number(rule.notify)" class="material-icons rule-notify" :title="t('ruleNotify')">notifications_active</span>
-                                                    </span>
-                                                </button>
-                                                <span v-if="!ruleEnabled(rule)" class="rule-state">{{ t('ruleStateDisabled') }}</span>
-                                                <span v-if="ruleOnParent(rule)" class="rule-state rule-state-parent">
-                                                    <span class="material-icons inline-icon" aria-hidden="true">warning</span>{{ t('ruleOnParent') }}
-                                                </span>
-                                                <div class="rule-actions">
-                                                    <label class="toggle-switch rule-toggle" :class="{ on: ruleEnabled(rule) }" :title="t('ruleEnabledOf', { rule: ruleLabel(rule) })">
-                                                        <input type="checkbox" role="switch" :checked="ruleEnabled(rule)" :aria-busy="togglingRule === rule.id ? 'true' : null"
-                                                               :aria-label="t('ruleEnabledOf', { rule: ruleLabel(rule) })" @change="toggleRuleEnabled(rule, $event)" />
-                                                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                    </label>
-                                                    <template v-if="ruleView === 'priority' && rules.length > 1 && !ruleFilter.trim()">
-                                                        <button :id="'rule-move-up-' + rule.id" type="button" class="btn-icon rule-move" :disabled="index === 0"
-                                                                @click="moveRuleBy(rule, -1)" :title="t('ruleMoveUp')" :aria-label="t('ruleMoveUpOf', { rule: ruleLabel(rule) })"
-                                                                aria-describedby="rule-order-help">
-                                                            <span class="material-icons" aria-hidden="true">arrow_upward</span>
-                                                        </button>
-                                                        <button :id="'rule-move-down-' + rule.id" type="button" class="btn-icon rule-move" :disabled="index === rules.length - 1"
-                                                                @click="moveRuleBy(rule, 1)" :title="t('ruleMoveDown')" :aria-label="t('ruleMoveDownOf', { rule: ruleLabel(rule) })"
-                                                                aria-describedby="rule-order-help">
-                                                            <span class="material-icons" aria-hidden="true">arrow_downward</span>
-                                                        </button>
-                                                    </template>
-                                                </div>
-                                            </li>
-                                        </ol>
-                                    </template>
+                            <!-- By category: the tree of the categories, each one folded or unfolded, its rules as chips (#656) -->
+                            <div v-else-if="ruleView === 'category' && (displayedRules.length || !ruleFilter.trim())" class="rules-tree-view">
+                                <div v-if="!ruleFilter.trim()" class="rules-tree-tools">
+                                    <button type="button" class="btn-secondary" @click="foldAllRules(false)">
+                                        <span class="material-icons" aria-hidden="true">unfold_more</span>{{ t('rulesUnfoldAll') }}
+                                    </button>
+                                    <button type="button" class="btn-secondary" @click="foldAllRules(true)">
+                                        <span class="material-icons" aria-hidden="true">unfold_less</span>{{ t('rulesFoldAll') }}
+                                    </button>
                                 </div>
+                                <section v-for="group in ruleGroups" :key="group.type" class="rules-tree-group">
+                                    <h4 class="category-group-title" :class="'type-' + group.type.toLowerCase()">
+                                        <span class="material-icons" aria-hidden="true">{{ { DEBIT: 'trending_down', CREDIT: 'trending_up', 'HORS-BUDGET': 'sync_alt' }[group.type] }}</span>
+                                        {{ t('categoryTypes_' + group.type) }}
+                                        <span class="category-chip">{{ t('rulesCount', { count: group.count }) }}</span>
+                                    </h4>
+                                    <ul class="rules-tree">
+                                        <li v-for="node in group.nodes" :key="node.category.id">
+                                            <button type="button" class="rules-tree-row" :aria-expanded="ruleUnfolded(node.category) ? 'true' : 'false'" @click="toggleRuleFold(node.category)">
+                                                <span class="material-icons rules-tree-caret" aria-hidden="true">{{ ruleUnfolded(node.category) ? 'expand_more' : 'chevron_right' }}</span>
+                                                <span class="budget-card-icon" :style="categoryBadgeStyle(node.category)">
+                                                    <span class="material-icons" aria-hidden="true">{{ categoryIcon(node.category) }}</span>
+                                                </span>
+                                                <span class="category-row-name">{{ node.category.name }}</span>
+                                                <span class="category-chip">{{ node.count ? t('rulesCount', { count: node.count }) : t('noRules') }}</span>
+                                            </button>
+                                            <div v-show="ruleUnfolded(node.category)">
+                                                <ul v-if="node.rules.length || !ruleParentIds.has(Number(node.category.id))" class="rule-chips">
+                                                    <li v-for="{ rule, index } in node.rules" :key="rule.id">
+                                                        <!-- Named by its content (WCAG 2.5.3): the hidden name holds the visible texts -->
+                                                        <button type="button" class="rule-chip" :class="{ 'rule-chip-off': !ruleEnabled(rule), 'rule-chip-notify': Number(rule.notify) }" @click="openRuleModal(rule)">
+                                                            <span class="visually-hidden">{{ ruleChipName(rule) }}</span>
+                                                            <span class="rule-chip-position" aria-hidden="true">{{ index + 1 }}</span>
+                                                            <span class="rule-conditions" :class="{ 'rule-keyword': ruleIsSimple(rule) }" aria-hidden="true">{{ ruleLabel(rule) }}</span>
+                                                            <span v-if="Number(rule.notify)" class="material-icons rule-notify" aria-hidden="true" :title="t('ruleNotify')">notifications_active</span>
+                                                            <span v-if="ruleOnParent(rule)" class="material-icons rule-chip-warning" aria-hidden="true" :title="t('ruleOnParent')">warning</span>
+                                                        </button>
+                                                    </li>
+                                                    <li v-if="!ruleParentIds.has(Number(node.category.id)) && Number(node.category.id) !== 0">
+                                                        <button type="button" class="rule-chip rule-chip-add" @click="openRuleModal({ category: node.category.id })" :aria-label="t('ruleAddIn', { category: node.category.name })">
+                                                            <span class="material-icons" aria-hidden="true">add</span>{{ t('ruleAddShort') }}
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                                <ul v-if="node.children.length" class="rules-tree-sub">
+                                                    <li v-for="child in node.children" :key="child.category.id">
+                                                        <button type="button" class="rules-tree-row child" :aria-expanded="ruleUnfolded(child.category) ? 'true' : 'false'" @click="toggleRuleFold(child.category)">
+                                                            <span class="material-icons rules-tree-caret" aria-hidden="true">{{ ruleUnfolded(child.category) ? 'expand_more' : 'chevron_right' }}</span>
+                                                            <span class="budget-card-icon" :style="categoryBadgeStyle(child.category)">
+                                                                <span class="material-icons" aria-hidden="true">{{ categoryIcon(child.category) }}</span>
+                                                            </span>
+                                                            <span class="category-row-name">{{ child.category.name }}</span>
+                                                            <span class="category-chip">{{ child.count ? t('rulesCount', { count: child.count }) : t('noRules') }}</span>
+                                                        </button>
+                                                        <ul v-show="ruleUnfolded(child.category)" v-if="child.rules.length || !ruleParentIds.has(Number(child.category.id))" class="rule-chips">
+                                                            <li v-for="{ rule, index } in child.rules" :key="rule.id">
+                                                                <!-- Named by its content (WCAG 2.5.3): the hidden name holds the visible texts -->
+                                                                <button type="button" class="rule-chip" :class="{ 'rule-chip-off': !ruleEnabled(rule), 'rule-chip-notify': Number(rule.notify) }" @click="openRuleModal(rule)">
+                                                                    <span class="visually-hidden">{{ ruleChipName(rule) }}</span>
+                                                                    <span class="rule-chip-position" aria-hidden="true">{{ index + 1 }}</span>
+                                                                    <span class="rule-conditions" :class="{ 'rule-keyword': ruleIsSimple(rule) }" aria-hidden="true">{{ ruleLabel(rule) }}</span>
+                                                                    <span v-if="Number(rule.notify)" class="material-icons rule-notify" aria-hidden="true" :title="t('ruleNotify')">notifications_active</span>
+                                                                    <span v-if="ruleOnParent(rule)" class="material-icons rule-chip-warning" aria-hidden="true" :title="t('ruleOnParent')">warning</span>
+                                                                </button>
+                                                            </li>
+                                                            <li v-if="!ruleParentIds.has(Number(child.category.id)) && Number(child.category.id) !== 0">
+                                                                <button type="button" class="rule-chip rule-chip-add" @click="openRuleModal({ category: child.category.id })" :aria-label="t('ruleAddIn', { category: child.category.name })">
+                                                                    <span class="material-icons" aria-hidden="true">add</span>{{ t('ruleAddShort') }}
+                                                                </button>
+                                                            </li>
+                                                        </ul>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </section>
                             </div>
+                            <div v-else-if="displayedRules.length === 0" class="transactions-hint">{{ t('noRules') }}</div>
+                            <!-- By priority: the rules in their order, the first one that matches a transaction gives its category -->
+                            <ol v-else class="rules-list">
+                                <li v-for="{ rule, index } in displayedRules" :key="rule.id" class="rule-row"
+                                    :class="{ 'rule-row-disabled': !ruleEnabled(rule), 'rule-row-notify': Number(rule.notify) }">
+                                    <span class="rule-position" aria-hidden="true">{{ index + 1 }}</span>
+                                    <!-- Named by its content (WCAG 2.5.3): the hidden name holds the visible texts -->
+                                    <button type="button" class="rule-open" @click="openRuleModal(rule)">
+                                        <span class="visually-hidden">{{ t('ruleEditOf', { rule: ruleLabel(rule), category: rule.category_name }) }}</span>
+                                        <span class="rule-summary" aria-hidden="true">
+                                            <span class="rule-conditions" :class="{ 'rule-keyword': ruleIsSimple(rule) }">{{ ruleLabel(rule) }}</span>
+                                            <span class="rule-arrow material-icons">arrow_forward</span>
+                                            <span class="rule-category">{{ rule.category_name }}</span>
+                                            <span v-if="Number(rule.notify)" class="material-icons rule-notify" :title="t('ruleNotify')">notifications_active</span>
+                                        </span>
+                                    </button>
+                                    <span v-if="!ruleEnabled(rule)" class="rule-state">{{ t('ruleStateDisabled') }}</span>
+                                    <span v-if="ruleOnParent(rule)" class="rule-state rule-state-parent">
+                                        <span class="material-icons inline-icon" aria-hidden="true">warning</span>{{ t('ruleOnParent') }}
+                                    </span>
+                                    <div class="rule-actions">
+                                        <label class="toggle-switch rule-toggle" :class="{ on: ruleEnabled(rule) }" :title="t('ruleEnabledOf', { rule: ruleLabel(rule) })">
+                                            <input type="checkbox" role="switch" :checked="ruleEnabled(rule)" :aria-busy="togglingRule === rule.id ? 'true' : null"
+                                                   :aria-label="t('ruleEnabledOf', { rule: ruleLabel(rule) })" @change="toggleRuleEnabled(rule, $event)" />
+                                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                        </label>
+                                        <template v-if="rules.length > 1 && !ruleFilter.trim()">
+                                            <button :id="'rule-move-up-' + rule.id" type="button" class="btn-icon rule-move" :disabled="index === 0"
+                                                    @click="moveRuleBy(rule, -1)" :title="t('ruleMoveUp')" :aria-label="t('ruleMoveUpOf', { rule: ruleLabel(rule) })"
+                                                    aria-describedby="rule-order-help">
+                                                <span class="material-icons" aria-hidden="true">arrow_upward</span>
+                                            </button>
+                                            <button :id="'rule-move-down-' + rule.id" type="button" class="btn-icon rule-move" :disabled="index === rules.length - 1"
+                                                    @click="moveRuleBy(rule, 1)" :title="t('ruleMoveDown')" :aria-label="t('ruleMoveDownOf', { rule: ruleLabel(rule) })"
+                                                    aria-describedby="rule-order-help">
+                                                <span class="material-icons" aria-hidden="true">arrow_downward</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </li>
+                            </ol>
                         </section>
                     </div>
                 </div>
