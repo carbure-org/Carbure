@@ -333,10 +333,12 @@ keyword receives the category ("CARREFOUR" → Supermarket).
   credit). No regular expressions.
 - The rule applies when **all** its conditions are met, or **at least one**. Example:
   "label contains AMAZON, amount > 50, debit" → Equipment.
-- **Display**: the Rules tab sorts the rules **by category**, as the Categories tab
-  (expenses, income, off-budget, then each category followed by its sub-categories); each
-  rule keeps its number, its place in the order of application. The **By priority** view
-  lists them in that order; the browser remembers the chosen view.
+- **Display**: the Rules tab shows the **tree of the categories**, as the Categories tab
+  (expenses, income, off-budget, then each category followed by its sub-categories), each
+  one **foldable** with its number of rules. The rules of a category are chips there, with
+  their number (their place in the order of application); "+ Rule" adds one to the
+  category. The **By priority** view lists them in order; the browser remembers the view
+  and the folded categories.
 - **Order of the rules**: when several rules match a transaction, **the first one in the
   order wins**. The order is changed in the By priority view of the Rules tab (move up and move down arrows, with
   the keyboard as with the mouse); a new rule goes at the end, except a simple rule with an amount

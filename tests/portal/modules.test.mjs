@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBudgetModule } from '../../portal/modules/budgetModule.js';
 import { createTransactionModule, recurringCalendar, similarLabelQuery } from '../../portal/modules/transactionModule.js';
-import { createRulesModule, ruleAmountText, simpleRule, conditionsComplete, moveRule, emptyCondition, ruleOperatorKey, ruleCategoryGroups, storedRuleView, RULE_VIEW_KEY } from '../../portal/modules/rulesModule.js';
+import { createRulesModule, ruleAmountText, simpleRule, conditionsComplete, moveRule, emptyCondition, ruleOperatorKey, ruleCategoryGroups, storedRuleView, RULE_VIEW_KEY, storedRuleFolded, RULE_FOLDED_KEY } from '../../portal/modules/rulesModule.js';
 import { agentConfigurations, createAgentsModule } from '../../portal/modules/agentsModule.js';
 import { createRequire } from 'node:module';
 
@@ -2248,13 +2248,67 @@ test('rules view: by category by default, by priority when chosen, kept in this 
     }
 });
 
-test('ruleSections: one section by type of category, or every rule in its order', () => {
-    const displayedRules = [{ rule: { id: 1, category: 3 }, index: 0 }];
-    const ruleGroups = [{ type: 'DEBIT', count: 1, nodes: [{ category: { id: 2 }, rules: [], children: [{ category: { id: 3 }, rules: displayedRules }] }] }];
-    const byCategory = rules.computed.ruleSections.call({ ruleView: 'category', ruleGroups, displayedRules });
-    assert.deepEqual(byCategory[0].categories.map(c => [c.category.id, c.level, c.rules.length]), [[2, 0, 0], [3, 1, 1]]);
-    const byPriority = rules.computed.ruleSections.call({ ruleView: 'priority', ruleGroups, displayedRules });
-    assert.deepEqual(byPriority, [{ type: null, count: 1, categories: [{ category: null, level: 0, rules: displayedRules }] }]);
+test('ruleCategoryGroups: every category with keepEmpty, the counts of a parent with its sub-categories (#656)', () => {
+    const categories = [
+        { id: 0, name: 'Non catégorisé', parent_category: 0, type: 'HORS-BUDGET' },
+        { id: 1, name: 'Logement', parent_category: 0, type: 'DEBIT' },
+        { id: 2, name: 'Alimentation', parent_category: 0, type: 'DEBIT' },
+        { id: 3, name: 'Supermarché', parent_category: 2, type: 'DEBIT' },
+        { id: 4, name: 'Restaurant', parent_category: 2, type: 'DEBIT' },
+    ];
+    const entries = [{ rule: { id: 1, category: 3 }, index: 0 }, { rule: { id: 2, category: 3 }, index: 1 }, { rule: { id: 3, category: 2 }, index: 2 }];
+    const groups = ruleCategoryGroups(entries, categories, 'fr', true);
+    // The default category is left out without rule
+    assert.deepEqual(groups.map(g => [g.type, g.count]), [['DEBIT', 3]]);
+    const [food, home] = groups[0].nodes;
+    assert.deepEqual([food.category.name, food.count, home.category.name, home.count], ['Alimentation', 3, 'Logement', 0]);
+    assert.deepEqual(food.children.map(c => [c.category.name, c.count]), [['Restaurant', 0], ['Supermarché', 2]]);
+    // Without keepEmpty: only the categories with rules
+    assert.deepEqual(ruleCategoryGroups(entries, categories, 'fr')[0].nodes[0].children.map(c => c.category.name), ['Supermarché']);
+});
+
+test('rules tree: categories folded and unfolded, kept in this browser, all unfolded while filtering', () => {
+    const saved = new Map();
+    const previous = globalThis.localStorage;
+    globalThis.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+    try {
+        assert.deepEqual(storedRuleFolded(), []);
+        const context = { ruleFolded: [], ruleFilter: '', ruleGroups: [{ nodes: [{ category: { id: 2 }, children: [{ category: { id: 3 } }] }, { category: { id: 1 }, children: [] }] }] };
+        for (const name of ['ruleUnfolded', 'setRuleFolded', 'toggleRuleFold', 'foldAllRules']) {
+            context[name] = rules.methods[name].bind(context);
+        }
+        assert.equal(context.ruleUnfolded({ id: 2 }), true);
+        context.toggleRuleFold({ id: '2' });
+        assert.equal(context.ruleUnfolded({ id: 2 }), false);
+        assert.deepEqual(JSON.parse(saved.get(RULE_FOLDED_KEY)), [2]);
+        assert.deepEqual(storedRuleFolded(), [2]);
+        context.ruleFilter = 'loyer';
+        assert.equal(context.ruleUnfolded({ id: 2 }), true);
+        context.ruleFilter = '';
+        context.toggleRuleFold({ id: 2 });
+        assert.equal(context.ruleUnfolded({ id: 2 }), true);
+        context.foldAllRules(true);
+        assert.deepEqual(context.ruleFolded, [2, 3, 1]);
+        context.foldAllRules(false);
+        assert.deepEqual(context.ruleFolded, []);
+        saved.set(RULE_FOLDED_KEY, 'not json');
+        assert.deepEqual(storedRuleFolded(), []);
+    } finally {
+        globalThis.localStorage = previous;
+    }
+});
+
+test('ruleChipName: the summary, the category and the state of a rule of the tree', () => {
+    const context = {
+        t: (key, params) => params ? `${key}:${JSON.stringify(params)}` : key,
+        ruleLabel: rule => rule.label,
+        ruleEnabled: rule => rule.enabled !== 0,
+        ruleOnParent: rule => rule.category === 2,
+    };
+    const name = rule => rules.methods.ruleChipName.call(context, rule);
+    assert.equal(name({ label: 'EDF', category_name: 'Logement', category: 1 }), 'ruleEditOf:{"rule":"EDF","category":"Logement"}');
+    assert.equal(name({ label: 'X', category_name: 'Alimentation', category: 2, enabled: 0 }),
+        'ruleEditOf:{"rule":"X","category":"Alimentation"}, ruleStateDisabled, ruleOnParent');
 });
 
 test('users: the role shown is the one of the API, is_admin no longer read', async () => {

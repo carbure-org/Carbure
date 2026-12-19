@@ -97,12 +97,19 @@ test('a sub-category added under a category given by rules asks to move them, an
     await expect(page.locator('.toast')).toHaveText(tr('categoryAddedParentRules', { count: 1, name: 'Logement' }));
 
     await openTab(page, tr('tabRules'));
-    const loyer = page.locator('.rule-row').filter({ hasText: 'LOYER' });
-    await expect(loyer.locator('.rule-state-parent')).toContainText(tr('ruleOnParent'));
+    // In the tree: a warning on its chip, said to the screen readers
+    const loyer = page.locator('.rule-chip').filter({ hasText: 'LOYER' });
+    await expect(loyer.locator('.rule-chip-warning')).toBeVisible();
+    await expect(loyer).toHaveAccessibleName(new RegExp(tr('ruleOnParent')));
+    await expect(page.locator('.rule-chip').filter({ hasText: 'SALAIRE' }).locator('.rule-chip-warning')).toHaveCount(0);
+    // By priority: said in its row
+    await page.getByRole('button', { name: tr('rulesViewPriority'), exact: true }).click();
+    const row = page.locator('.rule-row').filter({ hasText: 'LOYER' });
+    await expect(row.locator('.rule-state-parent')).toContainText(tr('ruleOnParent'));
     await expect(page.locator('.rule-row').filter({ hasText: 'SALAIRE' }).locator('.rule-state-parent')).toHaveCount(0);
 
     // Its category picker offers the sub-categories only
-    await loyer.locator('.rule-open').click();
+    await row.locator('.rule-open').click();
     const edit = page.getByRole('dialog', { name: tr('editRule') });
     await edit.locator('.category-picker-button').click();
     await edit.locator('.category-picker-search input').fill('Logement');

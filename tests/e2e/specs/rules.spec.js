@@ -35,31 +35,67 @@ async function categories(api) {
     return label => Number(transactions.find(t => t.label === label).category);
 }
 
-test('lists the rules by category, as the Categories tab, each with its place (#610)', async ({ adminPage: page }) => {
+test('lists the rules in the tree of the categories, folded and unfolded, each with its place (#610, #656)', async ({ adminPage: page }) => {
     await openTab(page, tr('tabRules'));
 
     await expect(page.getByRole('button', { name: tr('rulesViewCategory'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(tr('ruleOrderByCategory'))).toBeVisible();
-    // Expenses then income; each parent followed by its sub-categories, sorted by name
-    await expect(page.locator('.rules-section h4')).toHaveText([new RegExp(tr('categoryTypes_DEBIT')), new RegExp(tr('categoryTypes_CREDIT'))]);
-    await expect(page.locator('.rule-category-head .category-row-name')).toHaveText(['Alimentation', 'Restaurant', 'Supermarché', 'Logement', 'Salaire']);
-    await expect(page.getByRole('heading', { name: 'Supermarché' })).toHaveAttribute('aria-level', '6');
-    await expect(summaries(page)).toHaveText(['RESTAURANT', 'SUPERMARCHE', 'LOYER', 'SALAIRE']);
-    // Their number stays their order of application; no arrow: the order changes by priority
-    await expect(page.locator('.rule-row .rule-position')).toHaveText(['2', '1', '3', '4']);
+    // Expenses, income, off-budget; every category, each parent followed by its sub-categories, sorted by name
+    await expect(page.locator('.rules-tree-group h4')).toHaveText([new RegExp(tr('categoryTypes_DEBIT')), new RegExp(tr('categoryTypes_CREDIT')), new RegExp(tr('categoryTypes_HORS-BUDGET'))]);
+    await expect(page.locator('.rules-tree-row .category-row-name')).toHaveText(['Alimentation', 'Restaurant', 'Supermarché', 'Logement', 'Salaire', 'Épargne', 'Livret A']);
+    // A parent counts the rules of its sub-categories; a category without rule says so
+    const food = page.getByRole('button', { name: /^Alimentation/ });
+    await expect(food).toContainText(tr('rulesCount', { count: 2 }));
+    await expect(page.getByRole('button', { name: /^Livret A/ })).toContainText(tr('noRules'));
+    // The rules as chips, their number being their order of application; no arrow here
+    await expect(page.locator('.rule-chip:not(.rule-chip-add) .rule-conditions')).toHaveText(['RESTAURANT', 'SUPERMARCHE', 'LOYER', 'SALAIRE']);
+    await expect(page.locator('.rule-chip-position')).toHaveText(['2', '1', '3', '4']);
     await expect(page.locator('.rule-move')).toHaveCount(0);
-    await expect(rule(page, 'LOYER', 'Logement')).toBeVisible();
-    // Filtered: only the categories of the rules found
-    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('loyer');
-    await expect(page.locator('.rule-category-head .category-row-name')).toHaveText(['Logement']);
+    await expect(rule(page, 'LOYER', 'Logement')).toHaveClass(/rule-chip-notify/);
+
+    // Folded: its rules and sub-categories hidden, kept by the browser
+    await expect(food).toHaveAttribute('aria-expanded', 'true');
+    await food.click();
+    await expect(food).toHaveAttribute('aria-expanded', 'false');
+    await expect(rule(page, 'SUPERMARCHE', 'Supermarché')).toBeHidden();
+    await expect(page.getByRole('button', { name: /^Supermarché/ })).toBeHidden();
+    await page.reload();
+    await openTab(page, tr('tabRules'));
+    await expect(rule(page, 'SUPERMARCHE', 'Supermarché')).toBeHidden();
+    await page.getByRole('button', { name: tr('rulesUnfoldAll') }).click();
+    await expect(rule(page, 'SUPERMARCHE', 'Supermarché')).toBeVisible();
+    await page.getByRole('button', { name: tr('rulesFoldAll') }).click();
+    await expect(page.locator('.rule-chip:visible')).toHaveCount(0);
+    // Filtered: everything unfolded, only the categories of the rules found
+    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('super');
+    await expect(page.locator('.rules-tree-row .category-row-name')).toHaveText(['Alimentation', 'Supermarché']);
+    await expect(rule(page, 'SUPERMARCHE', 'Supermarché')).toBeVisible();
+    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('');
+    await page.getByRole('button', { name: tr('rulesUnfoldAll') }).click();
+    expect(await contrastProblems(page, tr('tabRules'))).toEqual([]);
 
     // The choice of the view is kept by the browser
-    await page.getByRole('searchbox', { name: tr('ruleFilterPlaceholder') }).fill('');
     await byPriority(page);
     await page.reload();
     await openTab(page, tr('tabRules'));
     await expect(page.getByRole('button', { name: tr('rulesViewPriority'), exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.rule-category-head')).toHaveCount(0);
+    await expect(page.locator('.rules-tree-row')).toHaveCount(0);
+});
+
+test('adds a rule from a category of the tree, that category already chosen (#656)', async ({ adminPage: page, api }) => {
+    await openTab(page, tr('tabRules'));
+    // A parent with sub-categories takes no rule: no button for it
+    await expect(page.getByRole('button', { name: tr('ruleAddIn', { category: 'Alimentation' }) })).toHaveCount(0);
+    await page.getByRole('button', { name: tr('ruleAddIn', { category: 'Livret A' }) }).click();
+
+    const modal = page.getByRole('dialog', { name: tr('addRuleTitle') });
+    await expect(modal).toContainText('Livret A');
+    await condition(modal, 1).getByLabel(tr('ruleConditionValue')).fill('VIR LIVRET');
+    await modal.getByRole('button', { name: tr('save') }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(rule(page, 'VIR LIVRET', 'Livret A')).toBeVisible();
+    const saved = (await (await api.get('/api/rule')).json()).at(-1);
+    expect(saved.category_name).toBe('Livret A');
 });
 
 test('lists the rules in their order, the simple ones by their keyword, with a filter', async ({ adminPage: page }) => {
@@ -154,6 +190,7 @@ test('refuses an invalid amount, with a message readable above the modal', async
 
 test('modifies a rule, showing the transactions it matches', async ({ adminPage: page }) => {
     await openTab(page, tr('tabRules'));
+    await byPriority(page);
     await rule(page, 'LOYER', 'Logement').click();
 
     const modal = page.getByRole('dialog', { name: tr('editRule') });
@@ -265,6 +302,7 @@ test('changes the order of the rules with the keyboard, saved for the household'
 
 test('disables a rule and enables it again from the list, with the keyboard', async ({ adminPage: page, api }) => {
     await openTab(page, tr('tabRules'));
+    await byPriority(page);
     const toggle = page.getByRole('switch', { name: tr('ruleEnabledOf', { rule: 'LOYER' }) });
 
     await toggle.focus();
@@ -291,7 +329,7 @@ test('deletes a rule', async ({ adminPage: page }) => {
     await page.getByRole('dialog').getByRole('button', { name: tr('deleteRule') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('ruleDeleted'));
     await expect(rule(page, 'SALAIRE', 'Salaire')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: tr('rulesCount', { count: 3 }) })).toBeVisible();
+    await expect(page.getByRole('heading', { name: tr('rulesCount', { count: 3 }), exact: true })).toBeVisible();
 });
 
 test('applies all the rules to the whole history', async ({ adminPage: page }) => {
