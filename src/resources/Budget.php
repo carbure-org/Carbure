@@ -693,7 +693,7 @@ final class Budget {
         $accents = ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'É' => 'E', 'È' => 'E', 'Ê' => 'E', 'à' => 'a', 'â' => 'a', 'À' => 'A',
                     'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'Ô' => 'O', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'Ç' => 'C'];
         $normalize = fn($name) => strtolower(trim((string)preg_replace('/[^A-Za-z0-9 ]/', '', strtr((string)$name, $accents))));
-        $wanted = $normalize(Config::has('savings_category') ? Config::get('savings_category') : 'Epargne');
+        $wanted = $normalize(Config::has('savings_category') ? Config::get('savings_category') : Config::DEFAULTS['savings_category']);
 
         $categories = Db::select("SELECT id, name, parent_category FROM bank_transaction_category", "")->fetch_all(MYSQLI_ASSOC);
         $roots = [];

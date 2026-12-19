@@ -147,6 +147,28 @@ test('the relabeling of the synchronized transactions is off by default, with it
     await expect(page.locator('#config-woob_relabel')).toBeChecked();
 });
 
+test('a setting not set shows the value that applies by default (#670)', async ({ adminPage: page }) => {
+    await openAdministration(page, 'tabSettings');
+    const row = key => page.locator('.config-row').filter({ has: page.locator('code', { hasText: new RegExp(`^${key}$`) }) });
+
+    // Not in e2e.ini: the field stays empty, its default as placeholder and below the key
+    await expect(row('next_month_day').locator('.config-default')).toHaveText(tr('configDefault', { value: '25' }));
+    await expect(page.locator('#config-next_month_day')).toHaveValue('');
+    await expect(page.locator('#config-next_month_day')).toHaveAttribute('placeholder', '25');
+    await expect(page.locator('#config-currency')).toHaveAttribute('placeholder', 'EUR');
+    // A switch not set shows its default: the update check is on
+    await expect(page.locator('#config-update_check')).toBeChecked();
+    await expect(row('update_check').locator('.config-default')).toHaveText(tr('configDefault', { value: tr('configOn') }));
+    await expect(page.locator('.config-actions')).toContainText(tr('configNoChange'));
+
+    // Set in e2e.ini (0): its value, the default still given
+    await expect(page.locator('#config-woob_2fa_wait')).toHaveValue('0');
+    await expect(row('woob_2fa_wait').locator('.config-default')).toHaveText(tr('configDefault', { value: '15' }));
+    await expect(row('woob_2fa_retries').locator('.config-default')).toHaveText(tr('configDefault', { value: '1' }));
+    // No default: nothing shown
+    await expect(row('public_url').locator('.config-default')).toHaveCount(0);
+});
+
 test('an administrator gets the request that starts the synchronization', async ({ adminPage: page }) => {
     await openAdministration(page, 'tabSync');
     await expect(page.getByRole('heading', { name: tr('syncCommandTitle') })).toBeVisible();

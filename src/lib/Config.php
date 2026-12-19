@@ -22,6 +22,31 @@ final class Config {
     private static array $SETTINGS = [];
 
     /**
+     * Value of each setting when the configuration file does not have it: the single
+     * list of the defaults, read by the code (value()) and shown in Administration >
+     * Settings. A setting missing from it has no default (empty: the feature is off).
+     * smtp_port depends on smtp_encryption: Mailer::defaultPort().
+     */
+    const DEFAULTS = [
+        'log_level' => 'info',
+        'log_retention_days' => 0,
+        'savings_category' => 'Epargne',
+        'currency' => 'EUR',
+        'next_month_day' => 25,
+        'update_check' => true,
+        'mfa_required' => false,
+        'woob_transactions' => 100,
+        'woob_logging' => 'warning',
+        'woob_debug' => false,
+        'woob_auto_update' => true,
+        'woob_relabel' => false,
+        'woob_2fa_wait' => 15,
+        'woob_2fa_retries' => 1,
+        'smtp_encryption' => 'none',
+        'smtp_auth' => 'none',
+    ];
+
+    /**
      * Get the config file path based on the environment.
      *
      * @param string $path The base path of the project
@@ -62,7 +87,7 @@ final class Config {
         self::$SETTINGS = $settings;
 
         // Debug mode
-        if (self::get('log_level') === 'debug') {
+        if (self::value('log_level') === 'debug') {
             ini_set('display_errors', '1');
             ini_set('display_startup_errors', '1');
             error_reporting(E_ALL);
@@ -87,6 +112,18 @@ final class Config {
        } else {
            throw new Exception("Setting not found: $key");
        }
+    }
+
+    /**
+     * Value of a setting: the one of the configuration file, else its default
+     * (DEFAULTS), else null. A setting set empty in the file stays empty ("false" is
+     * read as "" by parse_ini_file).
+     *
+     * @param string $key The setting key
+     * @return mixed The setting value
+     */
+    public static function value(string $key): mixed {
+        return array_key_exists($key, self::$SETTINGS) ? self::$SETTINGS[$key] : (self::DEFAULTS[$key] ?? null);
     }
 
     /**

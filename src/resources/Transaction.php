@@ -1040,10 +1040,6 @@ final class Transaction {
         return md5($rdate . $labelPart . $amount);
     }
 
-    /** Day of the month from which a received transfer counts for the next month, when
-     *  next_month_day is not set */
-    const NEXT_MONTH_DAY = 25;
-
     /**
      * Fix the date of a transaction: a received transfer (type 1, typically the salary)
      * dated from the day next_month_day of the month is attached to the 1st of the next
@@ -1065,20 +1061,15 @@ final class Transaction {
     }
 
     /**
-     * The setting next_month_day: 1 to 31, 0 to never move a transfer; 25 when it is not
-     * set or not a number.
+     * The setting next_month_day: 1 to 31, 0 to never move a transfer; its default
+     * (Config::DEFAULTS) when it is not set or not a number.
      *
      * @return int
      */
     private static function nextMonthDay(): int
     {
-        // Not Config::has(): it takes "0" for an unset setting
-        try {
-            $value = Config::get('next_month_day');
-        } catch (Exception $e) {
-            return self::NEXT_MONTH_DAY;
-        }
-        return is_numeric($value) ? max(0, min(31, (int)$value)) : self::NEXT_MONTH_DAY;
+        $value = Config::value('next_month_day');
+        return is_numeric($value) ? max(0, min(31, (int)$value)) : (int)Config::DEFAULTS['next_month_day'];
     }
 
     /**

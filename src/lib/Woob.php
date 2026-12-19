@@ -573,7 +573,7 @@ final class Woob {
 
         $stderr = '';
         $stdout = self::executeWithHeartbeat($command, $stderr, true, $interactive ? $onMessage : null,
-            Config::get('woob_debug') ? $onDebug : null, $interactive);
+            Config::value('woob_debug') ? $onDebug : null, $interactive);
         $data = self::parseOutput($type, $stdout);
         self::failOnEmptyWithError($data, $stderr, "woob returned no data");
 
@@ -642,7 +642,7 @@ final class Woob {
 
         $stderr = '';
         $stdout = self::executeWithHeartbeat($command, $stderr, true, $interactive ? $onMessage : null,
-            Config::get('woob_debug') ? $onDebug : null, $interactive);
+            Config::value('woob_debug') ? $onDebug : null, $interactive);
         $accounts = self::parseOutput('accounts', $stdout) ?? [];
         self::failOnEmptyWithError($accounts, $stderr, "woob returned no account");
 
@@ -1290,7 +1290,7 @@ final class Woob {
      */
     private static function loggedOutput(string $stderr): string
     {
-        return Config::get('woob_debug') ? $stderr : substr(self::lastLine($stderr), 2);
+        return Config::value('woob_debug') ? $stderr : substr(self::lastLine($stderr), 2);
     }
 
     /**
@@ -1305,10 +1305,10 @@ final class Woob {
     private static function buildCommand(string $type, string $bankId): string
     {
         $woob_path = self::path();
-        $woob_transactions = Config::get('woob_transactions');
+        $woob_transactions = (int)Config::value('woob_transactions');
         // --auto-update refreshes the repositories after a crash of a module: woob would
         // trust the keyring of its repository by itself if none is trusted yet
-        $woob_auto_update = Config::get('woob_auto_update') && WoobRepository::isTrusted();
+        $woob_auto_update = Config::value('woob_auto_update') && WoobRepository::isTrusted();
 
         $auto_update_flag = $woob_auto_update ? " --auto-update" : "";
 
@@ -1333,10 +1333,10 @@ final class Woob {
      */
     private static function loggingOptions(): string
     {
-        if (Config::get('woob_debug')) {
+        if (Config::value('woob_debug')) {
             return self::LOGGING_OPTIONS['debug'];
         }
-        return self::LOGGING_OPTIONS[(string)Config::get('woob_logging')] ?? '';
+        return self::LOGGING_OPTIONS[(string)Config::value('woob_logging')] ?? '';
     }
 
     /**
@@ -1490,14 +1490,14 @@ final class Woob {
      */
     private static function checkExitCode(int $return_var, string $stdout, string $stderr): void
     {
-        if (Config::get('woob_debug')) {
+        if (Config::value('woob_debug')) {
             Logger::debug("Woob stdout", ["stdout" => $stdout]);
             Logger::debug("Woob stderr", ["stderr" => $stderr]);
         }
 
         if ($return_var != 0) {
             // The whole output (accounts, transactions, pages of the bank) only with woob_debug
-            Logger::error("Error while calling woob (exit code: $return_var)", Config::get('woob_debug')
+            Logger::error("Error while calling woob (exit code: $return_var)", Config::value('woob_debug')
                 ? ["stdout" => $stdout, "stderr" => $stderr] : ["stderr" => self::loggedOutput($stderr)]);
 
             self::failOnDecryption($stderr);

@@ -49,6 +49,21 @@ class MailerTest extends TestCase
         Mailer::send('to@example.com', 'Subject', 'Body');
     }
 
+    /**
+     * Port of the server when smtp_port is not set: the one of the encryption (#670)
+     */
+    public function testDefaultPort()
+    {
+        $this->assertSame(465, Mailer::defaultPort('tls'));
+        $this->assertSame(587, Mailer::defaultPort('STARTTLS'));
+        $this->assertSame(25, Mailer::defaultPort('none'));
+        // Unknown or empty: the default encryption (none)
+        $this->assertSame(25, Mailer::defaultPort(''));
+        $this->assertSame(25, Mailer::defaultPort('ssl'));
+        Config::set('smtp_encryption', 'tls');
+        $this->assertSame(465, Mailer::defaultPort());
+    }
+
     public function testSendsAPlainTextMessage()
     {
         Mailer::send('to@example.com', 'Synchronisation réussie', "Bonjour,\n12 transactions à vérifier.\n");

@@ -811,3 +811,18 @@ test('imports a statement on the account chosen (#485)', async ({ adminPage: pag
     expect(imported.bank_name).toBe('bnp');
     expect(imported.account_number).toBe('DEMO0000001');
 });
+
+test('the search bar shows its focus once, without an outline around the text (#672)', async ({ adminPage: page }) => {
+    const bar = page.locator('.transaction-search-main');
+    const input = bar.getByRole('searchbox', { name: tr('searchPlaceholder') });
+    await input.focus();
+    await page.keyboard.type('casino');
+
+    // The bar takes the accent color; the field inside keeps no outline of its own
+    const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim());
+    const rgb = await page.evaluate(hex => { const d = document.createElement('div'); d.style.color = hex; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; }, accent);
+    await expect(bar).toHaveCSS('border-top-color', rgb);
+    await expect(input).toHaveCSS('outline-style', 'none');
+    // The clear button of the portal (the native one of the browser is hidden by the CSS)
+    await expect(bar.getByRole('button', { name: tr('clearSearch') })).toBeVisible();
+});

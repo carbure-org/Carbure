@@ -183,15 +183,28 @@ final class Mailer {
     }
 
     /**
-     * The encryption: none, starttls or tls ('' and unknown values: none, the ini
-     * reader turning "none" into '').
+     * The encryption: none, starttls or tls ('' and unknown values: its default, none,
+     * the ini reader turning "none" into '').
      *
      * @return string
      */
     private static function encryption(): string
     {
         $encryption = strtolower(self::setting('smtp_encryption'));
-        return isset(self::PORTS[$encryption]) ? $encryption : 'none';
+        return isset(self::PORTS[$encryption]) ? $encryption : (string)Config::DEFAULTS['smtp_encryption'];
+    }
+
+    /**
+     * Port of the server when smtp_port is not set: the one of the encryption.
+     *
+     * @param string|null $encryption The encryption (null: the one of the configuration;
+     *                                an unknown one: its default)
+     * @return int
+     */
+    public static function defaultPort(?string $encryption = null): int
+    {
+        $encryption = $encryption === null ? self::encryption() : strtolower(trim($encryption));
+        return self::PORTS[$encryption] ?? self::PORTS[Config::DEFAULTS['smtp_encryption']];
     }
 
     /**
@@ -204,7 +217,7 @@ final class Mailer {
     {
         $host = self::setting('smtp_host');
         $encryption = self::encryption();
-        $port = (int)self::setting('smtp_port') ?: self::PORTS[$encryption];
+        $port = (int)self::setting('smtp_port') ?: self::defaultPort();
         $scheme = $encryption === 'tls' ? 'tls' : 'tcp';
         $context = stream_context_create(['ssl' => self::tlsContext($host)]);
 

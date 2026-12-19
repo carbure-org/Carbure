@@ -300,19 +300,40 @@ export function createConfigModule(getApiService) {
             },
 
             /**
-             * Value of a setting in the form (the booleans as true/false)
+             * Value of a setting in the form (the booleans as true/false). A switch or a list
+             * of a setting not set shows its default; a field stays empty, its default as
+             * placeholder.
              * @param {Object} setting - Setting
              * @returns {string|boolean}
              */
             configValue(setting) {
+                const unsetDefault = !setting.set && setting.default !== undefined && setting.default !== null;
                 if (setting.kind === 'bool') {
-                    return setting.value === true;
+                    return unsetDefault ? setting.default === true : setting.value === true;
                 }
                 // A password is never sent by the server: typed only to replace it
                 if (setting.kind === 'password') {
                     return '';
                 }
+                if (setting.kind === 'select' && unsetDefault) {
+                    return String(setting.default);
+                }
                 return setting.value === null || setting.value === undefined ? '' : String(setting.value);
+            },
+
+            /**
+             * Default value of a setting as shown: on/off for a switch ('' if it has none)
+             * @param {Object} setting - Setting {kind, default?}
+             * @returns {string}
+             */
+            configDefault(setting) {
+                if (setting.default === undefined || setting.default === null) {
+                    return '';
+                }
+                if (setting.kind === 'bool') {
+                    return this.t(setting.default === true ? 'configOn' : 'configOff');
+                }
+                return String(setting.default);
             },
 
             /** Cancels the changes */
