@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="docs/assets/teaser-youtube-play.jpg" alt="Voir le teaser de Carbure (1 min) sur YouTube" width="100%"></a>
+  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="https://carbure.org/assets/teaser-youtube-play.jpg" alt="Voir le teaser de Carbure (1 min) sur YouTube" width="100%"></a>
 </p>
 
 <p align="center">👉 <a href="https://carbure.org/fonctionnalites/"><b>Toutes les fonctionnalités</b></a>, avec chaque écran</p>
@@ -75,7 +75,7 @@ Face ID ou empreinte et notifications push. Gratuites, sans publicité ni collec
 disponibles en France pour le moment ([détails](https://carbure.org/applications-mobiles/)).
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=YqSUd7L9fPg"><img src="docs/assets/mobile-apps-youtube-play.jpg" alt="Voir la vidéo « Carbure sur iPhone et Android : votre budget, dans votre poche » sur YouTube" width="100%"></a>
+  <a href="https://www.youtube.com/watch?v=YqSUd7L9fPg"><img src="https://carbure.org/assets/mobile-apps-youtube-play.jpg" alt="Voir la vidéo « Carbure sur iPhone et Android : votre budget, dans votre poche » sur YouTube" width="100%"></a>
 </p>
 
 ## Vos données restent chez vous

@@ -1,7 +1,7 @@
 # Carbure portal
 
 Web portal of Carbure: Vue 3 (global build, no build step) served as static files, talking
-to the API of `src/` (`/api/...`). User documentation: [docs/portail.md](../docs/portail.md).
+to the API of `src/` (`/api/...`). User documentation: [Portail web](https://carbure.org/portail/) (carbure-org/Carbure-docs).
 
 | Path | Content |
 |---|---|

@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="docs/assets/teaser-youtube-play.jpg" alt="Watch the Carbure teaser (1 min, in French) on YouTube" width="100%"></a>
+  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="https://carbure.org/assets/teaser-youtube-play.jpg" alt="Watch the Carbure teaser (1 min, in French) on YouTube" width="100%"></a>
 </p>
 
 <p align="center">👉 <a href="https://carbure.org/en/fonctionnalites/"><b>All the features</b></a>, with every screen</p>
@@ -76,7 +76,7 @@ fingerprint and push notifications. Free, no ads nor data collection, available 
 now ([details](https://carbure.org/en/applications-mobiles/)).
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=YqSUd7L9fPg"><img src="docs/assets/mobile-apps-youtube-play.jpg" alt="Watch the video “Carbure on iPhone and Android: your budget in your pocket” on YouTube" width="100%"></a>
+  <a href="https://www.youtube.com/watch?v=YqSUd7L9fPg"><img src="https://carbure.org/assets/mobile-apps-youtube-play.jpg" alt="Watch the video “Carbure on iPhone and Android: your budget in your pocket” on YouTube" width="100%"></a>
 </p>
 
 ## Your data stays with you

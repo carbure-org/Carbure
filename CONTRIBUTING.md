@@ -70,4 +70,4 @@ node --test 'tests/portal/*.test.mjs'
 ```
 
 A change of the portal comes with its Playwright test (`tests/e2e/specs/`); a change of the
-schema with a migration in `sql/migrations/` (see [docs/developpement.md](docs/developpement.md)).
+schema with a migration in `sql/migrations/` (see [Développement](https://carbure.org/developpement/)).

@@ -44,9 +44,9 @@ jobs:
           fi
           git diff --name-only HEAD^1 HEAD > changed.txt
           cat changed.txt
-          # Files that change neither the portal nor the image: documentation, other
-          # workflows, repository settings
-          common='^(docs/|overrides/|mkdocs\.yml$|LICENSE$|.*\.md$|\.githooks/|\.gitleaks\.toml$|\.github/dependabot\.yml$|\.github/workflows/(docs|security|pr-title|release)\.yml$)'
+          # Files that change neither the portal nor the image: Markdown, other workflows,
+          # repository settings
+          common='^(LICENSE$|.*\.md$|\.githooks/|\.gitleaks\.toml$|\.github/dependabot\.yml$|\.github/workflows/(security|pr-title|release)\.yml$)'
           # Development tools (Composer: PHPStan, PHPUnit; ESLint) and PHP test suites
           dev='^(composer\.(json|lock)$|phpstan(\.tests)?\.neon$|phpunit\.xml$|tools/eslint/)'
           # A job runs when one changed file is not in its list (or when no file is listed)
@@ -136,9 +136,18 @@ jobs:
       DB_USER: root
       DB_PASSWORD: root
       REQUIRE_DB: 1
+      # Pages of the documentation read by the tests (bank profiles, insight cookbook)
+      CARBURE_DOCS_DIR: ${{ github.workspace }}/carbure-docs/docs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+
+      # The documentation site, reference of the bank profiles and of the insight cookbook
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: carbure-org/Carbure-docs
+          path: carbure-docs
           persist-credentials: false
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0

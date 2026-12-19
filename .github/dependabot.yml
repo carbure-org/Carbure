@@ -90,17 +90,3 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
-
-  # MkDocs documentation
-  - package-ecosystem: pip
-    directory: /docs
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    groups:
-      docs:
-        patterns: ["*"]
-    commit-message:
-      prefix: "docs"
-      include: "scope"

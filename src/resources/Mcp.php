@@ -611,7 +611,7 @@ final class Mcp {
 
     /**
      * The tool get_insight_guide: what an agent needs to write an insight query (the
-     * rules checked by Insight::validateQuery(), the data, examples of docs/insights.md)
+     * rules checked by Insight::validateQuery(), the data, examples of the insights page of carbure-org/Carbure-docs)
      * and the insights already defined, their query for an administrator.
      *
      * @return array<string, mixed> The guide

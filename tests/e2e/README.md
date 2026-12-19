@@ -1,7 +1,7 @@
 # End-to-end tests of the portal
 
 Playwright tests of the portal, against the real API and a MariaDB database recreated
-before each test. How to run them: [docs/developpement.md](../../docs/developpement.md#tests-de-bout-en-bout-du-portail).
+before each test. How to run them: [Développement](https://carbure.org/developpement/#tests-de-bout-en-bout-du-portail).
 
 ```bash
 npm ci && npx playwright install chromium
