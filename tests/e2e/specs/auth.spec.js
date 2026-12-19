@@ -183,7 +183,7 @@ test('groups the users, the devices, the categories, the logs, the settings, the
 
     await tabs.getByRole('button', { name: tr('tabAdministration'), exact: true }).click();
     const sections = page.getByRole('tablist', { name: tr('tabAdministration') });
-    await expect(sections.getByRole('tab')).toHaveText([tr('tabUsers'), tr('tabDevices'), tr('tabCategories'), tr('tabSync'), tr('tabPush'), tr('tabAgents'), tr('tabLogs'), tr('tabSettings'), tr('tabBackup'), tr('tabPurge'), tr('tabLab')].map(label => new RegExp(`${label}$`)));
+    await expect(sections.getByRole('tab')).toHaveText([tr('tabUsers'), tr('tabDevices'), tr('tabCategories'), tr('tabSync'), tr('tabPush'), tr('tabAgents'), tr('tabLogs'), tr('tabBackup'), tr('tabPurge'), tr('tabLab'), tr('tabSettings')].map(label => new RegExp(`${label}$`)));
     await expect(sections.getByRole('tab', { name: tr('tabUsers') })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: tr('usersTitle') })).toBeVisible();
 

@@ -72,10 +72,11 @@ const ADMINISTRATION_TABS = [
     { key: 'push', icon: 'notifications_active', label: 'tabPush' },
     { key: 'agents', icon: 'smart_toy', label: 'tabAgents' },
     { key: 'logs', icon: 'receipt_long', label: 'tabLogs' },
-    { key: 'config', icon: 'tune', label: 'tabSettings' },
     { key: 'backup', icon: 'backup', label: 'tabBackup' },
     { key: 'purge', icon: 'delete_sweep', label: 'tabPurge' },
-    { key: 'lab', icon: 'science', label: 'tabLab' }
+    { key: 'lab', icon: 'science', label: 'tabLab' },
+    // The settings of the platform, at the far right of the menu
+    { key: 'config', icon: 'tune', label: 'tabSettings' }
 ];
 import * as formatters from './utils/formatters.js';
 import { badgeStyle } from './utils/categoryIcons.js';
