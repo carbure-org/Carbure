@@ -6919,93 +6919,290 @@ button.rule-open:focus-visible {
     min-height: 24px;
 }
 
-/* ===== Rule editor ===== */
+/* ===== Rule editor (#671): if the transaction... then this category, its preview, its options ===== */
 .modal-rule {
     max-width: 720px;
 }
 
-.rule-conditions-set,
-.rule-condition {
-    margin: 0 0 16px;
+.modal-body.rule-editor {
+    gap: 18px;
+}
+
+.rule-step,
+.rule-condition,
+.rule-match {
+    min-width: 0;
+    margin: 0;
     padding: 0;
     border: none;
-    min-width: 0;
 }
 
-.rule-conditions-set > legend,
-.rule-match legend {
-    margin-bottom: 4px;
+/* The title of a step, numbered */
+.rule-step-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    padding: 0;
+    font-size: 16px;
     font-weight: 500;
     color: var(--text-primary);
-    font-size: 14px;
 }
 
-.rule-condition {
-    padding: 12px;
-    border: 1px solid var(--divider);
-    border-radius: var(--border-radius-md);
+.rule-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--surface));
+    color: color-mix(in srgb, var(--primary-color) 80%, var(--text-primary));
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
 }
 
-.rule-condition > legend {
-    padding: 0 4px;
+.rule-step > .rules-help,
+.rule-step > .form-group {
+    margin: 0 0 10px 36px;
+}
+
+.modal-body .rule-step > .form-group > label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+/* All of them or at least one: a segmented control */
+.rule-match {
+    margin: 0 0 12px 36px;
+}
+
+.rule-match legend {
+    margin-bottom: 6px;
     font-size: 13px;
     font-weight: 500;
     color: var(--text-secondary);
 }
 
-.rule-condition-fields {
-    display: flex;
+.rule-match-options {
+    display: inline-flex;
     flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--background);
+    border: 1px solid var(--divider);
+    border-radius: 999px;
+}
+
+.modal-body .rule-match-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+}
+
+/* As the other segmented controls: readable in both themes */
+.modal-body .rule-match-options label.active {
+    background: var(--surface);
+    color: var(--primary-color);
+    box-shadow: var(--shadow-1);
+}
+
+/* The radio buttons stay for the keyboard and the screen readers: the pill shows the choice */
+.rule-match-options input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.rule-match-options label:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* A condition: its number, its fields on one line, its removal */
+.rule-condition {
+    position: relative;
+    display: flex;
     align-items: flex-end;
-    gap: 8px 12px;
+    gap: 10px;
+    margin-left: 36px;
+    padding: 12px 12px 12px 44px;
+    background: var(--background);
+    border: 1px solid var(--divider);
+    border-radius: var(--border-radius-md);
+}
+
+.rule-condition-number {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--divider);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.rule-condition-fields {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(110px, 0.8fr) minmax(130px, 1fr) minmax(140px, 1.4fr);
+    gap: 10px;
+    min-width: 0;
 }
 
 .modal-body .rule-condition-fields .form-group {
-    flex: 1 1 140px;
     min-width: 0;
     margin-bottom: 0;
 }
 
-.rule-condition-fields .rule-condition-value {
-    flex-grow: 2;
+/* Direction: no comparison, its value takes the two last columns */
+.rule-condition-field + .rule-condition-value {
+    grid-column: span 2;
 }
 
-.rule-condition-fields select {
+.modal-body .rule-condition-fields label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.rule-condition-fields select,
+.rule-condition-fields input {
     width: 100%;
-    padding: 11px 12px;
+    padding: 10px 12px;
     font-size: 14px;
 }
 
+/* The keyword, as the labels of the bank */
+.rule-condition-fields input.rule-keyword {
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+}
+
 .rule-condition-remove {
-    margin: 0 0 4px;
+    flex-shrink: 0;
 }
 
-.rule-condition-add {
-    display: inline-flex;
+/* "and" / "or" between two conditions */
+.rule-condition-joiner {
+    display: flex;
+    align-items: center;
+    height: 22px;
+    margin: -4px 0 -4px 36px;
+    padding-left: 12px;
 }
 
-.rule-match {
+.rule-condition-joiner span {
+    padding: 2px 10px;
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.rule-condition-add-row {
+    display: flex;
     flex-wrap: wrap;
-    gap: 8px 24px;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 10px 0 0 36px;
 }
 
-.rule-checkbox-help {
-    margin: -4px 0 12px 28px;
+button.rule-condition-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--primary-color) 50%, var(--divider));
+    border-radius: var(--border-radius-md);
+    box-shadow: none;
+    color: color-mix(in srgb, var(--primary-color) 80%, var(--text-primary));
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+button.rule-condition-add:hover:not(:disabled),
+button.rule-condition-add:focus-visible {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    transform: none;
+    box-shadow: none;
+}
+
+.rule-condition-add-row small {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* The transactions it matches */
+.rule-preview {
+    margin: 0;
+    padding: 14px 16px;
+    /* The secondary texts stay readable on it (4.5:1): no tinted background */
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 25%, var(--divider));
+    border-left: 4px solid var(--primary-color);
+    border-radius: var(--border-radius-md);
+}
+
+.rule-preview .rule-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.rule-preview .rule-count .material-icons {
+    font-size: 20px;
+    color: color-mix(in srgb, var(--primary-color) 80%, var(--text-primary));
 }
 
 .rule-samples {
     list-style: none;
-    margin: 8px 0 0;
+    margin: 10px 0 0;
     padding: 0;
     font-size: 13px;
     color: var(--text-primary);
 }
 
 .rule-samples li {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
     gap: 2px 12px;
-    padding: 4px 0;
+    padding: 6px 0;
     border-top: 1px solid var(--divider);
 }
 
@@ -7015,7 +7212,6 @@ button.rule-open:focus-visible {
 }
 
 .rule-sample-label {
-    flex: 1 1 160px;
     min-width: 0;
     overflow-wrap: anywhere;
     font-family: 'Roboto Mono', monospace;
@@ -7023,6 +7219,86 @@ button.rule-open:focus-visible {
 
 .rule-sample-amount {
     font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.rule-sample-amount.positive {
+    color: var(--success-color);
+}
+
+.rule-preview-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.rule-preview-note .material-icons {
+    font-size: 16px;
+}
+
+/* Options: switches, as in the list of the rules */
+.rule-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.rule-option {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--divider);
+    border-radius: var(--border-radius-md);
+}
+
+.modal-body .rule-option label.toggle-switch {
+    display: inline-flex;
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-primary);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.rule-option-help {
+    margin-left: 50px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+    .rule-step > .rules-help,
+    .rule-step > .form-group,
+    .rule-match,
+    .rule-condition,
+    .rule-condition-add-row,
+    .rule-condition-joiner {
+        margin-left: 0;
+    }
+
+    .rule-condition {
+        align-items: flex-start;
+        padding-left: 12px;
+        padding-top: 40px;
+    }
+
+    .rule-condition-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .rule-condition-field + .rule-condition-value {
+        grid-column: auto;
+    }
+
+    .rule-options {
+        grid-template-columns: 1fr;
+    }
 }
 
 .sql-editor .CodeMirror-scroll {

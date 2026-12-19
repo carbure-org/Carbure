@@ -199,6 +199,9 @@ test('modifies a rule, showing the transactions it matches', async ({ adminPage:
     await expect(modal.getByLabel(tr('ruleNotifyLabel'))).toBeChecked();
     await expect(modal.getByLabel(tr('ruleEnabledLabel'))).toBeChecked();
     await expect(modal.getByLabel(tr('ruleEnabledLabel'))).toHaveAccessibleDescription(tr('ruleEnabledHelp'));
+    // Its options as switches (#671)
+    await expect(modal.getByRole('switch', { name: tr('ruleEnabledLabel') })).toBeChecked();
+    await expect(modal.getByRole('switch', { name: tr('ruleNotifyLabel') })).toBeChecked();
     // Push or email, as the user chose: the option does not say push only
     await expect(modal.getByLabel('Envoyer une notification', { exact: true })).toBeVisible();
 
@@ -234,8 +237,11 @@ test('a rule with several conditions, all of them or at least one, shown by its 
     await expect(match.getByLabel(tr('ruleMatch_all'))).toBeChecked();
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 2, categorized: 0 }));
     // At least one: every expense
+    // The conditions joined by "and", then "or" (#671)
+    await expect(modal.locator('.rule-condition-joiner')).toHaveText([tr('ruleJoinerAll'), tr('ruleJoinerAll')]);
     await match.getByLabel(tr('ruleMatch_any')).check();
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 8, categorized: 2 }));
+    await expect(modal.locator('.rule-condition-joiner')).toHaveText([tr('ruleJoinerAny'), tr('ruleJoinerAny')]);
     await match.getByLabel(tr('ruleMatch_all')).check();
     await expect(modal.locator('.rule-count')).toContainText(tr('rulePreview', { count: 2, categorized: 0 }));
     expect(await contrastProblems(page, tr('addRuleTitle'))).toEqual([]);

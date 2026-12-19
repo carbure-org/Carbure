@@ -4294,85 +4294,121 @@
                         <span class="material-icons" aria-hidden="true">close</span>
                     </button>
                 </div>
-                <form class="modal-body" id="rule-form" @submit.prevent="saveRule">
-                    <fieldset class="rule-conditions-set">
-                        <legend>{{ t('ruleConditions') }}</legend>
+                <form class="modal-body rule-editor" id="rule-form" @submit.prevent="saveRule">
+                    <!-- 1. If the transaction... -->
+                    <fieldset class="rule-conditions-set rule-step">
+                        <legend class="rule-step-title">
+                            <span class="rule-step-number" aria-hidden="true">1</span>{{ t('ruleStepIf') }}
+                            <span class="visually-hidden">{{ t('ruleConditions') }}</span>
+                        </legend>
                         <p id="rule-conditions-help" class="rules-help">{{ t('ruleConditionsHelp') }}</p>
-                        <fieldset v-for="(condition, index) in ruleForm.conditions" :key="index" class="rule-condition">
-                            <legend>{{ t('ruleConditionNumber', { number: index + 1 }) }}</legend>
-                            <div class="rule-condition-fields">
-                                <div class="form-group">
-                                    <label :for="'rule-condition-field-' + index">{{ t('ruleConditionField') }}</label>
-                                    <select :id="'rule-condition-field-' + index" v-model="condition.field" @change="changeRuleConditionField(condition)">
-                                        <option v-for="field in ['label', 'amount', 'direction']" :key="field" :value="field">{{ t('ruleField_' + field) }}</option>
-                                    </select>
-                                </div>
-                                <div v-if="condition.field !== 'direction'" class="form-group">
-                                    <label :for="'rule-condition-operator-' + index">{{ t('ruleConditionOperator') }}</label>
-                                    <select :id="'rule-condition-operator-' + index" v-model="condition.operator">
-                                        <option v-for="operator in ruleOperators(condition.field)" :key="operator" :value="operator">{{ t(ruleOperatorKey(condition.field, operator)) }}</option>
-                                    </select>
-                                </div>
-                                <div class="form-group rule-condition-value">
-                                    <label :for="'rule-condition-value-' + index">
-                                        {{ condition.field === 'amount' ? t('ruleConditionAmount', { currency: currencySymbol }) : condition.field === 'direction' ? t('ruleConditionDirection') : t('ruleConditionValue') }}
-                                    </label>
-                                    <select v-if="condition.field === 'direction'" :id="'rule-condition-value-' + index" v-model="condition.value">
-                                        <option v-for="direction in ['debit', 'credit']" :key="direction" :value="direction">{{ t('ruleDirectionOption_' + direction) }}</option>
-                                    </select>
-                                    <input v-else :id="'rule-condition-value-' + index" type="text" v-model="condition.value"
-                                           :inputmode="condition.field === 'amount' ? 'decimal' : null" :maxlength="condition.field === 'amount' ? 12 : 60"
-                                           :placeholder="t(condition.field === 'amount' ? 'ruleAmountPlaceholder' : 'ruleKeywordPlaceholder')"
-                                           aria-describedby="rule-conditions-help" />
+                        <fieldset v-if="ruleForm.conditions.length > 1" class="rule-match">
+                            <legend>{{ t('ruleMatch') }}</legend>
+                            <div class="rule-match-options">
+                                <label :class="{ active: ruleForm.match === 'all' }"><input type="radio" value="all" v-model="ruleForm.match" /> {{ t('ruleMatch_all') }}</label>
+                                <label :class="{ active: ruleForm.match === 'any' }"><input type="radio" value="any" v-model="ruleForm.match" /> {{ t('ruleMatch_any') }}</label>
+                            </div>
+                        </fieldset>
+                        <template v-for="(condition, index) in ruleForm.conditions" :key="index">
+                            <div v-if="index > 0" class="rule-condition-joiner" aria-hidden="true">
+                                <span>{{ t(ruleForm.match === 'any' ? 'ruleJoinerAny' : 'ruleJoinerAll') }}</span>
+                            </div>
+                            <fieldset class="rule-condition">
+                                <legend class="visually-hidden">{{ t('ruleConditionNumber', { number: index + 1 }) }}</legend>
+                                <span class="rule-condition-number" aria-hidden="true">{{ index + 1 }}</span>
+                                <div class="rule-condition-fields">
+                                    <div class="form-group rule-condition-field">
+                                        <label :for="'rule-condition-field-' + index">{{ t('ruleConditionField') }}</label>
+                                        <select :id="'rule-condition-field-' + index" v-model="condition.field" @change="changeRuleConditionField(condition)">
+                                            <option v-for="field in ['label', 'amount', 'direction']" :key="field" :value="field">{{ t('ruleField_' + field) }}</option>
+                                        </select>
+                                    </div>
+                                    <div v-if="condition.field !== 'direction'" class="form-group rule-condition-operator">
+                                        <label :for="'rule-condition-operator-' + index">{{ t('ruleConditionOperator') }}</label>
+                                        <select :id="'rule-condition-operator-' + index" v-model="condition.operator">
+                                            <option v-for="operator in ruleOperators(condition.field)" :key="operator" :value="operator">{{ t(ruleOperatorKey(condition.field, operator)) }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group rule-condition-value">
+                                        <label :for="'rule-condition-value-' + index">
+                                            {{ condition.field === 'amount' ? t('ruleConditionAmount', { currency: currencySymbol }) : condition.field === 'direction' ? t('ruleConditionDirection') : t('ruleConditionValue') }}
+                                        </label>
+                                        <select v-if="condition.field === 'direction'" :id="'rule-condition-value-' + index" v-model="condition.value">
+                                            <option v-for="direction in ['debit', 'credit']" :key="direction" :value="direction">{{ t('ruleDirectionOption_' + direction) }}</option>
+                                        </select>
+                                        <input v-else :id="'rule-condition-value-' + index" type="text" v-model="condition.value"
+                                               :class="{ 'rule-keyword': condition.field === 'label' }"
+                                               :inputmode="condition.field === 'amount' ? 'decimal' : null" :maxlength="condition.field === 'amount' ? 12 : 60"
+                                               :placeholder="t(condition.field === 'amount' ? 'ruleAmountPlaceholder' : 'ruleKeywordPlaceholder')"
+                                               aria-describedby="rule-conditions-help" />
+                                    </div>
                                 </div>
                                 <button v-if="ruleForm.conditions.length > 1" type="button" class="btn-icon btn-icon-delete rule-condition-remove"
                                         @click="removeRuleCondition(index)" :title="t('ruleConditionRemove', { number: index + 1 })"
                                         :aria-label="t('ruleConditionRemove', { number: index + 1 })">
                                     <span class="material-icons" aria-hidden="true">delete</span>
                                 </button>
-                            </div>
-                        </fieldset>
-                        <button type="button" class="btn-secondary rule-condition-add" :disabled="ruleConditionsFull" @click="addRuleCondition"
-                                aria-describedby="rule-conditions-max">
-                            <span class="material-icons" aria-hidden="true">add</span>{{ t('ruleConditionAdd') }}
-                        </button>
-                        <small id="rule-conditions-max">{{ t('ruleConditionsMax', { max: 10 }) }}</small>
+                            </fieldset>
+                        </template>
+                        <div class="rule-condition-add-row">
+                            <button type="button" class="rule-condition-add" :disabled="ruleConditionsFull" @click="addRuleCondition"
+                                    aria-describedby="rule-conditions-max">
+                                <span class="material-icons" aria-hidden="true">add</span>{{ t('ruleConditionAdd') }}
+                            </button>
+                            <small id="rule-conditions-max">{{ t('ruleConditionsMax', { max: 10 }) }}</small>
+                        </div>
                     </fieldset>
-                    <fieldset v-if="ruleForm.conditions.length > 1" class="manual-direction rule-match">
-                        <legend>{{ t('ruleMatch') }}</legend>
-                        <label><input type="radio" value="all" v-model="ruleForm.match" /> {{ t('ruleMatch_all') }}</label>
-                        <label><input type="radio" value="any" v-model="ruleForm.match" /> {{ t('ruleMatch_any') }}</label>
-                    </fieldset>
-                    <div class="form-group">
-                        <label>{{ t('categoryLabel') }} *</label>
-                        <category-picker leaves-only v-model="ruleForm.category" :categories="ruleCategories" :t="t"
-                                         :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
+
+                    <!-- 2. ...then give it this category -->
+                    <div class="rule-step">
+                        <div class="rule-step-title" aria-hidden="true">
+                            <span class="rule-step-number">2</span>{{ t('ruleStepThen') }}
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t('categoryLabel') }} *</label>
+                            <category-picker leaves-only v-model="ruleForm.category" :categories="ruleCategories" :t="t"
+                                             :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
+                        </div>
                     </div>
-                    <div class="rule-count" aria-live="polite">
-                        <span class="material-icons inline-icon" aria-hidden="true">receipt_long</span>
-                        <span v-if="rulePreview">{{ t('rulePreview', { count: rulePreview.matching, categorized: rulePreview.categorized }) }}</span>
-                        <span v-else-if="rulePreviewLoading">{{ t('rulePreviewLoading') }}</span>
-                        <span v-else>{{ t('rulePreviewIncomplete') }}</span>
+
+                    <!-- The transactions it matches -->
+                    <section class="rule-preview" :aria-label="t('rulePreviewTitle')">
+                        <div class="rule-count" aria-live="polite">
+                            <span class="material-icons" aria-hidden="true">{{ rulePreviewLoading ? 'hourglass_empty' : 'receipt_long' }}</span>
+                            <span v-if="rulePreview">{{ t('rulePreview', { count: rulePreview.matching, categorized: rulePreview.categorized }) }}</span>
+                            <span v-else-if="rulePreviewLoading">{{ t('rulePreviewLoading') }}</span>
+                            <span v-else>{{ t('rulePreviewIncomplete') }}</span>
+                        </div>
+                        <ul v-if="rulePreview && rulePreview.samples && rulePreview.samples.length" class="rule-samples" :aria-label="t('rulePreviewSamples')">
+                            <li v-for="sample in rulePreview.samples" :key="sample.id">
+                                <span class="rule-sample-date">{{ formatDate(sample.date) }}</span>
+                                <span class="rule-sample-label">{{ sample.label }}</span>
+                                <span class="rule-sample-amount" :class="{ positive: Number(sample.amount) > 0 }">{{ formatAmount(sample.amount) }} {{ currencySymbol }}</span>
+                            </li>
+                        </ul>
+                        <p class="rule-preview-note">
+                            <span class="material-icons" aria-hidden="true">info</span>{{ t(keepCategorized ? 'ruleAppliesToUncategorized' : 'ruleAppliesToAll') }}
+                        </p>
+                    </section>
+
+                    <!-- Options -->
+                    <div class="rule-options">
+                        <div class="rule-option">
+                            <label class="toggle-switch" :class="{ on: ruleForm.enabled }">
+                                <input type="checkbox" role="switch" v-model="ruleForm.enabled" aria-describedby="rule-enabled-help" />
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-label">{{ t('ruleEnabledLabel') }}</span>
+                            </label>
+                            <small id="rule-enabled-help" class="rule-option-help">{{ t('ruleEnabledHelp') }}</small>
+                        </div>
+                        <div class="rule-option">
+                            <label class="toggle-switch" :class="{ on: ruleForm.notify }">
+                                <input type="checkbox" role="switch" v-model="ruleForm.notify" />
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-label">{{ t('ruleNotifyLabel') }}</span>
+                            </label>
+                        </div>
                     </div>
-                    <ul v-if="rulePreview && rulePreview.samples && rulePreview.samples.length" class="rule-samples" :aria-label="t('rulePreviewSamples')">
-                        <li v-for="sample in rulePreview.samples" :key="sample.id">
-                            <span class="rule-sample-date">{{ formatDate(sample.date) }}</span>
-                            <span class="rule-sample-label">{{ sample.label }}</span>
-                            <span class="rule-sample-amount">{{ formatAmount(sample.amount) }} {{ currencySymbol }}</span>
-                        </li>
-                    </ul>
-                    <p class="rules-help">
-                        <span class="material-icons inline-icon" aria-hidden="true">info</span>{{ t(keepCategorized ? 'ruleAppliesToUncategorized' : 'ruleAppliesToAll') }}
-                    </p>
-                    <label class="setup-checkbox">
-                        <input type="checkbox" v-model="ruleForm.enabled" aria-describedby="rule-enabled-help" />
-                        {{ t('ruleEnabledLabel') }}
-                    </label>
-                    <small id="rule-enabled-help" class="rule-checkbox-help">{{ t('ruleEnabledHelp') }}</small>
-                    <label class="setup-checkbox">
-                        <input type="checkbox" v-model="ruleForm.notify" />
-                        {{ t('ruleNotifyLabel') }}
-                    </label>
                 </form>
                 <div class="modal-footer">
                     <button v-if="ruleForm.id" type="button" class="btn-danger btn-danger-icon modal-footer-start" @click="removeRule"
