@@ -40,7 +40,7 @@ upgrade of the package takes care of them (see
 - The **Checked transaction** box sits at the top of the window of a transaction, next to the amount.
 - The banner of a new release stands out more and closes with one click.
 - **Administration → Lab**: experimental options, off by default. The first one flags the
-  transactions whose label is listed in [ScamPrint](https://github.com/ltoinel/ScamPrint),
+  transactions whose label is listed in [ScamPrint](https://github.com/carbure-org/Carbure-ScamPrint),
   an open referential of bank labels reported as fraudulent: a **Reported** badge in the
   list, advice and where to report the fraud in the detail, and a notification to the
   household; the tab shows a preview of it on a made-up transaction. It is a signal, not a

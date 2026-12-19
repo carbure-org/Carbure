@@ -43,7 +43,7 @@ Sauvegardez la base avant chaque mise à jour.
 - Le bandeau d'une nouvelle version se remarque mieux et se ferme d'un clic.
 - **Administration → Labo** : des options expérimentales, désactivées par défaut. La
   première signale les transactions dont le libellé figure dans
-  [ScamPrint](https://github.com/ltoinel/ScamPrint), un référentiel ouvert de libellés
+  [ScamPrint](https://github.com/carbure-org/Carbure-ScamPrint), un référentiel ouvert de libellés
   bancaires signalés comme frauduleux : un badge **Signalé** dans la liste, des conseils et
   où signaler la fraude dans le détail, et une notification au foyer ; l'onglet en montre
   un aperçu sur une transaction fictive. C'est un signal, pas un verdict ; rien sur
