@@ -4,7 +4,7 @@
  * ScamPrint.php
  *
  * Lab option (setting lab_scamprint, off by default): the labels of the transactions
- * checked against ScamPrint (https://github.com/ltoinel/ScamPrint, MIT), an open
+ * checked against ScamPrint (https://github.com/carbure-org/Carbure-ScamPrint, MIT), an open
  * referential of the labels of suspicious bank transactions reported publicly (SEPA
  * direct debits without a mandate, hidden card subscriptions...).
  *
@@ -30,10 +30,10 @@ use Throwable;
 final class ScamPrint {
 
     /** The referential of France (the tests point CARBURE_SCAMPRINT_URL to their file) */
-    public const URL = 'https://raw.githubusercontent.com/ltoinel/ScamPrint/main/bsl-fr.yaml';
+    public const URL = 'https://raw.githubusercontent.com/carbure-org/Carbure-ScamPrint/main/bsl-fr.yaml';
 
     /** Page of the referential, shown with the matches */
-    public const PAGE = 'https://github.com/ltoinel/ScamPrint';
+    public const PAGE = 'https://github.com/carbure-org/Carbure-ScamPrint';
 
     /** Environment variable replacing URL in the tests */
     public const TEST_URL_VARIABLE = 'CARBURE_SCAMPRINT_URL';

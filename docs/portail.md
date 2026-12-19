@@ -709,7 +709,7 @@ L'onglet **Lab** regroupe des options **expérimentales**, désactivées par dé
 peuvent changer ou disparaître d'une version à l'autre.
 
 **Libellés signalés comme arnaques (ScamPrint)** compare les libellés des transactions à
-[ScamPrint](https://github.com/ltoinel/ScamPrint), un référentiel ouvert (licence MIT) de
+[ScamPrint](https://github.com/carbure-org/Carbure-ScamPrint), un référentiel ouvert (licence MIT) de
 libellés bancaires suspects signalés publiquement : prélèvements SEPA sans mandat,
 abonnements cachés par carte… Une fois l'option activée :
 
