@@ -206,6 +206,38 @@ class RoleTest extends DatabaseTestCase
         }
     }
 
+    public function testTheFlagStillMakesAnAdministratorUntilItsDrop()
+    {
+        // Installed before #634: the administrator has is_admin = 1 alone, role left to
+        // member, until 2026-12-18_user_drop_is_admin is applied. He keeps his menu and the
+        // banner that applies the migration (GET /user/me, admin routes)
+        Db::query("ALTER TABLE users ADD COLUMN is_admin tinyint(1) NOT NULL DEFAULT 0 AFTER email");
+        Db::query("UPDATE users SET is_admin = 1, role = 'member' WHERE id = " . self::ADMIN);
+        User::forgetSchema();
+        $port = Config::has('db_port') ? (int)Config::get('db_port') : 3306;
+        $db = new mysqli(Config::get('db_hostname'), Config::get('db_username'), Config::get('db_password'), Config::get('db_name'), $port);
+        try {
+            $this->assertTrue(Installer::hasAdmin($db));
+            $this->loginAs(self::ADMIN);
+            $me = User::me();
+            $this->assertSame(['admin', 1], [$me['role'], (int)$me['is_admin']]);
+            $this->assertTrue(User::isAdmin());
+            User::requireAdmin();
+
+            // A role written now keeps both columns equal: a demoted administrator is no
+            // longer one through his flag, a new one has both
+            $this->assertSame('admin', User::create('paul', 'password123', 'paul@example.org', role: 'admin')['role']);
+            User::update(self::ADMIN, role: 'member');
+            $this->assertSame(['admin' => ['member', '0'], 'paul' => ['admin', '1']], array_map(fn($row) => [$row['role'], (string)$row['is_admin']],
+                array_column(Db::select("SELECT username, role, is_admin FROM users WHERE username IN ('admin', 'paul')")->fetch_all(MYSQLI_ASSOC), null, 'username')));
+        } finally {
+            $db->close();
+            Db::query("DELETE FROM users WHERE username = 'paul'");
+            Db::query("UPDATE users SET role = 'admin' WHERE id = " . self::ADMIN);
+            Db::query("ALTER TABLE users DROP COLUMN is_admin");
+        }
+    }
+
     public function testTheDropOfTheFlagKeepsTheAdministrators()
     {
         // #632: an administrator by the flag alone (written by an older version) stays one

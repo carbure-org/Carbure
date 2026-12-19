@@ -51,6 +51,12 @@ final class User {
     private static ?bool $roleColumn = null;
 
     /**
+     * Whether the former column users.is_admin still exists (until the migration
+     * 2026-12-18_user_drop_is_admin), checked once per request; null until checked
+     */
+    private static ?bool $adminColumn = null;
+
+    /**
      * Whether the column users.theme exists (migration 2026-10-19_user_theme), checked
      * once per request; null until checked
      */
@@ -74,13 +80,35 @@ final class User {
 
     /**
      * SQL expression of the role of a user: the column role, or before its migration
-     * (2026-11-28_user_role) the former administrator flag, nobody being read-only.
+     * (2026-11-28_user_role) the former administrator flag, nobody being read-only. Until
+     * the flag is dropped (2026-12-18_user_drop_is_admin), it still makes an administrator:
+     * the installations before #634 wrote it alone (role left to member), and that
+     * administrator must keep the Administration menu and the banner that applies the
+     * migration.
      *
      * @return string admin, member or viewer, as an SQL expression on the table users
      */
     private static function roleSql(): string
     {
-        return self::roleReady() ? "role" : "IF(is_admin = 1, 'admin', 'member')";
+        if (!self::roleReady()) {
+            return "IF(is_admin = 1, 'admin', 'member')";
+        }
+        return self::hasAdminColumn() ? "IF(is_admin = 1, 'admin', role)" : "role";
+    }
+
+    /**
+     * Whether the former administrator flag users.is_admin still exists.
+     *
+     * @return bool True until the migration 2026-12-18_user_drop_is_admin is applied
+     */
+    private static function hasAdminColumn(): bool
+    {
+        if (self::$adminColumn === null) {
+            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_admin'", "");
+            self::$adminColumn = (int)($row['found'] ?? 0) > 0;
+        }
+        return self::$adminColumn;
     }
 
     /**
@@ -106,6 +134,7 @@ final class User {
     public static function forgetSchema(): void
     {
         self::$roleColumn = null;
+        self::$adminColumn = null;
     }
 
     /**
@@ -497,11 +526,11 @@ final class User {
         // Insert the new user, with its role in the same statement: never a member
         // instead of the role chosen
         $isAdmin = $role === 'admin' ? 1 : 0;
-        [$column, $type, $value] = self::roleField($role);
+        $roleFields = self::roleFields($role);
         $row = ['username' => $username, 'password' => $hashedPassword, 'email' => $email, 'firstname' => $firstname,
-            'lastname' => $lastname, $column => $value];
+            'lastname' => $lastname, ...array_combine(array_column($roleFields, 0), array_column($roleFields, 2))];
         $sql = "INSERT INTO users (" . implode(', ', array_keys($row)) . ") VALUES (" . implode(', ', array_fill(0, count($row), '?')) . ")";
-        $stmt = Db::execute($sql, "sssss" . $type, ...array_values($row));
+        $stmt = Db::execute($sql, "sssss" . implode('', array_column($roleFields, 1)), ...array_values($row));
 
         $userId = $stmt->insert_id;
 
@@ -647,7 +676,7 @@ final class User {
 
         // Update only the provided fields
         $fields = [...self::updateFields($email, $firstname, $lastname, $language, $alertThreshold, $password),
-            ...self::themeField($theme), ...($role === null ? [] : [self::roleField($role)])];
+            ...self::themeField($theme), ...($role === null ? [] : self::roleFields($role))];
         self::write($id, $fields, $role !== null && $role !== 'admin');
 
         // A new password revokes the browsers trusted for the second factor and closes
@@ -799,15 +828,20 @@ final class User {
     }
 
     /**
-     * Column that stores a role: role, or before its migration (2026-11-28_user_role) the
-     * former administrator flag.
+     * Columns that store a role: role (once its migration 2026-11-28_user_role is applied)
+     * and the former administrator flag while it exists, kept equal to role = 'admin' since
+     * it still makes an administrator (roleSql()).
      *
      * @param string $role admin, member or viewer (checked by roleValue())
-     * @return array{0: string, 1: string, 2: int|string} [column, bind type, value]
+     * @return list<array{0: string, 1: string, 2: int|string}> [column, bind type, value]
      */
-    private static function roleField(string $role): array
+    private static function roleFields(string $role): array
     {
-        return self::roleReady() ? ["role", "s", $role] : ["is_admin", "i", (int)($role === 'admin')];
+        $fields = self::roleReady() ? [["role", "s", $role]] : [];
+        if (self::hasAdminColumn()) {
+            $fields[] = ["is_admin", "i", (int)($role === 'admin')];
+        }
+        return $fields;
     }
 
     /**
