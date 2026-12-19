@@ -126,16 +126,34 @@ export function storedRuleView() {
     }
 }
 
+/** Key of the folded categories of the rules tree in localStorage */
+export const RULE_FOLDED_KEY = 'rulesFolded';
+
 /**
- * The rules grouped as the Categories tab: by type (expenses, income, off-budget), each
- * top-level category followed by its sub-categories, sorted by name. A category without
- * rule (nor sub-category with rules) is left out; the rules of a category keep their order.
+ * Categories folded in the rules tree, kept in this browser
+ * @returns {Array<number>} Their ids
+ */
+export function storedRuleFolded() {
+    try {
+        const ids = JSON.parse(globalThis.localStorage?.getItem(RULE_FOLDED_KEY) || '[]');
+        return Array.isArray(ids) ? ids.map(Number).filter(Number.isFinite) : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The rules in the tree of the categories (#610, #656): by type (expenses, income,
+ * off-budget), each top-level category followed by its sub-categories, sorted by name; the
+ * rules of a category keep their order. With keepEmpty, every category is shown (but the
+ * default one), else only those with rules (a parent stays for its sub-categories).
  * @param {Array<{rule: Object, index: number}>} entries - The rules shown, with their place
  * @param {Array<Object>} categories - Categories of the household: {id, name, parent_category, type}
  * @param {string} [locale] - Locale of the sort by name
- * @returns {Array<{type: string, count: number, nodes: Array<{category: Object, rules: Array, children: Array<{category: Object, rules: Array}>}>}>}
+ * @param {boolean} [keepEmpty] - Show the categories without rule too
+ * @returns {Array<{type: string, count: number, nodes: Array<{category: Object, rules: Array, count: number, children: Array<{category: Object, rules: Array, count: number}>}>}>}
  */
-export function ruleCategoryGroups(entries, categories, locale) {
+export function ruleCategoryGroups(entries, categories, locale, keepEmpty = false) {
     const byCategory = new Map();
     for (const entry of entries) {
         const id = Number(entry.rule.category);
@@ -148,25 +166,24 @@ export function ruleCategoryGroups(entries, categories, locale) {
     const all = [...categories, ...orphans];
     const byName = (a, b) => String(a.name).localeCompare(String(b.name), locale);
     const rulesOf = category => byCategory.get(Number(category.id)) || [];
+    const shown = item => keepEmpty || item.count > 0;
     const nodes = all
-        .filter(c => Number(c.parent_category) === 0 || Number(c.id) === 0)
+        .filter(c => (Number(c.parent_category) === 0 || Number(c.id) === 0) && (Number(c.id) !== 0 || rulesOf(c).length))
         .sort((a, b) => Number(a.id) === 0 ? -1 : Number(b.id) === 0 ? 1 : byName(a, b))
-        .map(category => ({
-            category,
-            rules: rulesOf(category),
-            children: Number(category.id) === 0 ? [] : all
+        .map(category => {
+            const children = Number(category.id) === 0 ? [] : all
                 .filter(c => Number(c.parent_category) === Number(category.id) && Number(c.id) !== Number(category.id))
                 .sort(byName)
-                .map(child => ({ category: child, rules: rulesOf(child) }))
-                .filter(child => child.rules.length)
-        }))
-        .filter(node => node.rules.length || node.children.length);
+                .map(child => ({ category: child, rules: rulesOf(child), count: rulesOf(child).length }))
+                .filter(shown);
+            const rules = rulesOf(category);
+            return { category, rules, children, count: rules.length + children.reduce((n, child) => n + child.count, 0) };
+        })
+        .filter(shown);
     return CATEGORY_TYPES
         .map(type => {
             const typed = nodes.filter(node => (CATEGORY_TYPES.includes(node.category.type) ? node.category.type : 'DEBIT') === type);
-            const count = typed.reduce((sum, node) => sum + node.rules.length
-                + node.children.reduce((n, child) => n + child.rules.length, 0), 0);
-            return { type, count, nodes: typed };
+            return { type, count: typed.reduce((sum, node) => sum + node.count, 0), nodes: typed };
         })
         .filter(group => group.nodes.length);
 }
@@ -196,6 +213,8 @@ export function createRulesModule(getApiService) {
                 ruleFilter: '',
                 // category: grouped as the categories; priority: in their order of application
                 ruleView: storedRuleView(),
+                // Categories folded in the tree of the rules (their ids)
+                ruleFolded: storedRuleFolded(),
                 // Rule of the modal: {id (null for a new one), conditions, match, category, notify, enabled}
                 ruleForm: { id: null, conditions: [emptyCondition()], match: 'all', category: '', notify: false, enabled: true },
                 // Transactions matching the conditions of the modal: {matching, categorized, samples}
@@ -272,31 +291,11 @@ export function createRulesModule(getApiService) {
             },
 
             /**
-             * The rules shown, grouped as the Categories tab
+             * The tree of the rules: every category, or only those of the rules found by the filter
              * @returns {Array<{type: string, count: number, nodes: Array}>}
              */
             ruleGroups() {
-                return ruleCategoryGroups(this.displayedRules, this.ruleCategories, this.intlLocale);
-            },
-
-            /**
-             * Sections of the list: by category, one per type of category, each category
-             * (level 0) or sub-category (level 1) with its rules; by priority, one section
-             * of every rule shown, in their order
-             * @returns {Array<{type: string|null, count: number, categories: Array<{category: Object|null, level: number, rules: Array}>}>}
-             */
-            ruleSections() {
-                if (this.ruleView === 'priority') {
-                    return [{ type: null, count: this.displayedRules.length, categories: [{ category: null, level: 0, rules: this.displayedRules }] }];
-                }
-                return this.ruleGroups.map(group => ({
-                    type: group.type,
-                    count: group.count,
-                    categories: group.nodes.flatMap(node => [
-                        { category: node.category, level: 0, rules: node.rules },
-                        ...node.children.map(child => ({ category: child.category, level: 1, rules: child.rules }))
-                    ])
-                }));
+                return ruleCategoryGroups(this.displayedRules, this.ruleCategories, this.intlLocale, !this.ruleFilter.trim());
             },
 
             /**
@@ -320,6 +319,58 @@ export function createRulesModule(getApiService) {
                 } catch {
                     // Private mode: the choice lasts until the page is closed
                 }
+            },
+
+            /**
+             * Whether a category of the rules tree is unfolded: always while filtering
+             * @param {Object} category - The category
+             * @returns {boolean}
+             */
+            ruleUnfolded(category) {
+                return !!this.ruleFilter.trim() || !this.ruleFolded.includes(Number(category.id));
+            },
+
+            /**
+             * Folds or unfolds categories of the rules tree, kept in this browser
+             * @param {Array<number>} ids - The categories folded
+             */
+            setRuleFolded(ids) {
+                this.ruleFolded = [...new Set(ids.map(Number))];
+                try {
+                    globalThis.localStorage?.setItem(RULE_FOLDED_KEY, JSON.stringify(this.ruleFolded));
+                } catch {
+                    // Private mode: the choice lasts until the page is closed
+                }
+            },
+
+            /**
+             * Folds an unfolded category of the rules tree, unfolds a folded one
+             * @param {Object} category - The category
+             */
+            toggleRuleFold(category) {
+                const id = Number(category.id);
+                this.setRuleFolded(this.ruleFolded.includes(id) ? this.ruleFolded.filter(f => f !== id) : [...this.ruleFolded, id]);
+            },
+
+            /**
+             * Folds (or unfolds) every category of the rules tree
+             * @param {boolean} folded - true: fold them all
+             */
+            foldAllRules(folded) {
+                const ids = this.ruleGroups.flatMap(group => group.nodes.flatMap(node => [node.category, ...node.children.map(child => child.category)]))
+                    .map(category => Number(category.id));
+                this.setRuleFolded(folded ? ids : []);
+            },
+
+            /**
+             * Name of a rule of the tree for the screen readers: its summary, its category and its state
+             * @param {Object} rule - The rule
+             * @returns {string}
+             */
+            ruleChipName(rule) {
+                return [this.t('ruleEditOf', { rule: this.ruleLabel(rule), category: rule.category_name }),
+                    this.ruleEnabled(rule) ? '' : this.t('ruleStateDisabled'),
+                    this.ruleOnParent(rule) ? this.t('ruleOnParent') : ''].filter(Boolean).join(', ');
             },
 
             /**

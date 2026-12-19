@@ -55,11 +55,15 @@ test('every tab is readable, buttons on hover included', async ({ adminPage: pag
 test('the rules and their editor are readable: conditions, preview, a disabled rule (#530)', async ({ adminPage: page }) => {
     const problems = [];
     await openTab(page, tr('tabRules'));
-    // A disabled rule in the list
+    // A disabled rule in the list (by priority), then in the tree of the categories
+    await page.getByRole('button', { name: tr('rulesViewPriority'), exact: true }).click();
     await page.getByRole('switch', { name: tr('ruleEnabledOf', { rule: 'SALAIRE' }) }).focus();
     await page.keyboard.press('Space');
     await expect(page.locator('.toast')).toHaveText(tr('ruleDisabledToast'));
     problems.push(...await contrastProblems(page, `${tr('tabRules')} (${tr('ruleStateDisabled')})`));
+    await page.getByRole('button', { name: tr('rulesViewCategory'), exact: true }).click();
+    await expect(page.locator('.rule-chip-off')).toHaveCount(1);
+    problems.push(...await contrastProblems(page, `${tr('tabRules')} (${tr('rulesViewCategory')})`));
 
     // The editor: three conditions, at least one, its preview with the transactions matched
     await page.getByRole('button', { name: tr('addRuleTitle') }).click();
