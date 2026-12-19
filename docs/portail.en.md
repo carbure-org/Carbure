@@ -696,7 +696,7 @@ The **Lab** tab gathers **experimental** options, disabled by default: they may 
 disappear from one version to the next.
 
 **Labels reported as scams (ScamPrint)** compares the labels of the transactions with
-[ScamPrint](https://github.com/ltoinel/ScamPrint), an open referential (MIT license) of
+[ScamPrint](https://github.com/carbure-org/Carbure-ScamPrint), an open referential (MIT license) of
 suspicious bank labels reported publicly: SEPA direct debits without a mandate, hidden
 card subscriptions… Once the option is enabled:
 

@@ -30,7 +30,7 @@ The libraries of the portal are served from [`portal/vendor/`](portal/vendor/REA
 
 ## ScamPrint
 
-The lab option ScamPrint downloads the referential [ScamPrint](https://github.com/ltoinel/ScamPrint)
+The lab option ScamPrint downloads the referential [ScamPrint](https://github.com/carbure-org/Carbure-ScamPrint)
 (MIT license); its tests use a copy of `bsl-fr.yaml` in
 [`tests/fixtures/scamprint/`](tests/fixtures/scamprint/).
 
