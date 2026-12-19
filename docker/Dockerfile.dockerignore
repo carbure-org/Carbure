@@ -7,7 +7,6 @@ data
 .phpunit.result.cache
 conf/*.ini
 !conf/prod.sample.ini
-docs
 tests
 CLAUDE.md
 TODO.md
@@ -20,4 +19,3 @@ phpunit.xml
 tools/phpstan
 tools/eslint
 tools/coverage-check.php
-mkdocs.yml

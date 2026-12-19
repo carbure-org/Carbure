@@ -78,7 +78,7 @@ keeps track of what was done).
       YunoHost package (separate repository `carbure_ynh`: a generated key outside the data
       directory, given to PHP-FPM and woob); later option: a passphrase typed in the portal
       after each restart, the key kept in memory only. Production (NAS): add
-      `CARBURE_SECRET_KEY` to the container (see `docs/synology.md`), keep a copy of the key
+      `CARBURE_SECRET_KEY` to the container (see the Synology page of the documentation), keep a copy of the key
       outside the NAS backups.
 
 - [ ] **Deployment of the split of transactions (#335)**: the migration
@@ -87,7 +87,7 @@ keeps track of what was done).
       `2026-11-04_insight_largest_expense` then makes the starter insight "Largest expense"
       count a split transaction once, with the amount of the bank (#409), unless its query
       was changed; the insights written by the users that count transactions (`COUNT(*)`)
-      count each part: see the note of `docs/insights.md`.
+      count each part: see the note of the insights page of the documentation.
 
 - [ ] **Mobile apps — split transactions (#335)**: the apps already show the parts as
       transactions of their own (`split_of` set); show them under their transaction, with its
@@ -339,7 +339,7 @@ keeps track of what was done).
 - [ ] **Login rate limit behind a proxy** (#359): after the upgrade, check in the logs of
       the container (`docker logs`, line "client address taken from X-Forwarded-For") and
       in its access log that the address of the clients is theirs, not the one of the NAS
-      reverse proxy; otherwise set `TRUSTED_PROXIES` (docs/securite.md).
+      reverse proxy; otherwise set `TRUSTED_PROXIES` (Sécurité page of the documentation).
 
 - [ ] **Two-factor authentication, known devices** (#166 review): a device registered in
       `devices` skips the code, also one registered before `mfa_required` was turned on,

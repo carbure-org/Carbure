@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 require_once __DIR__ . '/../unit/InsightCookbookDocTest.php';
 
 /**
- * Recipes of the insight cookbook (docs/insights.md) run on a household's data of
+ * Recipes of the insight cookbook (insights.md of carbure-org/Carbure-docs) run on a household's data of
  * March 2025 (and the months before), with the value each one must give.
  */
 class InsightCookbookTest extends DatabaseTestCase
@@ -141,6 +141,7 @@ class InsightCookbookTest extends DatabaseTestCase
     #[DataProvider('recipeProvider')]
     public function testRecipeGivesItsValue($recipe)
     {
+        InsightCookbookDocTest::skipWithoutDoc();
         $result = Insight::check($recipe['sql'], self::MONTH, self::YEAR);
         $this->assertTrue($result['valid'], $result['error'] ?? '');
         $this->assertArrayHasKey($recipe['name'], self::EXPECTED, 'Expected value of the recipe');
@@ -150,6 +151,7 @@ class InsightCookbookTest extends DatabaseTestCase
     #[DataProvider('recipeProvider')]
     public function testRecipeRunsOnAMonthWithoutData($recipe)
     {
+        InsightCookbookDocTest::skipWithoutDoc();
         // Nothing in 2010: no error, a number or nothing
         $result = Insight::check($recipe['sql'], 6, 2010);
         $this->assertTrue($result['valid'], $result['error'] ?? '');
@@ -158,6 +160,7 @@ class InsightCookbookTest extends DatabaseTestCase
 
     public function testRecipeOfTheCurrentMonthProjectsTheSpending()
     {
+        InsightCookbookDocTest::skipWithoutDoc();
         $recipe = array_column(InsightCookbookDocTest::recipes(), 'sql', 'name')['Dépenses projetées'];
         // The spending of the current month (DatabaseTestCase: -80 -50 -10) at the pace of the days gone by
         $expected = round(-140 * (int)date('t') / (int)date('j'), 2);

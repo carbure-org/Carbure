@@ -115,8 +115,13 @@ class BankProfilesTest extends TestCase
 
     public function testDocumentationListsExactlyTheProfiles()
     {
-        // Rows of the table of the banks in docs/fonctionnalites.md: | Banque | Fichier | Particularités |
-        $doc = file_get_contents(__DIR__ . '/../../docs/fonctionnalites.md');
+        // Rows of the table of the banks in fonctionnalites.md (carbure-org/Carbure-docs):
+        // | Banque | Fichier | Particularités |
+        $path = carbure_docs_page('fonctionnalites.md');
+        if ($path === null) {
+            $this->markTestSkipped('Documentation not checked out (carbure-org/Carbure-docs, CARBURE_DOCS_DIR)');
+        }
+        $doc = file_get_contents($path);
         $this->assertSame(1, preg_match('/^\| Banque \|.*\n\|[-| ]+\|\n((?:\|.*\|\n)+)/m', $doc, $table));
         $documented = array_map(fn($row) => trim(explode('|', $row)[1]), explode("\n", trim($table[1])));
         $names = array_column(BankProfiles::all(), 'name');

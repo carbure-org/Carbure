@@ -22,7 +22,7 @@ use Exception;
  * Schema of a profile (src/lib/import/banks/<id>.php returns a BankProfile):
  *
  * - name: the name of the bank, shown by the import preview and listed in the table of
- *   docs/fonctionnalites.md;
+ *   fonctionnalites.md of carbure-org/Carbure-docs;
  * - formats: the exports of the bank (several when it has an old and a new one, or one per
  *   language), each a BankFormat:
  *   - header (required): the header row, as the bank writes it; a file matches when one

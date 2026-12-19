@@ -14,13 +14,15 @@ built by the GitHub release workflow; committing/pushing is not deploying.
 
 ## Specifications and documentation
 
-The specifications of Carbure (features, API, data model, security, mobile apps) and the
-documentation of carbure.org live in the documentation repository
-[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs): read them before
-changing a behavior, and update them with the change (French `page.md` and English
-`page.en.md`). Move in progress: until carbure.org is built from Carbure-docs (after
-1.14.0), `docs/` of this repository stays the reference and is changed with the code;
-Carbure-docs is refreshed from it at the move.
+The MkDocs site carbure.org, in the documentation repository
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs), is both the
+documentation of the features and the **reference specification** of Carbure (features,
+API, data model, security, mobile apps): read it before changing a behavior, and update it
+in a pull request there, linked to the one of this repository (French `docs/page.md` and
+English `docs/page.en.md`, checked by its CI; English headings keep the French anchors,
+`## Title { #titre }`). The tests of the bank profiles and of the insight cookbook read its
+pages (`CARBURE_DOCS_DIR`, or a checkout of Carbure-docs next to this repository; skipped
+without it, always run in CI).
 
 ## Layout
 
@@ -41,11 +43,11 @@ Carbure-docs is refreshed from it at the move.
 | `tools/install.php` | CLI installation without the web wizard (`Carbure\Lib\InstallCommand`, same path as `Setup`): scripted installs, YunoHost package |
 | `docker/` | `Dockerfile`, `nginx.conf`, `docker-compose.yml`, `docker-compose.dev.yml`; `demo/` (`Dockerfile`, `entrypoint.sh`, `docker-compose.yml`, `run.sh`) = demo image (MariaDB + `seed.php --demo` inside) |
 | `data/` | Untracked instance data: `conf/prod.ini`, `logs/`, `cache/`, `woob/` |
+| `VERSION` | `dev` in the repository |
 | `conf/*.sample.ini`, `testing.ini`, `e2e.ini` | Sample/test config (`prod.ini` never tracked) |
 | `tests/unit/`, `tests/integration/` | PHPUnit (integration needs MariaDB) |
 | `tests/portal/` | Portal unit tests (`node:test`) |
 | `tests/e2e/` | Playwright, real API, DB recreated per test; `server/seed.php` = also `start.sh` data |
-| `docs/`, `mkdocs.yml` | MkDocs site carbure.org, French `page.md` + English `page.en.md` (mkdocs-static-i18n, English under `/en/`); `VERSION` = `dev` in repo |
 
 ## Commands
 
@@ -153,7 +155,8 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
   followed account numbers = two transactions; anything else = the same one).
 - **Statement import**: a bank's CSV format = a profile in `src/lib/import/banks/` with its
   anonymized fixture, its snapshot (`tests/fixtures/import/expected/`) and its row in the
-  bank table of `docs/fonctionnalites.md` (tests check all three); no bank-specific rule in
+  bank table of `docs/fonctionnalites.md` of Carbure-docs (tests check all three: open
+  the Carbure-docs pull request first); no bank-specific rule in
   `CsvGeneric`. Existing snapshots must not change (labels feed the UUID).
 
 ## Compatibility & safety
@@ -215,8 +218,8 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - Label the PR with its kind (`enhancement`, `bug`, `security`, `documentation`,
   `dependencies`): `.github/release.yml` groups the release notes by label.
 - Every release adds its version to the changelog of the documentation, `docs/changelog.md`
-  and `docs/changelog.en.md` (newest first: features, fixes, security, what to do when
-  upgrading with the migrations), in a `docs` PR of its own.
+  and `docs/changelog.en.md` of Carbure-docs (newest first: features, fixes, security, what
+  to do when upgrading with the migrations), in a pull request of its own there.
 
 ## Definition of done
 
@@ -225,6 +228,6 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - PHP coverage ≥ 90 % in CI (unit + integration).
 - SQL migration if schema changed, flagged as deployment action.
 - `TODO.md` updated (check done, add discovered debt/manual steps).
-- `README.md` (French) and `README.en.md` / `docs/` updated if behavior or API changes, in French **and** English: a
-  `docs/<page>.md` changed without its `docs/<page>.en.md` fails the docs CI
-  (`tools/check-docs-english.sh`); English headings keep the French anchors (`## Title { #titre }`).
+- `README.md` (French) and `README.en.md` updated if behavior or API changes, and the page
+  of the specification in Carbure-docs (French **and** English, see
+  [Specifications and documentation](#specifications-and-documentation)).
