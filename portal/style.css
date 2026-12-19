@@ -933,6 +933,11 @@ button .material-icons {
 .transaction-search .material-icons {
     font-size: 20px;
     color: var(--text-secondary);
+    transition: color var(--transition-fast);
+}
+
+.transaction-search:focus-within > .material-icons {
+    color: var(--primary-color);
 }
 
 .transaction-search input {
@@ -944,6 +949,11 @@ button .material-icons {
     color: var(--text-primary);
     width: 200px;
     max-width: 50vw;
+}
+
+/* The bar shows the focus (:focus-within): no second outline around the text (#672) */
+.transaction-search input:focus-visible {
+    outline: none;
 }
 
 .transaction-search-clear {
@@ -966,16 +976,24 @@ button .material-icons {
     gap: 10px;
     min-height: 56px;
     margin-bottom: 16px;
-    padding: 6px 8px 6px 20px;
-    border: 2px solid transparent;
+    padding: 7px 9px 7px 21px;
+    border: 1px solid transparent;
     border-radius: 999px;
     box-shadow: var(--shadow-2);
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+/* Focus (#672): a thin border of the accent (3:1 on the surface) with a soft halo, like
+   the search of the category picker, instead of a thick red ring */
 .transaction-search.transaction-search-main:focus-within {
     border-color: var(--primary-color);
-    box-shadow: var(--shadow-3);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary-color) 18%, transparent), var(--shadow-3);
+}
+
+/* The bar has its own clear button: not the native one of the browser */
+.transaction-search-main input::-webkit-search-cancel-button {
+    appearance: none;
+    display: none;
 }
 
 .transaction-search-main > .material-icons {
@@ -1251,7 +1269,7 @@ button .material-icons {
     .transaction-search.transaction-search-main {
         min-height: 48px;
         margin-bottom: 8px;
-        padding: 2px 4px 2px 14px;
+        padding: 3px 5px 3px 15px;
     }
 }
 
