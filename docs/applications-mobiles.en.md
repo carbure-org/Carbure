@@ -25,9 +25,10 @@ users, settings) and statement import remain in the [web portal](portail.md).
 | | iPhone | Android |
 |---|---|---|
 | Minimum system | iOS 26 | Android 8.0 |
-| Languages | French, English (the phone's language) | French, English (the phone's language) |
+| Languages | French, English, German, Spanish, Italian, Portuguese (the phone's language) | French, English (the phone's language) |
 | Passwordless login | Face ID / Touch ID | fingerprint or face (strong biometrics) |
 | Push notifications | Apple (APNs) | Google (Firebase Cloud Messaging) |
+| Siri shortcuts | yes ([see below](#raccourcis-siri)) | no |
 | Theme | system, light or dark | system, light or dark |
 
 ## Download { #telecharger }
@@ -203,6 +204,29 @@ Leaving the screen interrupts it.
 { .mobile-screens }
 
 **About** shows the app version; **Logout** closes the session after confirmation.
+
+## Siri shortcuts (iPhone) { #raccourcis-siri }
+
+The iPhone app offers six **shortcuts**, ready to use with no setup: just say the phrase
+to Siri. They also show in the **Shortcuts** app and in Spotlight search, and can be
+assigned to the Action button.
+
+| Shortcut | Siri phrases | What opens |
+|---|---|---|
+| **Budgets** | "Show my budgets in Carbure", "Open my Carbure budgets" | the [Budget](#budget) tab |
+| **Transactions to Point** | "Show my transactions to point in Carbure", "What do I have to point in Carbure" | the [Transactions](#transactions) tab, checked transactions hidden |
+| **Transactions** | "Show my transactions in Carbure", "Open my Carbure transactions" | the [Transactions](#transactions) tab |
+| **Insights** | "Show my insights in Carbure", "Show my month in Carbure" | the [Insights](#apercus) tab |
+| **Trends** | "Show my trends in Carbure", "Show my spending history in Carbure" | the [Trends](#tendances) screen |
+| **Bank Sync** | "Sync my bank accounts with Carbure", "Start a bank sync in Carbure" | the [Sync](#synchronisation) screen, which **starts the synchronization** |
+
+- The phrases follow the phone's language (in French: « Affiche mes budgets dans Carbure »…).
+- The app always opens in the foreground: when no session is open, the login screen
+  (Face ID) comes first, then the requested screen shows.
+- In the **Shortcuts** app, the **Open a Screen** action lets you pick the screen and use
+  it in your own shortcuts or automations.
+- A **read-only** member cannot synchronize: the shortcut then opens the menu without
+  starting a sync.
 
 ## Push notifications { #notifications-push }
 

@@ -26,9 +26,10 @@ catégories, insights, utilisateurs, paramètres) et l'import de relevés resten
 | | iPhone | Android |
 |---|---|---|
 | Système minimum | iOS 26 | Android 8.0 |
-| Langues | français, anglais (celle du téléphone) | français, anglais (celle du téléphone) |
+| Langues | français, anglais, allemand, espagnol, italien, portugais (celle du téléphone) | français, anglais (celle du téléphone) |
 | Connexion sans mot de passe | Face ID / Touch ID | empreinte ou visage (biométrie forte) |
 | Notifications push | Apple (APNs) | Google (Firebase Cloud Messaging) |
+| Raccourcis Siri | oui ([voir plus bas](#raccourcis-siri)) | non |
 | Thème | système, clair ou sombre | système, clair ou sombre |
 
 ## Télécharger { #telecharger }
@@ -212,6 +213,29 @@ succès, avertissement, erreur). Quitter l'écran l'interrompt.
 
 **À propos** donne la version de l'app ; **Déconnexion** ferme la session après
 confirmation.
+
+## Raccourcis Siri (iPhone) { #raccourcis-siri }
+
+L'app iPhone propose six **raccourcis**, prêts à l'emploi sans configuration : il suffit de
+dire la phrase à Siri. Ils apparaissent aussi dans l'app **Raccourcis**, dans la recherche
+(Spotlight) et peuvent être attribués au bouton Action.
+
+| Raccourci | Phrases Siri | Ce qui s'ouvre |
+|---|---|---|
+| **Budgets** | « Affiche mes budgets dans Carbure », « Ouvre mes budgets Carbure » | l'onglet [Budget](#budget) |
+| **Transactions à pointer** | « Affiche mes transactions à pointer dans Carbure », « Qu'est-ce que je dois pointer dans Carbure » | l'onglet [Transactions](#transactions), transactions pointées masquées |
+| **Transactions** | « Affiche mes transactions dans Carbure », « Ouvre mes transactions Carbure » | l'onglet [Transactions](#transactions) |
+| **Aperçus** | « Affiche mes aperçus dans Carbure », « Affiche mon mois dans Carbure » | l'onglet [Aperçus](#apercus) |
+| **Tendances** | « Affiche mes tendances dans Carbure », « Affiche l'historique de mes dépenses dans Carbure » | l'écran [Tendances](#tendances) |
+| **Synchronisation bancaire** | « Synchronise mes comptes bancaires avec Carbure », « Lance une synchronisation bancaire dans Carbure » | l'écran [Synchronisation](#synchronisation), qui **lance la synchronisation** |
+
+- Les phrases suivent la langue du téléphone (en anglais : « Show my budgets in Carbure »…).
+- L'app s'ouvre toujours au premier plan : si aucune session n'est ouverte, l'écran de
+  connexion (Face ID) passe d'abord, puis l'écran demandé s'affiche.
+- Dans l'app **Raccourcis**, l'action **Ouvrir un écran** permet de choisir l'écran et de
+  l'intégrer à ses propres raccourcis ou automatisations.
+- Un membre en **lecture seule** ne peut pas synchroniser : le raccourci ouvre alors le
+  menu sans lancer de synchronisation.
 
 ## Notifications push
 
