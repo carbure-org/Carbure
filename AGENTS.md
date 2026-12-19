@@ -12,6 +12,16 @@ through the external relay Carbure Push (private repo `carbure-org/Carbure-push`
 read-only MCP server at `/api/mcp`. Production = Docker image (nginx + PHP-FPM + woob)
 built by the GitHub release workflow; committing/pushing is not deploying.
 
+## Specifications and documentation
+
+The specifications of Carbure (features, API, data model, security, mobile apps) and the
+documentation of carbure.org live in the documentation repository
+[carbure-org/Carbure-docs](https://github.com/carbure-org/Carbure-docs): read them before
+changing a behavior, and update them with the change (French `page.md` and English
+`page.en.md`). Move in progress: until carbure.org is built from Carbure-docs (after
+1.14.0), `docs/` of this repository stays the reference and is changed with the code;
+Carbure-docs is refreshed from it at the move.
+
 ## Layout
 
 | Path | Content |
