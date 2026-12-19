@@ -7182,6 +7182,8 @@ button.rule-open:focus-visible {
 }
 
 .modal-body .rule-match-options label {
+    /* Holds its hidden radio button: a click on it lands on the pill, not on a condition */
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
