@@ -1,13 +1,17 @@
 # AGENTS.md
 
 Rules for coding agents and contributors on Carbure. Pending work: [TODO.md](TODO.md).
+The other repositories of `carbure-org` (Carbure-docs, Carbure-push, the mobile apps,
+carbure_ynh, Carbure-ScamPrint) follow the same conventions in their own `AGENTS.md`:
+change a shared rule (issues, branches, PRs, commits) in all of them.
 
 ## Project
 
 Household budget/bank-transaction tracker: **portal** `portal/` (Vue 3 global build, no
 bundler) + **PHP 8.2+ REST API** `src/` (no framework, no runtime dependency; Composer only
-for dev tools: PHPStan, PHPUnit), also used by the
-**iOS app**. Transactions synced via woob, categorized by keywords; push notifications
+for dev tools: PHPStan, PHPUnit), also used by the **mobile apps** (iOS
+`carbure-org/Carbure-app-ios`, Android `carbure-org/Carbure-app-android`). Transactions
+synced via woob, categorized by keywords; push notifications
 through the external relay Carbure Push (private repo `carbure-org/Carbure-push`: APNs, FCM);
 read-only MCP server at `/api/mcp`. Production = Docker image (nginx + PHP-FPM + woob)
 built by the GitHub release workflow; committing/pushing is not deploying.
@@ -137,7 +141,7 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
   - Use the typed helpers: rows through `Db::select()`/`Db::result()` (never a `false`
     result), dates through `Month::timestamp()`, files through `File::read()`.
   - Route params come as strings from the query string: never a bare `bool` (`"false"`
-    would be `true`); keep what the iOS app sends valid.
+    would be `true`); keep what the mobile apps send valid.
 - **Complexity**: cyclomatic complexity ≤ 10 per function/method (rule
   `tools/phpstan/CyclomaticComplexityRule.php`, threshold in `phpstan.neon`): split a
   growing method into small private ones, use lookup tables instead of if/else chains.
@@ -161,11 +165,11 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 
 ## Compatibility & safety
 
-- **Backward compatibility**: iOS app isn't updated with the server. Only add routes or
-  optional params; never rename/remove or change an existing response format.
+- **Backward compatibility**: the mobile apps (iOS, Android) aren't updated with the
+  server. Only add routes or optional params; never rename/remove or change an existing response format.
   `GET /health` publishes `min_mobile_version` (`Carbure\Lib\MobileApp::MIN_VERSION`): the
-  oldest app still supported. Raise it only for an unavoidable break, once the new app is
-  on the App Store.
+  oldest app still supported. Raise it only for an unavoidable break, once the new apps are
+  on the App Store and Google Play.
 - **Schema**: change via `sql/migrations/YYYY-MM-DD_name.sql` (mandatory
   `-- applied-if: …` line, test-checked) **and** `sql/carbure.sql`. Applied at container
   start, by setup wizard, or portal admin banner. Code must not depend on an unapplied
@@ -209,7 +213,7 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
   - types: `feat`, `fix`, `security`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`
     (`build`, `revert` also accepted);
   - optional scopes: `api`, `portal`, `sync`, `import`, `mcp`, `oauth`, `docker`, `db`, `deps`…;
-  - breaking change: `type(scope)!: …` (exceptional: the iOS app must keep working).
+  - breaking change: `type(scope)!: …` (exceptional: the mobile apps must keep working).
 - Commit messages inside a branch: same format; body = bullet list of changes.
 - A PR that takes up someone else's work (a contributor's PR, a patch from an issue) credits
   them: the squash commit ends with `Co-authored-by: Name <id+login@users.noreply.github.com>`
