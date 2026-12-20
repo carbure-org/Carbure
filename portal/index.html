@@ -594,7 +594,7 @@
                             <li v-for="account in accountBalances" :key="account.bankId" class="account-balance">
                                 <span class="account-balance-name">{{ account.name }}</span>
                                 <strong class="account-balance-amount" :class="account.balance >= 0 ? 'positive' : 'negative'">{{ formatBalance(account.balance, account.currency) }}</strong>
-                                <span v-if="account.at" class="account-balance-date">{{ t('balanceUpdated', { date: formatDate(account.at) }) }}</span>
+                                <time v-if="account.at" class="account-balance-date" :datetime="account.at" :title="t('balanceUpdated', { date: formatDate(account.at) })"><span class="visually-hidden">{{ t('balanceUpdated', { date: formatDate(account.at) }) }}</span><span aria-hidden="true">{{ formatShortDate(account.at) }}</span></time>
                             </li>
                             <li v-for="total in accountBalanceTotals" :key="'total-' + total.currency" class="account-balance account-balance-total">
                                 <span class="account-balance-name">{{ t('balancesTotal') }}</span>

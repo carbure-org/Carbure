@@ -2,7 +2,7 @@
 import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatAmount, currencySymbol, formatDate, getTransactionIcon, getInsightIcon, isDebugMode } from '../../portal/utils/formatters.js';
+import { formatAmount, currencySymbol, formatDate, formatShortDate, getTransactionIcon, getInsightIcon, isDebugMode } from '../../portal/utils/formatters.js';
 import { materialIconFor, cssColorFor, badgeStyle, CATEGORY_ICONS, CATEGORY_COLORS } from '../../portal/utils/categoryIcons.js';
 
 const spaces = text => text.replace(/\s/g, ' ');
@@ -25,6 +25,13 @@ test('formatDate: ISO dates and MySQL datetimes', () => {
     assert.equal(formatDate('2026-10-03', 'fr'), '03 octobre 2026');
     // MySQL datetime: a space instead of the T
     assert.equal(formatDate('2026-10-03 15:00:00', 'en'), 'October 03, 2026');
+});
+
+test('formatShortDate: day and short month, the year only when not the current one', () => {
+    const now = new Date('2026-12-20T08:00:00');
+    assert.equal(formatShortDate('2026-12-18 15:00:00', 'fr', now), '18 déc.');
+    assert.equal(formatShortDate('2026-12-18', 'en', now), 'Dec 18');
+    assert.equal(formatShortDate('2025-12-18', 'fr', now), '18 déc. 2025');
 });
 
 test('getTransactionIcon: icon of the type of operation', () => {

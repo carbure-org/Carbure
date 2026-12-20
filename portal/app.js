@@ -623,6 +623,10 @@ const app = createApp({
             return formatters.formatDate(dateString, this.intlLocale);
         },
 
+        formatShortDate(dateString) {
+            return formatters.formatShortDate(dateString, this.intlLocale);
+        },
+
         getTransactionIcon(type) {
             return formatters.getTransactionIcon(type);
         },

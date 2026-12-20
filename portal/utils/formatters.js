@@ -52,6 +52,22 @@ export function formatDate(dateString, locale = 'fr-FR') {
 }
 
 /**
+ * Short date: day and abbreviated month, the year only when it is not the current one
+ * @param {string} dateString - ISO date string or MySQL datetime
+ * @param {string} locale - Locale code (e.g., 'fr-FR', 'en-US')
+ * @param {Date} now - Today, to tell whether the year is shown
+ * @returns {string} Formatted date, e.g. "18 déc."
+ */
+export function formatShortDate(dateString, locale = 'fr-FR', now = new Date()) {
+    const date = new Date(String(dateString).replace(' ', 'T'));
+    const options = { day: 'numeric', month: 'short' };
+    if (date.getFullYear() !== now.getFullYear()) {
+        options.year = 'numeric';
+    }
+    return new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+/**
  * Gets Material icon name for transaction type
  * @param {number} type - Transaction type ID
  * @returns {string} Material icon name
