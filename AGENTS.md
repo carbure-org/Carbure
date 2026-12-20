@@ -201,6 +201,14 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - A new library, font or image goes in `portal/vendor/` (listed in its `README.md` with
   version, source and license): see **No external CDN** above.
 
+## Tests
+
+- **Tests**: the CI of every carbure-org repository runs only the lint and the unit tests
+  (and builds). End-to-end tests run only in
+  [Carbure-release](https://github.com/carbure-org/Carbure-release), on the complete
+  environment (`./run.sh`: every component together, before a release); a component keeps
+  its end-to-end tests in its repository, but no CI job of its own runs them.
+
 ## README
 
 Shared by every carbure-org repository:
@@ -245,7 +253,7 @@ Shared by every carbure-org repository:
 ## Definition of done
 
 - PHP/JS lint clean (ESLint included), PHPStan clean; unit tests green, new code tested.
-- Portal change: e2e spec added, e2e suite green.
+- Portal change: e2e spec added, e2e suite green (run locally, not by the CI: see [Tests](#tests)).
 - PHP coverage ≥ 90 % in CI (unit + integration).
 - SQL migration if schema changed, flagged as deployment action.
 - Discovered debt or follow-up work: a GitHub issue opened; manual deployment steps written in
