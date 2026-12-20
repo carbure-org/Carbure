@@ -27,7 +27,10 @@ test('shows the balance of the synchronized accounts above the transactions (#65
     await expect(cards).toHaveCount(1);
     await expect(cards.first().locator('.account-balance-name')).toHaveText('DEMO0000001');
     await expect(cards.first().locator('.account-balance-amount')).toHaveText(euros(1234.56));
-    await expect(cards.first().locator('.account-balance-date')).toContainText(tr('balanceUpdated', { date: '' }).trim());
+    // Compact card: a short date shown, the full sentence for screen readers and in the tooltip
+    const date = cards.first().locator('.account-balance-date');
+    await expect(date).toContainText(tr('balanceUpdated', { date: '' }).trim());
+    await expect(date).toHaveAttribute('title', new RegExp(tr('balanceUpdated', { date: '' }).trim()));
     // One account: no total
     await expect(balances.locator('.account-balance-total')).toHaveCount(0);
 });
