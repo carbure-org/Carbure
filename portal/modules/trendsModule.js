@@ -261,6 +261,38 @@ export function createTrendsModule(getApiService) {
 
         computed: {
             /**
+             * Months offered by the custom range: value "01" to "12" and name in the language
+             * of the portal ("Janvier")
+             * @returns {Array<{value: string, label: string}>}
+             */
+            trendsRangeMonths() {
+                const format = new Intl.DateTimeFormat(this.intlLocale, { month: 'long' });
+                return Array.from({ length: 12 }, (_, m) => {
+                    const name = format.format(new Date(2000, m, 1));
+                    return { value: String(m + 1).padStart(2, '0'), label: name.charAt(0).toUpperCase() + name.slice(1) };
+                });
+            },
+
+            /**
+             * Years offered by the custom range: the current one first, back to 240 months ago
+             * @returns {string[]}
+             */
+            trendsRangeYears() {
+                const last = Number(periodToRange(1, 0).to.slice(0, 4));
+                const first = Number(periodToRange(1, MAX_TREND_MONTHS).to.slice(0, 4));
+                return Array.from({ length: last - first + 1 }, (_, i) => String(last - i));
+            },
+
+            /**
+             * Months of the custom range being chosen, null when it is invalid
+             * @returns {number|null}
+             */
+            trendsRangeLength() {
+                const period = rangeToPeriod(this.trendsFrom, this.trendsTo);
+                return period ? period.months : null;
+            },
+
+            /**
              * Legend of the flows chart
              * @returns {Array}
              */
@@ -537,11 +569,39 @@ export function createTrendsModule(getApiService) {
             },
 
             /**
-             * Bounds of the month fields: from 240 months ago to the current month
-             * @returns {{min: string, max: string}}
+             * Month or year of a bound of the custom range
+             * @param {string} bound - 'from' or 'to'
+             * @param {string} part - 'month' ("01" to "12") or 'year' ("2026")
+             * @returns {string}
              */
-            trendsRangeBounds() {
-                return { min: periodToRange(1, MAX_TREND_MONTHS).to, max: periodToRange(1, 0).to };
+            trendsRangePart(bound, part) {
+                const [year, month] = (bound === 'from' ? this.trendsFrom : this.trendsTo).split('-');
+                return part === 'year' ? year : month;
+            },
+
+            /**
+             * Changes the month or the year of a bound of the custom range
+             * @param {string} bound - 'from' or 'to'
+             * @param {string} part - 'month' or 'year'
+             * @param {string} value - Month ("01" to "12") or year ("2026")
+             */
+            setTrendsRangePart(bound, part, value) {
+                const year = part === 'year' ? value : this.trendsRangePart(bound, 'year');
+                const month = part === 'month' ? value : this.trendsRangePart(bound, 'month');
+                this[bound === 'from' ? 'trendsFrom' : 'trendsTo'] = `${year}-${month}`;
+            },
+
+            /**
+             * Whether a month cannot be chosen in the year of a bound: after the current
+             * month, or more than 240 months ago
+             * @param {string} bound - 'from' or 'to'
+             * @param {string} month - Month ("01" to "12")
+             * @returns {boolean}
+             */
+            trendsMonthDisabled(bound, month) {
+                const index = monthIndex(`${this.trendsRangePart(bound, 'year')}-${month}`);
+                const current = monthIndex(periodToRange(1, 0).to);
+                return index > current || index < current - MAX_TREND_MONTHS;
             },
 
             /**

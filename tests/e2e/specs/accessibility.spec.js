@@ -681,7 +681,7 @@ test('the custom charts of the trends, their range and their modal are readable'
     await openTab(page, tr('tabTrends'));
     await expect(page.locator('.trend-custom-chart')).toHaveCount(2);
     await page.getByRole('button', { name: tr('trendsCustomRange') }).click();
-    await expect(page.getByLabel(tr('trendsFrom'), { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: tr('trendsFrom'), exact: true })).toBeVisible();
     await page.waitForLoadState('networkidle');
     problems.push(...await contrastProblems(page, tr('trendsCustomRange')));
 

@@ -323,3 +323,42 @@ test('an error of the charts routes is thrown with the message of the API', asyn
     mockFetch(() => json({ error: 'Category not found' }, 404));
     await assert.rejects(createApiService(BASE).fetchTrendSeries('category', 99), /Category not found/);
 });
+
+test('the custom range is chosen with a month and a year per bound, in the language of the portal', () => {
+    const { computed } = createTrendsModule(() => ({}));
+    const self = context();
+    self.trendsFrom = '2025-03';
+    self.trendsTo = '2025-12';
+    assert.equal(self.trendsRangePart('from', 'month'), '03');
+    assert.equal(self.trendsRangePart('to', 'year'), '2025');
+
+    self.setTrendsRangePart('from', 'year', '2024');
+    self.setTrendsRangePart('to', 'month', '06');
+    assert.deepEqual([self.trendsFrom, self.trendsTo], ['2024-03', '2025-06']);
+    assert.equal(computed.trendsRangeLength.call(self), 16);
+    self.trendsFrom = '2025-07';
+    assert.equal(computed.trendsRangeLength.call(self), null);
+
+    const names = computed.trendsRangeMonths.call(self);
+    assert.equal(names.length, 12);
+    assert.deepEqual(names[0], { value: '01', label: 'Janvier' });
+    assert.deepEqual(names[11], { value: '12', label: 'Décembre' });
+
+    // Years: the current one first, back to 240 months ago
+    const current = periodToRange(1, 0).to;
+    const years = computed.trendsRangeYears.call(self);
+    assert.equal(years[0], current.slice(0, 4));
+    assert.equal(years.at(-1), periodToRange(1, MAX_TREND_MONTHS).to.slice(0, 4));
+
+    // A month after the current one or more than 240 months ago cannot be chosen
+    self.trendsTo = current;
+    assert.equal(self.trendsMonthDisabled('to', current.slice(5)), false);
+    self.trendsTo = `${Number(current.slice(0, 4)) + 1}-01`;
+    assert.equal(self.trendsMonthDisabled('to', '01'), true);
+    self.trendsFrom = `${years.at(-1)}-01`;
+    const oldest = periodToRange(1, MAX_TREND_MONTHS).to;
+    assert.equal(self.trendsMonthDisabled('from', oldest.slice(5)), false);
+    if (oldest.slice(5) !== '01') {
+        assert.equal(self.trendsMonthDisabled('from', '01'), true);
+    }
+});

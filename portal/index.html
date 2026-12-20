@@ -1211,13 +1211,31 @@
                                 </div>
                             </div>
                             <form v-if="trendsCustom" class="trends-range" @submit.prevent="applyTrendsRange">
-                                <label for="trends-from">{{ t('trendsFrom') }}</label>
-                                <input id="trends-from" type="month" v-model="trendsFrom" :min="trendsRangeBounds().min" :max="trendsRangeBounds().max" required />
-                                <label for="trends-to">{{ t('trendsTo') }}</label>
-                                <input id="trends-to" type="month" v-model="trendsTo" :min="trendsRangeBounds().min" :max="trendsRangeBounds().max" required />
-                                <button type="submit" class="btn-secondary">
-                                    <span class="material-icons" aria-hidden="true">check</span>{{ t('trendsApplyRange') }}
-                                </button>
+                                <template v-for="(bound, i) in ['from', 'to']" :key="bound">
+                                    <span v-if="i" class="material-icons trends-range-arrow" aria-hidden="true">arrow_forward</span>
+                                    <div class="trends-range-field" role="group" :aria-labelledby="'trends-' + bound + '-caption'">
+                                        <span :id="'trends-' + bound + '-caption'" class="trends-range-caption">{{ t(bound === 'from' ? 'trendsFrom' : 'trendsTo') }}</span>
+                                        <div class="trends-range-selects">
+                                            <select class="trends-range-month" :aria-label="t('monthLabel')" :value="trendsRangePart(bound, 'month')"
+                                                    @change="setTrendsRangePart(bound, 'month', $event.target.value)">
+                                                <option v-for="m in trendsRangeMonths" :key="m.value" :value="m.value" :disabled="trendsMonthDisabled(bound, m.value)">{{ m.label }}</option>
+                                            </select>
+                                            <select class="trends-range-year" :aria-label="t('yearLabel')" :value="trendsRangePart(bound, 'year')"
+                                                    @change="setTrendsRangePart(bound, 'year', $event.target.value)">
+                                                <option v-for="y in trendsRangeYears" :key="y" :value="y">{{ y }}</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </template>
+                                <div class="trends-range-footer">
+                                    <span class="trends-range-length" :class="{ invalid: !trendsRangeLength }" aria-live="polite">
+                                        <span class="material-icons" aria-hidden="true">{{ trendsRangeLength ? 'date_range' : 'error_outline' }}</span>
+                                        {{ trendsRangeLength ? t('trendsRangeMonths', { count: trendsRangeLength }) : t('trendsRangeInvalidShort') }}
+                                    </span>
+                                    <button type="submit" class="trends-range-apply">
+                                        <span class="material-icons" aria-hidden="true">check</span>{{ t('trendsApplyRange') }}
+                                    </button>
+                                </div>
                             </form>
                             <p class="trends-periods-caption" v-if="trends.length">
                                 {{ trendsPeriodLabels.current }}

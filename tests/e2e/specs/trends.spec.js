@@ -40,9 +40,16 @@ test('chooses a custom range of months, an invalid one is refused', async ({ use
         const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     };
+    // A month and a year per bound (the year first: a later month of the current year is disabled)
+    const pick = async (bound, value) => {
+        const field = page.getByRole('group', { name: tr(bound), exact: true });
+        await field.getByLabel(tr('yearLabel')).selectOption(value.slice(0, 4));
+        await field.getByLabel(tr('monthLabel')).selectOption(value.slice(5));
+    };
     // 36 months ending last month
-    await page.getByLabel(tr('trendsFrom'), { exact: true }).fill(month(36));
-    await page.getByLabel(tr('trendsTo'), { exact: true }).fill(month(1));
+    await pick('trendsFrom', month(36));
+    await pick('trendsTo', month(1));
+    await expect(page.locator('.trends-range-length')).toContainText(tr('trendsRangeMonths', { count: 36 }));
     await page.getByRole('button', { name: tr('trendsApplyRange') }).click();
     await expect(page.getByRole('heading', { name: tr('trendsTitle', { months: 36 }) })).toBeVisible();
     await page.getByRole('button', { name: tr('trendsShowTable') }).click();
@@ -54,7 +61,8 @@ test('chooses a custom range of months, an invalid one is refused', async ({ use
     await expect(page.locator('.trends-table tbody tr').last()).toContainText(label(36));
 
     // The first month after the last one
-    await page.getByLabel(tr('trendsFrom'), { exact: true }).fill(month(0));
+    await pick('trendsFrom', month(0));
+    await expect(page.locator('.trends-range-length')).toContainText(tr('trendsRangeInvalidShort'));
     await page.getByRole('button', { name: tr('trendsApplyRange') }).click();
     await expect(page.locator('.toast')).toContainText(tr('trendsRangeInvalid', { months: 240 }));
     await expect(page.locator('.trends-table tbody tr')).toHaveCount(36);

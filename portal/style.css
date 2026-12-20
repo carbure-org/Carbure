@@ -3853,22 +3853,132 @@ button .material-icons {
     transform: none;
 }
 
-/* Custom range of months */
+/* Custom range of months: a soft panel with a month and a year per bound */
 .trends-range {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 8px 0;
+    align-items: flex-end;
+    gap: 12px 16px;
+    margin: 4px 0 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--divider);
+    border-radius: var(--border-radius-xl);
+    background: var(--background);
 }
 
-.trends-range label {
+.trends-range-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.trends-range-caption {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     color: var(--text-secondary);
-    font-size: 14px;
 }
 
-.trends-range input {
-    width: auto;
+.trends-range-selects {
+    display: flex;
+    gap: 6px;
+}
+
+.trends-range select {
+    padding: 8px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 20px;
+    background: var(--surface);
+    font-size: 14px;
+    font-family: 'Roboto', sans-serif;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.trends-range select:hover {
+    border-color: var(--text-secondary);
+}
+
+.trends-range select:focus-visible {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(239, 72, 96, 0.18);
+    outline: none;
+}
+
+.trends-range-month {
+    min-width: 128px;
+}
+
+.trends-range-arrow {
+    align-self: flex-end;
+    padding-bottom: 8px;
+    font-size: 20px;
+    color: var(--text-secondary);
+}
+
+.trends-range-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.trends-range-length {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.trends-range-length .material-icons {
+    font-size: 18px;
+}
+
+.trends-range-length.invalid {
+    color: var(--error-color);
+}
+
+.trends-range button.trends-range-apply {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.trends-range button.trends-range-apply:hover {
+    transform: none;
+    box-shadow: var(--shadow-1);
+}
+
+.trends-range-apply .material-icons {
+    font-size: 18px;
+}
+
+/* Narrow screens: one bound per line, the fields over the whole width */
+@media (max-width: 600px) {
+    .trends-range {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .trends-range-selects select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .trends-range-arrow {
+        display: none;
+    }
+
+    .trends-range-footer {
+        justify-content: space-between;
+        margin-left: 0;
+    }
 }
 
 .trends-stats {
@@ -3998,8 +4108,7 @@ button .material-icons {
     margin: 8px 0 16px;
 }
 
-.trend-chart-add button,
-.trends-range button {
+.trend-chart-add button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
