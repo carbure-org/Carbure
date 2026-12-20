@@ -71,7 +71,7 @@ Carbure relies on the woob modules, which mainly cover **French banks**.
 ## Mobile apps
 
 The [**iPhone**](https://apps.apple.com/fr/app/carbure/id6824057363) (iOS 26) and
-[**Android**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 8.0) apps
+[**Android**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12) apps
 connect to **your** server: transactions, check-off, budgets, trends, sync, Face ID or
 fingerprint and push notifications. Free, no ads nor data collection, available in France for
 now ([details](https://carbure.org/en/applications-mobiles/)).

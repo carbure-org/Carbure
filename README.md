@@ -70,7 +70,7 @@ Carbure s'appuie sur les modules de woob, qui couvrent surtout les **banques fra
 ## Applications mobiles
 
 Les applications [**iPhone**](https://apps.apple.com/fr/app/carbure/id6824057363) (iOS 26) et
-[**Android**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 8.0) se
+[**Android**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12) se
 connectent à **votre** serveur : transactions, pointage, budgets, tendances, synchronisation,
 Face ID ou empreinte et notifications push. Gratuites, sans publicité ni collecte de données,
 disponibles en France pour le moment ([détails](https://carbure.org/applications-mobiles/)).
