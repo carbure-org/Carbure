@@ -169,7 +169,7 @@ Questions and help on [Discord](https://discord.gg/QsxYw4Rx9D), FAQ in
 ## Contributing
 
 Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) (workflow, conventions,
-tests) and [AGENTS.md](AGENTS.md) (code rules), and pick a task in [TODO.md](TODO.md). If
+tests) and [AGENTS.md](AGENTS.md) (code rules), and pick a task in the [issues](https://github.com/carbure-org/Carbure/issues). If
 Carbure is useful to you, a ⭐ helps other people find it.
 
 Thanks to everyone who contributed to Carbure, with their code, ideas or feedback:

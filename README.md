@@ -169,7 +169,7 @@ signale en privé ([SECURITY.md](SECURITY.md)).
 
 Les contributions sont les bienvenues : lisez [CONTRIBUTING.md](CONTRIBUTING.md) (démarche,
 conventions, tests) et [AGENTS.md](AGENTS.md) (règles du code), et choisissez une tâche dans
-[TODO.md](TODO.md). Si Carbure vous est utile, une ⭐ aide d'autres personnes à le découvrir.
+les [issues](https://github.com/carbure-org/Carbure/issues). Si Carbure vous est utile, une ⭐ aide d'autres personnes à le découvrir.
 
 Merci à toutes les personnes qui ont contribué à Carbure, par leur code, leurs idées ou leurs
 retours :

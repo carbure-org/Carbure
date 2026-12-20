@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules for coding agents and contributors on Carbure. Pending work: [TODO.md](TODO.md).
+Rules for coding agents and contributors on Carbure. Pending work: the GitHub issues.
 The other repositories of `carbure-org` (Carbure-docs, Carbure-push, the mobile apps,
 carbure_ynh, Carbure-ScamPrint) follow the same conventions in their own `AGENTS.md`:
 change a shared rule (issues, branches, PRs, commits) in all of them.
@@ -231,7 +231,8 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - Portal change: e2e spec added, e2e suite green.
 - PHP coverage ≥ 90 % in CI (unit + integration).
 - SQL migration if schema changed, flagged as deployment action.
-- `TODO.md` updated (check done, add discovered debt/manual steps).
+- Discovered debt or follow-up work: a GitHub issue opened; manual deployment steps written in
+  the PR description (they go into the release notes).
 - `README.md` (French) and `README.en.md` updated if behavior or API changes, and the page
   of the specification in Carbure-docs (French **and** English, see
   [Specifications and documentation](#specifications-and-documentation)).

@@ -9,7 +9,6 @@ conf/*.ini
 !conf/prod.sample.ini
 tests
 CLAUDE.md
-TODO.md
 # Development tools (Composer: PHPStan, PHPUnit): the image has no Composer dependency
 vendor
 composer.json
