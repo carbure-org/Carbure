@@ -2,7 +2,7 @@
 
 Rules for coding agents and contributors on Carbure. Pending work: [TODO.md](TODO.md).
 The other repositories of `carbure-org` (Carbure-docs, Carbure-push, the mobile apps,
-carbure_ynh, Carbure-ScamPrint) follow the same conventions in their own `AGENTS.md`:
+carbure_ynh, Carbure-scamprint) follow the same conventions in their own `AGENTS.md`:
 change a shared rule (issues, branches, PRs, commits) in all of them.
 
 ## Project
