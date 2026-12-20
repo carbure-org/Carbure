@@ -148,6 +148,7 @@ function carbure_e2e_seed($demo = false)
  * sub-categories with their monthly budgets and rules, seasonal expenses (electricity in
  * winter, school canteen out of the summer, holidays in July), savings, a few purchases
  * left uncategorized and checked transactions except for the current month.
+ * A project tag, #vacances-ete, shows what tags are for.
  * The amounts vary from month to month but are the same at each reset.
  *
  * @param callable $exec Prepared statement runner: ($sql, $types, ...$params)
@@ -283,6 +284,17 @@ function carbure_demo_data(callable $exec)
             }
         }
     }
+
+    // An example tag: the summer holidays of July, a project across several categories
+    // (the trip, the restaurants and the fuel of the stay), already over so archived
+    // unless the current month is July
+    $year = (int)date('n') >= 7 ? (int)date('Y') : (int)date('Y') - 1;
+    $exec("INSERT INTO tag (name, color, start_date, end_date) VALUES ('vacances-ete', 'orange', ?, ?)",
+        "ss", "$year-07-01", "$year-07-31");
+    $exec("INSERT INTO transaction_tag (transaction_id, tag_id)
+           SELECT b.id, g.id FROM bank_transaction b JOIN tag g ON g.name = 'vacances-ete'
+           WHERE b.date BETWEEN ? AND ? AND (b.category = 20 OR (b.category IN (3, 12) AND b.date <= ?))",
+        "sss", "$year-07-01", "$year-07-31", "$year-07-18");
 
     // Insights of the month
     $insights = [
