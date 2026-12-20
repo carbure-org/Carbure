@@ -132,7 +132,16 @@ async function contrastReport(page, where) {
                 }
             }
             // The button and the elements inside it that have their own text
-            const measures = await button.evaluate((el, source) => {
+            const measures = await button.evaluate(async (el, source) => {
+                // Disabled since the check above (the tab reloads its data when it changed on the
+                // server): measured once enabled again, in the same task as this last check
+                const end = performance.now() + 2000;
+                while (el.matches(':disabled')) {
+                    if (performance.now() > end) {
+                        return [];
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 20));
+                }
                 const fn = new Function(`return (${source})`)();
                 return [el, ...el.querySelectorAll('*')].map(fn).filter(Boolean);
             }, measure.toString(), { timeout: 1000 }).catch(() => []);
