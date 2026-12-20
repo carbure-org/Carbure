@@ -24,6 +24,7 @@ import { createUserModule } from './modules/userModule.js';
 import { createProfileModule } from './modules/profileModule.js';
 import { createTrendsModule } from './modules/trendsModule.js';
 import { createTrendCategoriesModule } from './modules/trendCategoriesModule.js';
+import { createTrendTablesModule } from './modules/trendTablesModule.js';
 import { createRulesModule } from './modules/rulesModule.js';
 import { createSyncModule } from './modules/syncModule.js';
 import { createAccountsModule } from './modules/accountsModule.js';
@@ -115,6 +116,7 @@ const app = createApp({
         createProfileModule(() => apiService),
         createTrendsModule(() => apiService),
         createTrendCategoriesModule(() => apiService),
+        createTrendTablesModule(),
         createRulesModule(() => apiService),
         createSyncModule(() => apiService),
         createAccountsModule(() => apiService),

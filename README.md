@@ -52,6 +52,7 @@
 - 🎯 **Budgets mensuels** par catégorie, les sous-catégories s'additionnant dans leur parent,
   et le **flux du mois** : d'où vient l'argent, où il part.
 - 📈 **Tendances** sur 3, 6 ou 12 mois, comparées à la période précédente ou à l'an dernier.
+  Chaque graphique montre ses données en tableau, exportables en CSV ou Excel.
 - ✅ **Pointage** des transactions et 🔁 **opérations récurrentes** repérées toutes seules
   (salaire, loyer, abonnements).
 - 🔔 **Alertes** par notification push ou email : grosse dépense, règle choisie, budget presque

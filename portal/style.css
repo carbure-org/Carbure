@@ -3992,6 +3992,36 @@ button .material-icons {
     margin-left: auto;
 }
 
+/* Table button of a chart: on the right of the head, after the legend */
+.trends-chart-head > .trends-legend {
+    margin-left: auto;
+}
+
+.trends-chart-head > .trends-legend + .trend-chart-actions {
+    margin-left: 0;
+}
+
+.trends-chart-head > .trend-table-button {
+    flex-shrink: 0;
+}
+
+/* Modal of the data of a chart: wide enough for the categories, scrolled inside */
+.modal.modal-trend-table {
+    max-width: 880px;
+}
+
+.modal-trend-table .trends-table-wrapper {
+    margin-top: 0;
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.modal-trend-table .trends-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+}
+
 .trend-chart-add {
     display: flex;
     justify-content: center;

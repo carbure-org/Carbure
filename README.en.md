@@ -53,6 +53,7 @@
 - 🎯 **Monthly budgets** per category, subcategories adding up in their parent, and the
   **monthly flow**: where the money comes from and where it goes.
 - 📈 **Trends** over 3, 6 or 12 months, compared with the previous period or last year.
+  Each chart shows its data as a table, exportable to CSV or Excel.
 - ✅ **Check-off** of the transactions and 🔁 **recurring transactions** found on their own
   (salary, rent, subscriptions).
 - 🔔 **Alerts** by push notification or email: large expense, chosen rule, budget nearly

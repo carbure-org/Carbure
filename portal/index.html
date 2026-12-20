@@ -1265,6 +1265,10 @@
                                     <li><span class="swatch" style="background: var(--chart-current)"></span>{{ trendsPeriodLabels.current }}</li>
                                     <li><span class="swatch" style="background: var(--chart-compare)"></span>{{ trendsPeriodLabels.compare }}</li>
                                 </ul>
+                                <button class="btn-icon trend-table-button" @click="openTrendTable('comparison')" :title="t('trendTableShow')"
+                                        :aria-label="t('trendTableShowOf', { name: t('comparisonTitle') })">
+                                    <span class="material-icons" aria-hidden="true">table_view</span>
+                                </button>
                             </div>
                             <div class="comparison-rows">
                                 <div v-for="row in trendsComparison" :key="row.key" class="comparison-row">
@@ -1291,6 +1295,10 @@
                                     <li v-for="s in trendsSeries" :key="s.key"><span class="swatch" :style="{ background: s.color }"></span>{{ s.label }}</li>
                                     <li><span class="swatch line"></span>{{ t('trendsPlanned') }}</li>
                                 </ul>
+                                <button class="btn-icon trend-table-button" @click="openTrendTable('flows')" :title="t('trendTableShow')"
+                                        :aria-label="t('trendTableShowOf', { name: t('trendsFlowsTitle') })">
+                                    <span class="material-icons" aria-hidden="true">table_view</span>
+                                </button>
                             </div>
                             <div class="trends-chart" @mouseleave="trendsHover = null">
                                 <svg viewBox="0 0 960 300" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="t('trendsFlowsTitle')">
@@ -1328,6 +1336,10 @@
                                     <li><span class="swatch" style="background: #2a78d6"></span>{{ t('trendsSaved') }}</li>
                                     <li><span class="swatch" style="background: #e34948"></span>{{ t('trendsOverspent') }}</li>
                                 </ul>
+                                <button class="btn-icon trend-table-button" @click="openTrendTable('savings')" :title="t('trendTableShow')"
+                                        :aria-label="t('trendTableShowOf', { name: t('trendsSavingsTitle') })">
+                                    <span class="material-icons" aria-hidden="true">table_view</span>
+                                </button>
                             </div>
                             <div class="trends-chart" @mouseleave="trendsHover = null">
                                 <svg viewBox="0 0 960 200" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="t('trendsSavingsTitle')">
@@ -1356,6 +1368,10 @@
                                     <li><span class="swatch" style="background: #2a78d6"></span>{{ t('trendsSavingsRate') }}</li>
                                     <li><span class="swatch line"></span>{{ t('trendsAverageRate', { rate: trendsStats.savingsRate }) }}</li>
                                 </ul>
+                                <button class="btn-icon trend-table-button" @click="openTrendTable('rate')" :title="t('trendTableShow')"
+                                        :aria-label="t('trendTableShowOf', { name: t('trendsSavingsRateTitle') })">
+                                    <span class="material-icons" aria-hidden="true">table_view</span>
+                                </button>
                             </div>
                             <div class="trends-chart" @mouseleave="trendsHover = null">
                                 <svg viewBox="0 0 960 200" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="t('trendsSavingsRateTitle')">
@@ -1405,6 +1421,10 @@
                                             <span class="material-icons" aria-hidden="true">{{ kind.icon }}</span>{{ t(kind.label) }}
                                         </button>
                                     </div>
+                                    <button class="btn-icon trend-table-button" @click="openTrendTable('categories')" :title="t('trendTableShow')"
+                                            :aria-label="t('trendTableShowOf', { name: t('trendCategoriesTitle') })">
+                                        <span class="material-icons" aria-hidden="true">table_view</span>
+                                    </button>
                                 </div>
                             </div>
                             <div v-if="trendCategoryItems.length" class="trend-category-filter">
@@ -1462,19 +1482,25 @@
                                     <li><span class="swatch average"></span>{{ t('trendChartAverage', { amount: formatAmount(chart.geometry.average) + ' ' + currencySymbol }) }}</li>
                                     <li v-if="chart.geometry.hasPlanned"><span class="swatch line"></span>{{ t('trendsPlanned') }}</li>
                                 </ul>
-                                <div v-if="isAdmin" class="trend-chart-actions">
-                                    <button class="btn-icon" @click="moveTrendChart(chart, -1)" :disabled="savingTrendCharts || trendCharts[0].key === chart.key"
-                                            :title="t('trendChartUp')" :aria-label="t('trendChartUp') + ' ' + trendChartTitle(chart).name">
-                                        <span class="material-icons" aria-hidden="true">arrow_upward</span>
+                                <div class="trend-chart-actions">
+                                    <button class="btn-icon trend-table-button" @click="openTrendTable(chart.key)" :title="t('trendTableShow')"
+                                            :aria-label="t('trendTableShowOf', { name: trendChartTitle(chart).name })">
+                                        <span class="material-icons" aria-hidden="true">table_view</span>
                                     </button>
-                                    <button class="btn-icon" @click="moveTrendChart(chart, 1)" :disabled="savingTrendCharts || trendCharts[trendCharts.length - 1].key === chart.key"
-                                            :title="t('trendChartDown')" :aria-label="t('trendChartDown') + ' ' + trendChartTitle(chart).name">
-                                        <span class="material-icons" aria-hidden="true">arrow_downward</span>
-                                    </button>
-                                    <button class="btn-icon" @click="removeTrendChart(chart)" :disabled="savingTrendCharts"
-                                            :title="t('trendChartRemove')" :aria-label="t('trendChartRemove') + ' ' + trendChartTitle(chart).name">
-                                        <span class="material-icons" aria-hidden="true">delete</span>
-                                    </button>
+                                    <template v-if="isAdmin">
+                                        <button class="btn-icon" @click="moveTrendChart(chart, -1)" :disabled="savingTrendCharts || trendCharts[0].key === chart.key"
+                                                :title="t('trendChartUp')" :aria-label="t('trendChartUp') + ' ' + trendChartTitle(chart).name">
+                                            <span class="material-icons" aria-hidden="true">arrow_upward</span>
+                                        </button>
+                                        <button class="btn-icon" @click="moveTrendChart(chart, 1)" :disabled="savingTrendCharts || trendCharts[trendCharts.length - 1].key === chart.key"
+                                                :title="t('trendChartDown')" :aria-label="t('trendChartDown') + ' ' + trendChartTitle(chart).name">
+                                            <span class="material-icons" aria-hidden="true">arrow_downward</span>
+                                        </button>
+                                        <button class="btn-icon" @click="removeTrendChart(chart)" :disabled="savingTrendCharts"
+                                                :title="t('trendChartRemove')" :aria-label="t('trendChartRemove') + ' ' + trendChartTitle(chart).name">
+                                            <span class="material-icons" aria-hidden="true">delete</span>
+                                        </button>
+                                    </template>
                                 </div>
                             </div>
                             <div class="trends-chart" @mouseleave="trendChartHover = null">
@@ -4221,6 +4247,46 @@
                     <button type="submit" form="trend-chart-form" :disabled="savingTrendCharts">
                         <span class="material-icons" aria-hidden="true">check_circle</span>
                         {{ t('trendChartAddButton') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data of a trends chart: table, CSV and Excel exports -->
+        <div v-if="trendTable" class="modal-overlay" @click.self="closeTrendTable">
+            <div class="modal modal-form modal-trend-table" role="dialog" aria-modal="true" aria-labelledby="modal-title-trend-table">
+                <div class="modal-header">
+                    <span class="material-icons" aria-hidden="true">table_view</span>
+                    <h3 id="modal-title-trend-table">{{ trendTable.title }}</h3>
+                    <button class="modal-close" @click="closeTrendTable" :aria-label="t('close')">
+                        <span class="material-icons" aria-hidden="true">close</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p v-if="!trendTable.rows.length" class="trends-empty">{{ t('trendTableEmpty') }}</p>
+                    <div v-else class="trends-table-wrapper" tabindex="0" role="region" :aria-label="trendTable.title">
+                        <table class="trends-table trend-data-table">
+                            <thead>
+                                <tr>
+                                    <th v-for="(column, i) in trendTable.columns" :key="i" scope="col">{{ column.label }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, r) in trendTable.rows" :key="r">
+                                    <td v-for="(column, i) in trendTable.columns" :key="i">{{ trendTableCell(row[i], column.type) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" @click="exportTrendTable('csv')" :disabled="exportingTrendTable || !trendTable.rows.length">
+                        <span class="material-icons" aria-hidden="true">download</span>
+                        {{ t('trendTableCsv') }}
+                    </button>
+                    <button @click="exportTrendTable('xlsx')" :disabled="exportingTrendTable || !trendTable.rows.length">
+                        <span class="material-icons" aria-hidden="true">download</span>
+                        {{ t('trendTableExcel') }}
                     </button>
                 </div>
             </div>

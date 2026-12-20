@@ -1,4 +1,5 @@
 // Trends tab: key figures, period, comparison, charts and table
+const fs = require('node:fs/promises');
 const { test, expect, tr, openTab, euros, pickCategory } = require('../fixtures');
 
 test('shows the trends of the last 12 months', async ({ userPage: page }) => {
@@ -174,4 +175,51 @@ test('filters the categories of the chart, the choices are kept', async ({ userP
     await expect(card.getByRole('button', { name: tr('trendsKindLines') })).toHaveAttribute('aria-pressed', 'true');
     await expect(rent).toHaveAttribute('aria-pressed', 'false');
     await expect(card.locator('.category-line')).toHaveCount(1);
+});
+
+test('shows the data of each chart as a table and exports it to CSV or Excel (#681)', async ({ userPage: page, api }) => {
+    await api.put('/api/budget/trends/charts', { data: { charts: [{ type: 'category', id: 1 }] } });
+    await openTab(page, tr('tabTrends'));
+
+    // Flows: a row per month of the period, oldest first
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
+    const dialog = page.getByRole('dialog', { name: tr('trendsFlowsTitle') });
+    await expect(dialog.locator('tbody tr')).toHaveCount(12);
+    await expect(dialog.locator('thead th')).toHaveText([tr('monthLabel'), tr('trendsCredit'), tr('trendsDebit'),
+        tr('trendsOffBudget'), tr('trendsPlanned'), tr('trendsSavings'), `${tr('trendsSavingsRate')} (%)`]);
+
+    const csv = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: tr('trendTableCsv') }).click();
+    const csvFile = await csv;
+    expect(csvFile.suggestedFilename()).toMatch(/^carbure-[a-z-]+-\d{4}-\d{2}_\d{4}-\d{2}\.csv$/);
+    const text = (await fs.readFile(await csvFile.path(), 'utf8')).replace(/^\uFEFF/, '');
+    const lines = text.trim().split('\r\n');
+    expect(lines).toHaveLength(13);
+    expect(lines[0].split(';')[0]).toBe(tr('monthLabel'));
+    // This month: 500 put aside
+    expect(lines[12]).toContain(';500,00;');
+
+    const xlsx = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: tr('trendTableExcel') }).click();
+    const xlsxFile = await xlsx;
+    expect(xlsxFile.suggestedFilename()).toMatch(/\.xlsx$/);
+    const bytes = await fs.readFile(await xlsxFile.path());
+    // A ZIP (OOXML workbook)
+    expect(bytes.subarray(0, 2).toString()).toBe('PK');
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // By category: a column per category shown, then the total
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendCategoriesTitle') }) }).click();
+    const categories = page.getByRole('dialog', { name: tr('trendCategoriesTitle') });
+    await expect(categories.locator('thead th')).toHaveText([tr('monthLabel'), 'Logement', 'Alimentation', tr('trendCategoriesTotal')]);
+    await expect(categories.locator('tbody tr').last()).toContainText(euros(1077.40).replace(/\s*€$/, ''));
+    await categories.getByRole('button', { name: tr('close') }).click();
+
+    // A custom chart: its amount and its budget, month by month
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: 'Alimentation' }) }).click();
+    const food = page.getByRole('dialog', { name: 'Alimentation' });
+    await expect(food.locator('thead th')).toHaveText([tr('monthLabel'), tr('trendChartAmount'), tr('trendsPlanned')]);
+    await expect(food.locator('tbody tr').last()).toContainText(euros(127.4).replace(/\s*€$/, ''));
 });

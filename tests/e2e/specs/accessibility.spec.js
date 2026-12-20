@@ -692,6 +692,13 @@ test('the custom charts of the trends, their range and their modal are readable'
     await dialog.getByRole('combobox', { name: tr('trendChartType') }).selectOption('insight');
     await expect(dialog.getByRole('combobox', { name: tr('trendChartInsight') })).toBeVisible();
     problems.push(...await contrastProblems(page, tr('trendChartInsight')));
+    await dialog.getByRole('button', { name: tr('cancel') }).click();
+
+    // The data of a chart as a table, with its export buttons (#681)
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
+    const table = page.getByRole('dialog', { name: tr('trendsFlowsTitle') });
+    await expect(table.locator('tbody tr').first()).toBeVisible();
+    problems.push(...await contrastProblems(page, tr('trendTableShow')));
 
     expect(problems).toEqual([]);
 });

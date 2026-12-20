@@ -415,5 +415,8 @@ keeps track of what was done).
       them in the iOS Trends screen, and expose the series to the MCP `get_trends` tool.
 - [ ] Translations of the custom charts, custom range and "By category" chart of the Trends
       tab (`trendChart*`, `trendCategories*`, `trendsKind*`, `trendsChartKind`,
-      `trendsCustomRange`, `trendsFrom`, `trendsTo`, `trendsApplyRange`, `trendsRangeInvalid`)
+      `trendsCustomRange`, `trendsFrom`, `trendsTo`, `trendsApplyRange`, `trendsRangeInvalid`,
+      `trendTable*` of the data tables and their exports, #681)
       in `de`, `es`, `it`, `pt`: to be proofread by native speakers.
+- [ ] Trends tab (#681): the table under the charts ("Show data as a table") repeats the
+      table of the flows chart, now one button away: remove it if no one misses it.
