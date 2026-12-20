@@ -5,7 +5,7 @@
 # temporary packages, the final image only keeps what runs Carbure.
 
 # --- woob and its Python dependencies, built apart --------------------------------
-FROM php:8.5.13-fpm-alpine AS woob
+FROM php:8.6.1-fpm-alpine AS woob
 
 ARG WOOB_VERSION=3.7
 
@@ -30,10 +30,12 @@ RUN python3 -m venv /opt/woob \
 
 # --- Carbure ---------------------------------------------------------------------
 # PHP 8.5.12 at least: earlier versions are vulnerable to PHP2Shell (CVE-2026-109618, CVE-2026-109619)
-FROM php:8.5.13-fpm-alpine
+FROM php:8.6.1-fpm-alpine
 
 # Version of Carbure (the release tag), shown in the portal footer and by /api/health
 ARG CARBURE_VERSION=dev
+# APCu, the PHP cache extension (5.2.0 at least: earlier versions do not build on PHP 8.6)
+ARG APCU_VERSION=5.2.0
 
 LABEL org.opencontainers.image.title="Carbure" \
       org.opencontainers.image.version="${CARBURE_VERSION}" \
@@ -43,18 +45,21 @@ LABEL org.opencontainers.image.title="Carbure" \
 
 # nginx, Python for woob (with the libraries of its compiled dependencies), gpgv (woob
 # checks the signature of the bank modules it downloads: without it, they are installed
-# unchecked), and the PHP extensions mysqli and APCu (built with temporary packages,
-# removed afterwards);
+# unchecked), and the PHP extensions mysqli, mbstring and APCu (built with temporary packages,
+# removed afterwards; the PHP 8.6 images no longer ship mbstring, which needs oniguruma, nor
+# pecl: APCu is built from its PECL archive);
 # the packages of the base image are upgraded to the security fixes released since
 # hadolint ignore=DL3017,DL3018
 RUN apk upgrade --no-cache \
-    && apk add --no-cache nginx python3 curl ca-certificates gpgv libffi libxml2 libxslt libjpeg-turbo zlib libstdc++ \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
-    && docker-php-ext-install mysqli \
-    && pecl install apcu \
-    && docker-php-ext-enable apcu \
+    && apk add --no-cache nginx python3 curl ca-certificates gpgv libffi libxml2 libxslt libjpeg-turbo zlib libstdc++ oniguruma \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers oniguruma-dev \
+    && mkdir -p /usr/src/php/ext/apcu \
+    && curl -fsSL -o /tmp/apcu.tgz "https://pecl.php.net/get/apcu-${APCU_VERSION}.tgz" \
+    && tar -xzf /tmp/apcu.tgz --strip-components=1 -C /usr/src/php/ext/apcu \
+    && rm /tmp/apcu.tgz \
+    && docker-php-ext-install mysqli mbstring apcu \
     && apk del .build-deps \
-    && rm -rf /tmp/pear \
+    && php -r 'exit(extension_loaded("mbstring") && extension_loaded("apcu") ? 0 : 1);' \
     && mkdir -p /run/nginx \
     && ln -sf /dev/stdout /var/log/nginx/access.log \
     && ln -sf /dev/stderr /var/log/nginx/error.log
