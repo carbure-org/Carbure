@@ -12,7 +12,7 @@ test('shows the trends of the last 12 months', async ({ userPage: page }) => {
     await expect(page.getByRole('img', { name: tr('trendsFlowsTitle') })).toBeVisible();
     await expect(page.getByRole('img', { name: tr('trendsSavingsTitle') })).toBeVisible();
 
-    await page.getByRole('button', { name: tr('trendsShowTable') }).click();
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
     await expect(page.locator('.trends-table tbody tr')).toHaveCount(12);
 });
 
@@ -27,7 +27,7 @@ test('changes the period and compares it', async ({ userPage: page }) => {
     await expect(page.getByRole('heading', { name: tr('comparisonTitle') })).toBeVisible();
     await expect(page.locator('.comparison-row').first()).toBeVisible();
 
-    await page.getByRole('button', { name: tr('trendsShowTable') }).click();
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
     await expect(page.locator('.trends-table tbody tr')).toHaveCount(3);
 });
 
@@ -46,18 +46,20 @@ test('chooses a custom range of months, an invalid one is refused', async ({ use
     await page.getByLabel(tr('trendsTo'), { exact: true }).fill(month(1));
     await page.getByRole('button', { name: tr('trendsApplyRange') }).click();
     await expect(page.getByRole('heading', { name: tr('trendsTitle', { months: 36 }) })).toBeVisible();
-    await page.getByRole('button', { name: tr('trendsShowTable') }).click();
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
     await expect(page.locator('.trends-table tbody tr')).toHaveCount(36);
-    // Newest first: from last month back to 36 months ago
-    const label = offset => new Intl.DateTimeFormat('fr', { month: 'short', year: '2-digit' })
+        const label = offset => new Intl.DateTimeFormat('fr', { month: 'short', year: '2-digit' })
         .format(new Date(now.getFullYear(), now.getMonth() - offset, 1));
-    await expect(page.locator('.trends-table tbody tr').first()).toContainText(label(1));
-    await expect(page.locator('.trends-table tbody tr').last()).toContainText(label(36));
+    // Oldest first: from 36 months ago to last month
+    await expect(page.locator('.trends-table tbody tr').first()).toContainText(label(36));
+    await expect(page.locator('.trends-table tbody tr').last()).toContainText(label(1));
+    await page.keyboard.press('Escape');
 
     // The first month after the last one
     await page.getByLabel(tr('trendsFrom'), { exact: true }).fill(month(0));
     await page.getByRole('button', { name: tr('trendsApplyRange') }).click();
     await expect(page.locator('.toast')).toContainText(tr('trendsRangeInvalid', { months: 240 }));
+    await page.getByRole('button', { name: tr('trendTableShowOf', { name: tr('trendsFlowsTitle') }) }).click();
     await expect(page.locator('.trends-table tbody tr')).toHaveCount(36);
 });
 

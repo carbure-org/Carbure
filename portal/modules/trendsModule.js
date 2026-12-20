@@ -244,7 +244,6 @@ export function createTrendsModule(getApiService) {
                 trendsHover: null,
                 // Chart showing its tooltip: 'flows' or 'rate'
                 trendsHoverChart: 'flows',
-                showTrendsTable: false,
                 // Custom charts: {type, id, name, icon, color, key, series, loading}
                 trendCharts: [],
                 // Month under the pointer in a custom chart: {key, index}

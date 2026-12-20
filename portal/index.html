@@ -1538,35 +1538,6 @@
                             </button>
                         </div>
 
-                        <!-- Table view -->
-                        <section class="trends-card">
-                            <button class="btn-secondary trends-table-toggle" @click="showTrendsTable = !showTrendsTable" :aria-expanded="showTrendsTable ? 'true' : 'false'">
-                                <span class="material-icons" aria-hidden="true">{{ showTrendsTable ? 'expand_less' : 'table_chart' }}</span>
-                                {{ showTrendsTable ? t('trendsHideTable') : t('trendsShowTable') }}
-                            </button>
-                            <div v-if="showTrendsTable" class="trends-table-wrapper">
-                                <table class="trends-table">
-                                    <thead>
-                                        <tr>
-                                            <th>{{ t('monthLabel') }}</th>
-                                            <th v-for="s in trendsSeries" :key="s.key">{{ s.label }}</th>
-                                            <th>{{ t('trendsPlanned') }}</th>
-                                            <th>{{ t('trendsSavings') }}</th>
-                                            <th>{{ t('trendsSavingsRate') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="m in [...trends].reverse()" :key="m.month">
-                                            <td>{{ formatMonth(m.month) }}</td>
-                                            <td v-for="s in trendsSeries" :key="s.key">{{ formatAmount(m[s.key]) }}</td>
-                                            <td>{{ formatAmount(m.planned) }}</td>
-                                            <td :class="m.savings >= 0 ? 'positive' : 'negative'">{{ formatAmount(m.savings) }}</td>
-                                            <td>{{ monthSavingsRate(m) === null ? '–' : monthSavingsRate(m) + ' %' }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </section>
                     </div>
                 </div>
 
