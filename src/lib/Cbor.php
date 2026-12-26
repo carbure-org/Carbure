@@ -21,6 +21,9 @@ final class Cbor {
     /** Nested arrays/maps accepted (a COSE key and an attested credential data stay shallow) */
     private const MAX_DEPTH = 16;
 
+    /** Bytes of the length that follows the initial byte, per additional information */
+    private const LENGTH_SIZES = [24 => 1, 25 => 2, 26 => 4, 27 => 8];
+
     /** A single item is never larger than this (bytes of the whole input, defensive bound) */
     private const MAX_LENGTH = 1024 * 1024;
 
@@ -75,29 +78,46 @@ final class Cbor {
     }
 
     /**
+     * A string takes its length in bytes, an array or a map at least one byte per item:
+     * never more than what is left (no huge allocation nor loop).
+     *
+     * @param string $bytes  The whole input
+     * @param int    $pos    Position of the content of the item
+     * @param int    $length Its length (bytes) or count (items, entries)
+     * @return void
+     * @throws InvalidArgumentException If larger than the bytes left
+     */
+    private static function checkFits(string $bytes, int $pos, int $length): void
+    {
+        if ($length > strlen($bytes) - $pos) {
+            throw new InvalidArgumentException("CBOR length larger than the input");
+        }
+    }
+
+    /**
      * The length (or value, for an integer) encoded by the additional information.
      *
      * @param string $bytes      The whole input
      * @param int    $pos        Position right after the initial byte
      * @param int    $additional Additional information (0-27)
-     * @return array{0: int, 1: int} The length/value, and the position right after it
-     * @throws InvalidArgumentException If truncated or using a reserved encoding
+     * @return array{0: int, 1: int} The length/value (never negative), and the position right after it
+     * @throws InvalidArgumentException If truncated, using a reserved encoding, or larger
+     *                                  than a PHP integer (8 bytes with the top bit set)
      */
     private static function readLength(string $bytes, int $pos, int $additional): array
     {
         if ($additional < 24) {
             return [$additional, $pos];
         }
-        $size = match ($additional) {
-            24 => 1,
-            25 => 2,
-            26 => 4,
-            27 => 8,
-            31 => throw new InvalidArgumentException("Indefinite-length CBOR items are not supported"),
-            default => throw new InvalidArgumentException("Reserved CBOR additional information"),
-        };
+        if ($additional === 31) {
+            throw new InvalidArgumentException("Indefinite-length CBOR items are not supported");
+        }
+        $size = self::LENGTH_SIZES[$additional] ?? throw new InvalidArgumentException("Reserved CBOR additional information");
         if ($pos + $size > strlen($bytes)) {
             throw new InvalidArgumentException("Truncated CBOR length");
+        }
+        if ($size === 8 && ord($bytes[$pos]) >= 0x80) {
+            throw new InvalidArgumentException("CBOR integer too large");
         }
         $value = 0;
         for ($i = 0; $i < $size; $i++) {
@@ -113,13 +133,11 @@ final class Cbor {
      * @param int    $pos    Position of its content
      * @param int    $length Its length
      * @return array{0: string, 1: int} The bytes, and the position right after them
-     * @throws InvalidArgumentException If truncated
+     * @throws InvalidArgumentException If longer than the bytes left
      */
     private static function readBytes(string $bytes, int $pos, int $length): array
     {
-        if ($pos + $length > strlen($bytes)) {
-            throw new InvalidArgumentException("Truncated CBOR byte string");
-        }
+        self::checkFits($bytes, $pos, $length);
         return [substr($bytes, $pos, $length), $pos + $length];
     }
 
@@ -150,6 +168,7 @@ final class Cbor {
      */
     private static function decodeArray(string $bytes, int $pos, int $length, int $depth): array
     {
+        self::checkFits($bytes, $pos, $length);
         $items = [];
         for ($i = 0; $i < $length; $i++) {
             [$item, $pos] = self::decodeAt($bytes, $pos, $depth + 1);
@@ -171,6 +190,7 @@ final class Cbor {
      */
     private static function decodeMap(string $bytes, int $pos, int $length, int $depth): array
     {
+        self::checkFits($bytes, $pos, $length);
         $map = [];
         for ($i = 0; $i < $length; $i++) {
             [$key, $pos] = self::decodeAt($bytes, $pos, $depth + 1);

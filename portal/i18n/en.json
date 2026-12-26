@@ -1290,6 +1290,8 @@
     "passkeyHelp": "A passkey lets you log in without typing anything: your device (fingerprint, face or PIN) confirms it is you.",
     "passkeyEmpty": "No passkey.",
     "passkeyNameLabel": "Name",
+    "passkeyPassword": "Your password",
+    "passkeyConfirmHelp": "Confirm your identity to add a passkey; an email will tell you about it.",
     "passkeyAddButton": "Add a passkey",
     "passkeyAddedToast": "Passkey added",
     "passkeyDeletedToast": "Passkey deleted",

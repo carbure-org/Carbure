@@ -27,12 +27,13 @@ final class SoftwareAuthenticator
     public readonly string $alg;
 
     /**
-     * @param string $alg "ES256" or "RS256"
+     * @param string $alg                "ES256" or "RS256"
+     * @param int    $credentialIdLength Bytes of its credential id (32, as real authenticators)
      */
-    public function __construct(string $alg = 'ES256')
+    public function __construct(string $alg = 'ES256', int $credentialIdLength = 32)
     {
         $this->alg = $alg;
-        $this->credentialId = random_bytes(32);
+        $this->credentialId = random_bytes($credentialIdLength);
         if ($alg === 'ES256') {
             $this->privateKey = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
             $details = openssl_pkey_get_details($this->privateKey);

@@ -1290,6 +1290,8 @@
     "passkeyHelp": "Mit einem Passkey können Sie sich anmelden, ohne etwas einzugeben: Ihr Gerät (Fingerabdruck, Gesicht oder PIN) bestätigt, dass Sie es sind.",
     "passkeyEmpty": "Kein Passkey.",
     "passkeyNameLabel": "Name",
+    "passkeyPassword": "Ihr Passwort",
+    "passkeyConfirmHelp": "Bestätigen Sie Ihre Identität, um einen Passkey hinzuzufügen; eine E-Mail informiert Sie darüber.",
     "passkeyAddButton": "Passkey hinzufügen",
     "passkeyAddedToast": "Passkey hinzugefügt",
     "passkeyDeletedToast": "Passkey gelöscht",

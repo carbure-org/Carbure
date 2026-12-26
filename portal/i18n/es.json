@@ -1290,6 +1290,8 @@
     "passkeyHelp": "Una passkey permite iniciar sesión sin escribir nada: su dispositivo (huella, rostro o PIN) confirma que es usted.",
     "passkeyEmpty": "Ninguna passkey.",
     "passkeyNameLabel": "Nombre",
+    "passkeyPassword": "Tu contraseña",
+    "passkeyConfirmHelp": "Confirma tu identidad para añadir una passkey; un correo te avisará.",
     "passkeyAddButton": "Añadir una passkey",
     "passkeyAddedToast": "Passkey añadida",
     "passkeyDeletedToast": "Passkey eliminada",

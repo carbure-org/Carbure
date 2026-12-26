@@ -1290,6 +1290,8 @@
     "passkeyHelp": "Una passkey permette di accedere senza digitare nulla: il tuo dispositivo (impronta, volto o PIN) conferma che sei tu.",
     "passkeyEmpty": "Nessuna passkey.",
     "passkeyNameLabel": "Nome",
+    "passkeyPassword": "La tua password",
+    "passkeyConfirmHelp": "Conferma la tua identità per aggiungere una passkey; un'email ti avviserà.",
     "passkeyAddButton": "Aggiungi una passkey",
     "passkeyAddedToast": "Passkey aggiunta",
     "passkeyDeletedToast": "Passkey eliminata",

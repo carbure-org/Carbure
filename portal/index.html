@@ -3228,8 +3228,19 @@
                                     <label for="passkey-name">{{ t('passkeyNameLabel') }}</label>
                                     <input id="passkey-name" type="text" v-model="passkeyName" maxlength="100" :disabled="passkeyBusy" />
                                 </div>
+                                <p class="rules-help">{{ t('passkeyConfirmHelp') }}</p>
+                                <div class="form-group">
+                                    <label for="passkey-password">{{ t('passkeyPassword') }}</label>
+                                    <input id="passkey-password" type="password" v-model="passkeyPassword" required
+                                           autocomplete="current-password" :disabled="passkeyBusy" />
+                                </div>
+                                <div v-if="mfaStatus && mfaStatus.enabled" class="form-group">
+                                    <label for="passkey-code">{{ t('mfaCode') }}</label>
+                                    <input id="passkey-code" type="text" v-model="passkeyCode" required inputmode="numeric"
+                                           autocomplete="one-time-code" spellcheck="false" maxlength="20" :disabled="passkeyBusy" />
+                                </div>
                                 <div class="mfa-actions">
-                                    <button type="submit" :disabled="passkeyBusy">
+                                    <button type="submit" :disabled="passkeyBusy || !passkeyPassword">
                                         <span class="material-icons" aria-hidden="true">add</span>
                                         {{ t('passkeyAddButton') }}
                                     </button>

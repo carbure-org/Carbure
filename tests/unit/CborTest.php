@@ -90,6 +90,43 @@ class CborTest extends TestCase
         Cbor::decode("\x19\x01");
     }
 
+    public function testEightByteIntegerAboveThePhpRangeIsRefused()
+    {
+        // 2^63: would overflow a PHP integer into a negative value
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('too large');
+        Cbor::decode("\x1b\x80\x00\x00\x00\x00\x00\x00\x00");
+    }
+
+    public function testLargestEightByteIntegerIsDecoded()
+    {
+        $this->assertSame([PHP_INT_MAX, 9], Cbor::decode("\x1b\x7f\xff\xff\xff\xff\xff\xff\xff"));
+        $this->assertSame([PHP_INT_MIN, 9], Cbor::decode("\x3b\x7f\xff\xff\xff\xff\xff\xff\xff"));
+    }
+
+    /**
+     * Strings, arrays and maps claiming more than the bytes left
+     *
+     * @return array<string, array{string}>
+     */
+    public static function oversizedLengths(): array
+    {
+        return [
+            'byte string of 2^62 bytes' => ["\x5b\x40\x00\x00\x00\x00\x00\x00\x00"],
+            'text string of 5 bytes, 4 left' => ["\x65abcd"],
+            'array of 2^32 - 1 items' => ["\x9a\xff\xff\xff\xff\x00"],
+            'map of 3 entries, 2 bytes left' => ["\xa3\x01\x02"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oversizedLengths')]
+    public function testLengthOrCountLargerThanTheInputIsRefused(string $bytes)
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('larger than the input');
+        Cbor::decode($bytes);
+    }
+
     public function testIndefiniteLengthIsRefused()
     {
         $this->expectException(InvalidArgumentException::class);

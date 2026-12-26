@@ -3,7 +3,9 @@
 use Carbure\Lib\Base64Url;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\ApiError;
 use Carbure\Lib\SignedToken;
+use Carbure\Lib\Totp;
 use Carbure\Resources\Mfa;
 use Carbure\Resources\Passkey;
 use Carbure\Resources\System;
@@ -22,6 +24,7 @@ class PasskeyTest extends DatabaseTestCase
     {
         Config::set('mfa_required', '');
         $this->setAvailable(null);
+        FakeSmtpServer::unconfigure();
         parent::tearDown();
     }
 
@@ -39,7 +42,7 @@ class PasskeyTest extends DatabaseTestCase
     private function registerPasskey(int $userId, SoftwareAuthenticator $authenticator, string $name = 'Test key'): array
     {
         $this->loginAs($userId);
-        $options = Passkey::registerOptions();
+        $options = Passkey::registerOptions('userpass');
         $challenge = Base64Url::decode($options['challenge']);
         $response = $authenticator->register($challenge, self::ORIGIN, self::RP_ID);
         $created = Passkey::register($options['challenge_token'], $authenticator->registrationCredential($response), $name);
@@ -77,6 +80,50 @@ class PasskeyTest extends DatabaseTestCase
         $this->assertSame([], Passkey::list());
     }
 
+    public function testTheUserIsWarnedOfANewPasskey()
+    {
+        FakeSmtpServer::start();
+        $this->registerPasskey(self::USER, new SoftwareAuthenticator('ES256'));
+
+        // Whatever his notification preferences
+        $messages = FakeSmtpServer::messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame(['user@example.com'], $messages[0]['to']);
+        $this->assertStringContainsString('A passkey was added to your Carbure account', quoted_printable_decode($messages[0]['data']));
+    }
+
+    public function testRegistrationAsksThePassword()
+    {
+        $this->loginAs(self::USER);
+        foreach ([[null, 400, 'password_required'], ['wrong', 403, 'current_password_invalid']] as [$password, $status, $code]) {
+            try {
+                Passkey::registerOptions($password);
+                $this->fail('Registration options without the right password');
+            } catch (ApiError $e) {
+                $this->assertSame($status, $e->getCode());
+                $this->assertSame($code, $e->getErrorCode());
+            }
+        }
+    }
+
+    public function testRegistrationAsksTheCodeOfTheAuthenticatorWhenEnabled()
+    {
+        $this->loginAs(self::USER);
+        $secret = Mfa::setup()['secret'];
+        Mfa::enable(Totp::code($secret, time()));
+        Db::execute("UPDATE user_mfa SET last_step = NULL WHERE user_id = ?", "i", self::USER);
+
+        foreach ([[null, 'mfa_code_required'], ['000000', 'mfa_code_invalid']] as [$code, $error]) {
+            try {
+                Passkey::registerOptions('userpass', $code);
+                $this->fail('Registration options without the right code');
+            } catch (ApiError $e) {
+                $this->assertSame($error, $e->getErrorCode());
+            }
+        }
+        $this->assertArrayHasKey('challenge_token', Passkey::registerOptions('userpass', Totp::code($secret, time())));
+    }
+
     public function testLoginOpensSessionAndUpdatesCounters()
     {
         $authenticator = new SoftwareAuthenticator('ES256');
@@ -87,7 +134,7 @@ class PasskeyTest extends DatabaseTestCase
 
         $this->assertSame(2, $session['sub']);
         $this->assertSame('user', $session['username']);
-        $this->assertNotEmpty($session['token']);
+        $this->assertTrue($session['cookie']);
 
         $row = Db::queryOne("SELECT sign_count, last_used_at FROM user_passkey WHERE id = ?", "i", $created['id']);
         $this->assertSame(1, (int)$row['sign_count']);
@@ -114,7 +161,7 @@ class PasskeyTest extends DatabaseTestCase
     public function testReplayedRegistrationIsRefused()
     {
         $this->loginAs(self::USER);
-        $options = Passkey::registerOptions();
+        $options = Passkey::registerOptions('userpass');
         $challenge = Base64Url::decode($options['challenge']);
         $authenticator = new SoftwareAuthenticator('ES256');
         $response = $authenticator->register($challenge, self::ORIGIN, self::RP_ID);
@@ -132,7 +179,7 @@ class PasskeyTest extends DatabaseTestCase
     public function testRegisterTokenNotAcceptedForLogin()
     {
         $this->loginAs(self::USER);
-        $registerOptions = Passkey::registerOptions();
+        $registerOptions = Passkey::registerOptions('userpass');
         unset($_SERVER['HTTP_AUTHORIZATION']);
 
         $authenticator = new SoftwareAuthenticator('ES256');
@@ -210,13 +257,13 @@ class PasskeyTest extends DatabaseTestCase
     public function testSameCredentialRegisteredTwiceIsRefused()
     {
         $this->loginAs(self::USER);
-        $options = Passkey::registerOptions();
+        $options = Passkey::registerOptions('userpass');
         $challenge = Base64Url::decode($options['challenge']);
         $authenticator = new SoftwareAuthenticator('ES256');
         $response = $authenticator->register($challenge, self::ORIGIN, self::RP_ID);
         Passkey::register($options['challenge_token'], $authenticator->registrationCredential($response), 'First');
 
-        $second = Passkey::registerOptions();
+        $second = Passkey::registerOptions('userpass');
         $secondChallenge = Base64Url::decode($second['challenge']);
         $secondResponse = $authenticator->register($secondChallenge, self::ORIGIN, self::RP_ID);
 
@@ -278,7 +325,7 @@ class PasskeyTest extends DatabaseTestCase
 
         $this->assertSame(2, $session['sub']);
         $this->assertArrayNotHasKey('mfa', $session);
-        $this->assertNotEmpty($session['token']);
+        $this->assertTrue($session['cookie']);
     }
 
     public function testAdministratorResetRemovesThePasskeys()
@@ -319,7 +366,7 @@ class PasskeyTest extends DatabaseTestCase
             $this->assertSame(409, $e->getCode());
         }
         try {
-            Passkey::registerOptions();
+            Passkey::registerOptions('userpass');
             $this->fail('registerOptions answered before the migration');
         } catch (Error $e) {
             $this->assertSame(409, $e->getCode());
