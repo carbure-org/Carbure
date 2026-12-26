@@ -192,7 +192,8 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - Every string via `t('key')`; add each key in **all 6** `portal/i18n/*.json`
   (fr, en, de, es, it, pt; same `{placeholders}`). Plurals: `<key>_one` / `<key>_other`,
   called with `t('key', { count })`, never "(s)". `tests/portal/i18n.test.mjs` checks
-  parity, used and unused keys.
+  parity, used and unused keys. The notifications and emails written by the server
+  (`src/lib/Messages.php`) are there too, in the object `serverMessages`.
 - Any added/changed feature gets a Playwright spec in `tests/e2e/specs/` (data: `seed.php`).
 - Accessibility (WCAG 2.2 AA) is mandatory: text contrast ≥ 4.5:1 (icons 3:1) at rest,
   on hover and on focus — never lower it with `opacity` or a grey label on a colored

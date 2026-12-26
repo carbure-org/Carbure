@@ -446,6 +446,12 @@ const INDIRECT_KEYS = [];
  */
 const API_ERRORS = 'apiErrors.';
 
+/**
+ * Prefix of the texts of the notifications and emails, written by the server
+ * (src/lib/Messages.php): checked against the PHP code below, not against the portal
+ */
+const SERVER_MESSAGES = 'serverMessages.';
+
 /** Keys of the reference language, plural forms grouped (transactionCount for transactionCount_one) */
 const KEYS = [...grouped(TEXTS.fr).keys()];
 
@@ -475,6 +481,26 @@ test('no key is unused by the portal', () => {
     const unused = KEYS.filter(key => !literals.has(key)
         && !DYNAMIC_PREFIXES.some(prefix => key.startsWith(prefix))
         && !INDIRECT_KEYS.includes(key)
-        && !key.startsWith(API_ERRORS));
+        && ![API_ERRORS, SERVER_MESSAGES].some(prefix => key.startsWith(prefix)));
     assert.deepEqual(unused, [], 'keys of portal/i18n/*.json used nowhere: remove them (or list them in INDIRECT_KEYS)');
+});
+
+test('the texts of the server (serverMessages) are the ones that its PHP code uses', () => {
+    const calls = read(files('src', ['.php'])).flatMap(({ code }) => [...code.matchAll(/(?:Messages|self)::(?:t|plural)\(((?:[^()]|\([^()]*\))*)/g)]);
+    // Every quoted word of a call: a key, or the beginning and the end of a built one
+    // ('balance_' . $direction . '_title')
+    const keys = [];
+    const built = [];
+    for (const [, args] of calls) {
+        for (const [, start, end] of args.matchAll(/'(\w+_)'\s*\.\s*\$\w+\s*\.\s*'(_\w+)'/g)) {
+            built.push([start, end]);
+        }
+        const literals = [...args.matchAll(/'(\w+)'(?!\s*(?:=>|\.))/g)].map(m => m[1]).filter(word => word.includes('_') && !word.startsWith('_'));
+        keys.push(...literals);
+    }
+    const existing = KEYS.filter(key => key.startsWith(SERVER_MESSAGES)).map(key => key.slice(SERVER_MESSAGES.length));
+    assert.ok(existing.length > 0 && built.length > 0);
+    assert.deepEqual(keys.filter(key => !existing.includes(key)), [], 'texts used by the server, missing from serverMessages');
+    const used = key => keys.includes(key) || built.some(([start, end]) => key.startsWith(start) && key.endsWith(end));
+    assert.deepEqual(existing.filter(key => !used(key)), [], 'texts of serverMessages that the server never uses');
 });
