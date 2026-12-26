@@ -18,6 +18,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\Schema;
 use Carbure\Lib\SessionCookie;
 use Error;
 
@@ -43,24 +44,6 @@ final class User {
      * Shortest password accepted (characters), as at the installation
      */
     public const MIN_PASSWORD = 8;
-
-    /**
-     * Whether the column users.role exists (migration 2026-11-28_user_role), checked once
-     * per request; null until checked
-     */
-    private static ?bool $roleColumn = null;
-
-    /**
-     * Whether the former column users.is_admin still exists (until the migration
-     * 2026-12-18_user_drop_is_admin), checked once per request; null until checked
-     */
-    private static ?bool $adminColumn = null;
-
-    /**
-     * Whether the column users.theme exists (migration 2026-10-19_user_theme), checked
-     * once per request; null until checked
-     */
-    private static ?bool $themeColumn = null;
 
     /**
      * Public columns of a user (never the password). Until the migration of the theme
@@ -103,12 +86,7 @@ final class User {
      */
     private static function hasAdminColumn(): bool
     {
-        if (self::$adminColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_admin'", "");
-            self::$adminColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$adminColumn;
+        return Schema::hasColumn('users', 'is_admin');
     }
 
     /**
@@ -118,23 +96,7 @@ final class User {
      */
     public static function roleReady(): bool
     {
-        if (self::$roleColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'", "");
-            self::$roleColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$roleColumn;
-    }
-
-    /**
-     * Forget whether the roles are stored (tests that change the schema).
-     *
-     * @return void
-     */
-    public static function forgetSchema(): void
-    {
-        self::$roleColumn = null;
-        self::$adminColumn = null;
+        return Schema::hasColumn('users', 'role');
     }
 
     /**
@@ -144,12 +106,7 @@ final class User {
      */
     private static function hasThemeColumn(): bool
     {
-        if (self::$themeColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'theme'", "");
-            self::$themeColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$themeColumn;
+        return Schema::hasColumn('users', 'theme');
     }
 
     /**

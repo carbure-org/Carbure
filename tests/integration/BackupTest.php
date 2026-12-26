@@ -2,6 +2,7 @@
 
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Category;
 use Carbure\Resources\InsightAlert;
@@ -163,8 +164,7 @@ class BackupTest extends DatabaseTestCase
     public function testBeforeTheMigrationTheInsightAlertsAreLeftOut()
     {
         Db::query("DROP TABLE insight_alert");
-        $ready = new ReflectionProperty(InsightAlert::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertNotContains('insight_alerts', array_column(Backup::get(), 'name'));
             $this->assertArrayNotHasKey('insight_alerts', $this->export()['datasets']);
@@ -175,7 +175,7 @@ class BackupTest extends DatabaseTestCase
         } finally {
             Db::query(implode("\n", array_filter(explode("\n", file_get_contents(__DIR__ . '/../../sql/migrations/2026-11-03_insight_alert.sql')),
                 fn($line) => !str_starts_with($line, '--'))));
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -186,19 +186,21 @@ class BackupTest extends DatabaseTestCase
         Db::query("ALTER TABLE bank_transaction DROP INDEX unique_uuid_account, ADD UNIQUE KEY unique_uuid (uuid)");
         Db::query("ALTER TABLE bank_transaction_deleted DROP PRIMARY KEY, DROP COLUMN account_number, ADD PRIMARY KEY (uuid)");
         Db::execute("DELETE FROM schema_migrations WHERE version = ?", "s", $migration);
-        $ready = new ReflectionProperty(Transaction::class, 'accountReady');
-        $ready->setValue(null, null);
+        Schema::forget();
+        $this->assertFalse(Transaction::accountReady());
         try {
             $deleted = ['uuid' => 'gone', 'deleted_at' => '2026-01-01 10:00:00', 'user_id' => null];
             $result = Backup::import(['deleted_transactions' => [['account_number' => '111'] + $deleted, ['account_number' => '222'] + $deleted]]);
             $this->assertSame(['deleted_transactions' => 2], $result['imported']);
             $this->assertSame([], (new Migrator(Db::getConnection()))->pending());
+            // Read before the import, forgotten once the migration is applied (#700)
+            $this->assertTrue(Transaction::accountReady());
             $this->assertSame(['111', '222'], array_column(Db::select("SELECT account_number FROM bank_transaction_deleted ORDER BY account_number", "")
                 ->fetch_all(MYSQLI_ASSOC), 'account_number'));
         } finally {
-            $ready->setValue(null, null);
+            Schema::forget();
             (new Migrator(Db::getConnection()))->migrate();
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -209,8 +211,7 @@ class BackupTest extends DatabaseTestCase
         Db::query("ALTER TABLE bank_transaction DROP INDEX unique_uuid_account");
         Db::query("ALTER TABLE bank_transaction_deleted DROP PRIMARY KEY, DROP COLUMN account_number, ADD PRIMARY KEY (uuid)");
         Db::execute("DELETE FROM schema_migrations WHERE version = ?", "s", $migration);
-        $ready = new ReflectionProperty(Transaction::class, 'accountReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             Backup::import(['deleted_transactions' => [['uuid' => 'gone', 'deleted_at' => '2026-01-01 10:00:00', 'user_id' => null]]]);
             $this->fail('Imported');
@@ -220,9 +221,9 @@ class BackupTest extends DatabaseTestCase
             $this->assertSame(0, $this->rowCount('bank_transaction_deleted'));
         } finally {
             Db::query("ALTER TABLE bank_transaction ADD UNIQUE KEY unique_uuid_account (uuid, account_number)");
-            $ready->setValue(null, null);
+            Schema::forget();
             (new Migrator(Db::getConnection()))->migrate();
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

@@ -30,6 +30,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\Schema;
 use Error;
 use Throwable;
 
@@ -45,11 +46,6 @@ final class InsightAlert {
     const MAX_THRESHOLD = 9999999999.99;
 
     /**
-     * Whether the table insight_alert exists (migration 2026-11-03_insight_alert), read once
-     */
-    private static ?bool $ready = null;
-
-    /**
      * Whether the alerts can be read and saved: the migration 2026-11-03_insight_alert is
      * applied. Read once per request.
      *
@@ -57,8 +53,7 @@ final class InsightAlert {
      */
     public static function ready(): bool
     {
-        return self::$ready ??= Db::queryOne("SELECT 1 FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'insight_alert'", "") !== null;
+        return Schema::hasTable('insight_alert');
     }
 
     /**

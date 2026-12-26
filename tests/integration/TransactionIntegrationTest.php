@@ -3,6 +3,7 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Transaction;
 
 class TransactionIntegrationTest extends DatabaseTestCase
@@ -455,7 +456,7 @@ class TransactionIntegrationTest extends DatabaseTestCase
      */
     private function resetAccountReady()
     {
-        (new ReflectionProperty(Transaction::class, 'accountReady'))->setValue(null, null);
+        Schema::forget();
     }
 
     public function testMigrationTellsTheAccountsApartOnAnExistingDatabase()

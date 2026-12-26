@@ -1,6 +1,7 @@
 <?php
 
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Bank;
 use Carbure\Resources\Category;
@@ -120,8 +121,7 @@ class CategorySourceTest extends DatabaseTestCase
     public function testBeforeTheMigrationTheRulesWorkAsBefore()
     {
         Db::query("ALTER TABLE bank_transaction DROP COLUMN category_source");
-        $ready = new ReflectionProperty(Transaction::class, 'sourceReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             Transaction::updateCategory($this->id('u1'), 4);
             $this->assertSame(4, (int)Db::queryOne("SELECT category FROM bank_transaction WHERE uuid = 'u1'", "")['category']);
@@ -137,7 +137,7 @@ class CategorySourceTest extends DatabaseTestCase
             $this->assertCount(count($exported), Db::select("SELECT id FROM bank_transaction", "")->fetch_all());
         } finally {
             Db::query("ALTER TABLE bank_transaction ADD COLUMN `category_source` varchar(10) DEFAULT NULL AFTER `category`");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 }

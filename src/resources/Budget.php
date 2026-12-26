@@ -16,6 +16,7 @@ use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Month;
+use Carbure\Lib\Schema;
 use Error;
 
 final class Budget {
@@ -196,9 +197,6 @@ final class Budget {
     /** Longest note of a budget, in characters */
     public const NOTE_LENGTH = 200;
 
-    /** Cache of noteReady() */
-    private static ?bool $noteReady = null;
-
     /**
      * Whether the budgets have their note (migration 2026-11-06_budget_note). Read once
      * per request.
@@ -207,8 +205,7 @@ final class Budget {
      */
     public static function noteReady(): bool
     {
-        return self::$noteReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'budget' AND COLUMN_NAME = 'note'", "") !== null;
+        return Schema::hasColumn('budget', 'note');
     }
 
     /**

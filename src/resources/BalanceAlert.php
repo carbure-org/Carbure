@@ -34,6 +34,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\Schema;
 use Error;
 use Throwable;
 
@@ -49,11 +50,6 @@ final class BalanceAlert {
     const MAX_THRESHOLD = 9999999999999.99;
 
     /**
-     * Whether the table balance_alert and the balance of the accounts exist, read once
-     */
-    private static ?bool $ready = null;
-
-    /**
      * Whether the alerts can be read, saved and checked: the migrations
      * 2026-12-18_balance_alert and 2026-12-18_bank_account_balance are applied. Read once
      * per request.
@@ -62,8 +58,7 @@ final class BalanceAlert {
      */
     public static function ready(): bool
     {
-        return self::$ready ??= Bank::balanceReady() && Db::queryOne("SELECT 1 FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'balance_alert'", "") !== null;
+        return Bank::balanceReady() && Schema::hasTable('balance_alert');
     }
 
     /**
@@ -73,7 +68,7 @@ final class BalanceAlert {
      */
     public static function reset(): void
     {
-        self::$ready = null;
+        Schema::forget();
     }
 
     /**
