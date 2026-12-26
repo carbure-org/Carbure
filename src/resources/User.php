@@ -271,6 +271,22 @@ final class User {
     }
 
     /**
+     * Open the session of a user who proved his identity without his password (passkey,
+     * single sign-on) in the portal: refused while his account is locked. The session is
+     * kept in the cookie of the portal (SessionCookie), never given to its scripts.
+     *
+     * @param array<string, mixed> $user The user row
+     * @return array<string, mixed> The session (exp, sub, iat, cookie: true), and the username (the
+     *               portal did not ask it)
+     * @throws Error If the account is locked (423)
+     */
+    public static function openSession(array $user): array
+    {
+        self::checkNotLocked($user);
+        return self::completeLogin($user, null, true) + ['username' => (string)$user['username']];
+    }
+
+    /**
      * Hash a password.
      *
      * @param string $password The clear password
@@ -722,6 +738,32 @@ final class User {
             return;
         }
         self::confirmCurrentPassword($user, $current);
+    }
+
+    /**
+     * The authenticated user, after he confirmed his identity for a sensitive change of
+     * his account (a new way to log in): his password, and the code of his authenticator
+     * app when his second factor is enabled. A stolen session alone cannot add a way to
+     * log in.
+     *
+     * @param string|null $password The password of the user
+     * @param string|null $code     The code of his authenticator app (second factor enabled)
+     * @return array<string, mixed> The row of the user
+     * @throws Error If the password is missing (400) or wrong (403), the code is missing or
+     *               wrong (400), or the account is or gets locked (423)
+     */
+    public static function reauthenticate(?string $password, ?string $code): array
+    {
+        $user = Db::queryOne("SELECT * FROM users WHERE id = ?", "i", Jwt::getUserIdFromToken());
+        if ($user === null) {
+            throw new Error("Unauthorized", 401);
+        }
+        if ($password === null || $password === '') {
+            throw new ApiError("Your password is required to confirm this change", 400, 'password_required');
+        }
+        self::confirmCurrentPassword($user, $password);
+        Mfa::confirmCode((int)$user['id'], $code);
+        return $user;
     }
 
     /**

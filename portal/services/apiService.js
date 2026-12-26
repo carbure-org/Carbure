@@ -1461,6 +1461,32 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
+     * Single sign-on of the authenticated user
+     * @returns {Promise<{enabled: boolean, linked: boolean, linked_at: string|null}>}
+     */
+    async function fetchOidc() {
+        return request(`${baseUrl}/user/oidc`, {}, 'Failed to read the single sign-on');
+    }
+
+    /**
+     * Starts the link of the account of the single sign-on provider
+     * @param {string} password - Password of the user
+     * @param {string|null} code - Code of the authenticator app (second factor enabled)
+     * @returns {Promise<{url: string}>} The URL of the provider to go to
+     */
+    async function linkOidc(password, code) {
+        return request(`${baseUrl}/user/login/oidc/link`, { method: 'POST', body: JSON.stringify({ password, code }) }, 'Failed to link the single sign-on account');
+    }
+
+    /**
+     * Unlinks the account of the single sign-on provider
+     * @returns {Promise<{linked: boolean}>}
+     */
+    async function unlinkOidc() {
+        return request(`${baseUrl}/user/oidc`, { method: 'DELETE' }, 'Failed to unlink the single sign-on account');
+    }
+
+    /**
      * Revokes a trusted browser of the authenticated user
      * @param {number} id - Trusted browser ID
      * @returns {Promise<void>}
@@ -1497,6 +1523,47 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     async function signOutEverywhere(id = null) {
         const query = id === null ? '' : `?id=${encodeURIComponent(id)}`;
         return request(`${baseUrl}/user/sessions${query}`, { method: 'DELETE' }, 'Failed to close the sessions');
+    }
+
+    /**
+     * Passkeys of the authenticated user, for his profile
+     * @returns {Promise<Array>} {id, name, created_at, last_used_at, backed_up}
+     */
+    async function fetchPasskeys() {
+        const data = await request(`${baseUrl}/user/passkey`, {}, 'Failed to fetch the passkeys');
+        return Array.isArray(data) ? data : [];
+    }
+
+    /**
+     * Options to register a new passkey of the authenticated user, his identity confirmed
+     * @param {string} password - Password of the user
+     * @param {string|null} code - Code of the authenticator app (second factor enabled)
+     * @returns {Promise<Object>} {challenge_token, rp, user, pubKeyCredParams, authenticatorSelection, attestation, excludeCredentials}
+     */
+    async function passkeyRegisterOptions(password, code) {
+        return request(`${baseUrl}/user/passkey/options`, { method: 'POST', body: JSON.stringify({ password, code }) },
+            'Failed to start the passkey registration');
+    }
+
+    /**
+     * Registers a new passkey of the authenticated user
+     * @param {string} challengeToken - The token given by passkeyRegisterOptions()
+     * @param {Object} credential - The credential encoded by encodeCredential() of passkeyModule
+     * @param {string} name - Name shown in the profile
+     * @returns {Promise<Object>} The created passkey: id, name, created_at, last_used_at, backed_up
+     */
+    async function registerPasskey(challengeToken, credential, name) {
+        return request(`${baseUrl}/user/passkey`, { method: 'POST', body: JSON.stringify({ challenge_token: challengeToken, credential, name }) },
+            'Failed to register the passkey');
+    }
+
+    /**
+     * Deletes a passkey of the authenticated user
+     * @param {number} id - Passkey ID
+     * @returns {Promise<void>}
+     */
+    async function deletePasskey(id) {
+        await request(`${baseUrl}/user/passkey`, { method: 'DELETE', body: JSON.stringify({ id }) }, 'Failed to delete the passkey');
     }
 
     /**
@@ -1874,12 +1941,19 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         deleteAnyDevice,
         fetchDeviceLink,
         fetchMfa,
+        fetchOidc,
+        linkOidc,
+        unlinkOidc,
         setupMfa,
         enableMfa,
         disableMfa,
         renewRecoveryCodes,
         deleteTrustedBrowser,
         resetUserMfa,
+        fetchPasskeys,
+        passkeyRegisterOptions,
+        registerPasskey,
+        deletePasskey,
         searchTransactions,
         fetchCategoryTransactions,
         setTransactionPointed,

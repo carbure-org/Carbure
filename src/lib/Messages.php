@@ -66,6 +66,10 @@ final class Messages {
             'smtp_test_body' => 'Ce message de test confirme que Carbure peut envoyer les notifications par email.',
             'push_test_title' => 'Notification de test',
             'push_test_body' => 'Cette notification de test confirme que Carbure peut envoyer les notifications push.',
+            // A way to log in added to the account (Notification::security())
+            'login_method_added_title' => 'Nouvelle méthode de connexion',
+            'oidc_linked_body' => "Un compte d'authentification unique (SSO) a été lié à votre compte Carbure. Si ce n'est pas vous, retirez-le dans Mon profil > Double authentification et changez votre mot de passe.",
+            'passkey_added_body' => "Une passkey a été ajoutée à votre compte Carbure. Si ce n'est pas vous, supprimez-la dans Mon profil > Passkeys et changez votre mot de passe.",
         ],
         'en' => [
             'sync_success_title' => 'Bank synchronization successful',
@@ -97,6 +101,9 @@ final class Messages {
             'smtp_test_body' => 'This test message confirms that Carbure can send the notifications by email.',
             'push_test_title' => 'Test notification',
             'push_test_body' => 'This test notification confirms that Carbure can send the push notifications.',
+            'login_method_added_title' => 'New way to log in',
+            'oidc_linked_body' => 'A single sign-on (SSO) account was linked to your Carbure account. If it was not you, remove it in My profile > Two-factor authentication and change your password.',
+            'passkey_added_body' => 'A passkey was added to your Carbure account. If it was not you, delete it in My profile > Passkeys and change your password.',
         ],
         'es' => [
             'sync_success_title' => 'Sincronización bancaria completada',
@@ -128,6 +135,9 @@ final class Messages {
             'smtp_test_body' => 'Este mensaje de prueba confirma que Carbure puede enviar las notificaciones por correo.',
             'push_test_title' => 'Notificación de prueba',
             'push_test_body' => 'Esta notificación de prueba confirma que Carbure puede enviar las notificaciones push.',
+            'login_method_added_title' => 'Nuevo método de inicio de sesión',
+            'oidc_linked_body' => 'Se ha vinculado una cuenta de inicio de sesión único (SSO) a tu cuenta de Carbure. Si no fuiste tú, retírala en Mi perfil > Autenticación en dos pasos y cambia tu contraseña.',
+            'passkey_added_body' => 'Se ha añadido una passkey a tu cuenta de Carbure. Si no fuiste tú, elimínala en Mi perfil > Passkeys y cambia tu contraseña.',
         ],
         'it' => [
             'sync_success_title' => 'Sincronizzazione bancaria riuscita',
@@ -159,6 +169,9 @@ final class Messages {
             'smtp_test_body' => 'Questo messaggio di prova conferma che Carbure può inviare le notifiche via email.',
             'push_test_title' => 'Notifica di prova',
             'push_test_body' => 'Questa notifica di prova conferma che Carbure può inviare le notifiche push.',
+            'login_method_added_title' => 'Nuovo metodo di accesso',
+            'oidc_linked_body' => 'Un account di accesso unico (SSO) è stato collegato al tuo account Carbure. Se non sei stato tu, rimuovilo in Il mio profilo > Autenticazione a due fattori e cambia la password.',
+            'passkey_added_body' => 'Una passkey è stata aggiunta al tuo account Carbure. Se non sei stato tu, eliminala in Il mio profilo > Passkey e cambia la password.',
         ],
         'de' => [
             'sync_success_title' => 'Banksynchronisierung erfolgreich',
@@ -190,6 +203,9 @@ final class Messages {
             'smtp_test_body' => 'Diese Testnachricht bestätigt, dass Carbure Benachrichtigungen per E-Mail senden kann.',
             'push_test_title' => 'Testbenachrichtigung',
             'push_test_body' => 'Diese Testbenachrichtigung bestätigt, dass Carbure Push-Benachrichtigungen senden kann.',
+            'login_method_added_title' => 'Neue Anmeldemethode',
+            'oidc_linked_body' => 'Ein Single-Sign-on-Konto (SSO) wurde mit Ihrem Carbure-Konto verknüpft. Falls Sie das nicht waren, entfernen Sie es unter Mein Profil > Zwei-Faktor-Authentifizierung und ändern Sie Ihr Passwort.',
+            'passkey_added_body' => 'Ein Passkey wurde Ihrem Carbure-Konto hinzugefügt. Falls Sie das nicht waren, löschen Sie ihn unter Mein Profil > Passkeys und ändern Sie Ihr Passwort.',
         ],
         'pt' => [
             'sync_success_title' => 'Sincronização bancária concluída',
@@ -221,6 +237,9 @@ final class Messages {
             'smtp_test_body' => 'Esta mensagem de teste confirma que o Carbure consegue enviar as notificações por email.',
             'push_test_title' => 'Notificação de teste',
             'push_test_body' => 'Esta notificação de teste confirma que o Carbure consegue enviar as notificações push.',
+            'login_method_added_title' => 'Novo método de início de sessão',
+            'oidc_linked_body' => 'Uma conta de início de sessão único (SSO) foi associada à sua conta Carbure. Se não foi você, remova-a em O meu perfil > Autenticação de dois fatores e altere a sua palavra-passe.',
+            'passkey_added_body' => 'Foi adicionada uma passkey à sua conta Carbure. Se não foi você, elimine-a em O meu perfil > Passkeys e altere a sua palavra-passe.',
         ],
     ];
 

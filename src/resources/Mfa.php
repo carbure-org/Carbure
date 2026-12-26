@@ -252,8 +252,9 @@ final class Mfa {
 
     /**
      * Reset the two-factor authentication of a user who lost his phone (administrators):
-     * his authenticator, recovery codes and trusted browsers are removed; he registers a
-     * new authenticator at his next login if the administrator enforces it.
+     * his authenticator, recovery codes, trusted browsers and passkeys are removed (a
+     * passkey login also stands for the second factor); he registers a new one at his
+     * next login if the administrator enforces it.
      *
      * @param int $id The user
      * @return bool True if reset
@@ -267,8 +268,33 @@ final class Mfa {
             throw new ApiError("User not found", 404, 'user_not_found');
         }
         self::remove($id);
+        Passkey::removeAllOf($id);
         Logger::warn("Two-factor authentication of user $id reset by user " . Jwt::getUserIdFromToken());
         return true;
+    }
+
+    /**
+     * Check the code of the authenticator app of a user who confirms a sensitive change
+     * of his account (a new way to log in): nothing to check while his second factor is
+     * not enabled. A recovery code is not accepted.
+     *
+     * @param int         $userId The user
+     * @param string|null $code   The code of the authenticator app
+     * @return void
+     * @throws Error If the code is missing (400) or wrong (400, counted as a failed login)
+     */
+    public static function confirmCode(int $userId, ?string $code): void
+    {
+        $state = self::available() ? self::state($userId) : null;
+        if ($state === null || !$state['enabled']) {
+            return;
+        }
+        if ($code === null || trim($code) === '') {
+            throw new ApiError("The code of the authenticator app is required", 400, 'mfa_code_required');
+        }
+        if (!self::acceptCode($userId, $state, $code)) {
+            self::rejectCode($userId);
+        }
     }
 
     /**

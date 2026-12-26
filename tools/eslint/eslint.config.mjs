@@ -6,7 +6,7 @@ import globals from 'globals';
 
 /** Functions of portal/i18n.js (a classic script) used by the ES modules of the portal */
 const I18N_GLOBALS = ['t', 'currentLocale', 'intlLocale', 'setLocale', 'loadLocale', 'showLocaleError', 'apiErrorText',
-    'serverVersion', 'serverDemo', 'serverCurrency'];
+    'serverVersion', 'serverDemo', 'serverCurrency', 'serverLoginMethods'];
 
 export default [
     // Third-party libraries, served as they are published
