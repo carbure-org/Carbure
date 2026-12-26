@@ -1461,6 +1461,32 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
+     * Single sign-on of the authenticated user
+     * @returns {Promise<{enabled: boolean, linked: boolean, linked_at: string|null}>}
+     */
+    async function fetchOidc() {
+        return request(`${baseUrl}/user/oidc`, {}, 'Failed to read the single sign-on');
+    }
+
+    /**
+     * Starts the link of the account of the single sign-on provider
+     * @param {string} password - Password of the user
+     * @param {string|null} code - Code of the authenticator app (second factor enabled)
+     * @returns {Promise<{url: string}>} The URL of the provider to go to
+     */
+    async function linkOidc(password, code) {
+        return request(`${baseUrl}/user/login/oidc/link`, { method: 'POST', body: JSON.stringify({ password, code }) }, 'Failed to link the single sign-on account');
+    }
+
+    /**
+     * Unlinks the account of the single sign-on provider
+     * @returns {Promise<{linked: boolean}>}
+     */
+    async function unlinkOidc() {
+        return request(`${baseUrl}/user/oidc`, { method: 'DELETE' }, 'Failed to unlink the single sign-on account');
+    }
+
+    /**
      * Revokes a trusted browser of the authenticated user
      * @param {number} id - Trusted browser ID
      * @returns {Promise<void>}
@@ -1874,6 +1900,9 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         deleteAnyDevice,
         fetchDeviceLink,
         fetchMfa,
+        fetchOidc,
+        linkOidc,
+        unlinkOidc,
         setupMfa,
         enableMfa,
         disableMfa,

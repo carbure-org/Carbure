@@ -200,6 +200,20 @@ final class Logger {
     }
 
     /**
+     * Text given by a third party (the error description of a single sign-on provider...),
+     * safe to write in a log line: invalid UTF-8 replaced, control characters and line
+     * breaks replaced by a space (no forged log line), cut to a length.
+     *
+     * @param string $text   The text
+     * @param int    $length Most characters kept
+     * @return string
+     */
+    public static function inline(string $text, int $length = 200): string
+    {
+        return mb_substr((string)preg_replace('/[\p{Cc}\p{Zl}\p{Zp}]+/u', ' ', mb_scrub($text, 'UTF-8')), 0, $length);
+    }
+
+    /**
      * Write the end of the request: method, path, status and duration. Level INFO (DEBUG
      * for a quiet request, see setQuiet), or WARNING for a client error (4xx) and ERROR for
      * a server error (5xx).

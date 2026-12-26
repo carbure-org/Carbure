@@ -434,6 +434,7 @@ export function createProfileModule(getApiService) {
                 this.loadNotifications();
                 this.loadBalanceAlerts();
                 this.loadMfaStatus();
+                this.loadOidcStatus();
             },
 
             /**

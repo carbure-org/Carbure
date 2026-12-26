@@ -9323,6 +9323,13 @@ button.is-busy:not(.btn-confirm-danger):hover {
     margin: 20px 0 8px;
 }
 
+/* Single sign-on of the profile (oidcLoginModule), under the second factor */
+.oidc-link {
+    margin-top: 24px;
+    padding-top: 4px;
+    border-top: 1px solid var(--divider);
+}
+
 .mfa-help {
     color: var(--text-secondary);
     font-size: 14px;

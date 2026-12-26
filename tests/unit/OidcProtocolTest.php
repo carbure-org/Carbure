@@ -34,6 +34,24 @@ class OidcProtocolTest extends TestCase
         Oidc::discovery('http://127.0.0.1:1');
     }
 
+    public function testOnlyHttpsOrTheLoopbackIsTrusted()
+    {
+        foreach (['https://auth.example.com', 'HTTPS://auth.example.com:8443/realms/home', 'http://localhost:9091',
+            'http://127.0.0.1:8080', 'http://[::1]:8080/oidc'] as $url) {
+            $this->assertTrue(Oidc::secureUrl($url), $url);
+        }
+        foreach (['http://auth.example.com', 'http://192.168.1.10', 'http://localhost.example.com', 'http://127.0.0.2',
+            'ftp://auth.example.com', 'auth.example.com', '//auth.example.com', ''] as $url) {
+            $this->assertFalse(Oidc::secureUrl($url), $url);
+        }
+    }
+
+    public function testDiscoveryRefusesAPlainHttpIssuer()
+    {
+        $this->expectExceptionCode(502);
+        Oidc::discovery('http://auth.example.com');
+    }
+
     public function testAuthorizationUrlCarriesThePkceAndTheState()
     {
         $url = Oidc::authorizationUrl(FakeOidc::url(), FakeOidc::CLIENT_ID,

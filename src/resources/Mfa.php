@@ -272,6 +272,30 @@ final class Mfa {
     }
 
     /**
+     * Check the code of the authenticator app of a user who confirms a sensitive change
+     * of his account (a new way to log in): nothing to check while his second factor is
+     * not enabled. A recovery code is not accepted.
+     *
+     * @param int         $userId The user
+     * @param string|null $code   The code of the authenticator app
+     * @return void
+     * @throws Error If the code is missing (400) or wrong (400, counted as a failed login)
+     */
+    public static function confirmCode(int $userId, ?string $code): void
+    {
+        $state = self::available() ? self::state($userId) : null;
+        if ($state === null || !$state['enabled']) {
+            return;
+        }
+        if ($code === null || trim($code) === '') {
+            throw new ApiError("The code of the authenticator app is required", 400, 'mfa_code_required');
+        }
+        if (!self::acceptCode($userId, $state, $code)) {
+            self::rejectCode($userId);
+        }
+    }
+
+    /**
      * The password of a user changed: his trusted browsers are revoked.
      *
      * @param int $userId The user

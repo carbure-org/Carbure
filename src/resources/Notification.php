@@ -291,6 +291,24 @@ final class Notification {
     }
 
     /**
+     * Warn a user that a way to log in was added to his account, on every channel that
+     * can reach him (email, push), whatever his preferences: so that he notices it if it
+     * was not him. A channel that fails is logged and does not stop the other one.
+     *
+     * @param int    $userId  The user
+     * @param string $bodyKey Key of the text in Messages (the title is login_method_added_title)
+     * @return array{push: bool, email: bool} The channels the warning was sent on
+     */
+    public static function security(int $userId, string $bodyKey): array
+    {
+        $user = Db::queryOne("SELECT language FROM users WHERE id = ?", "i", $userId);
+        $language = $user === null ? null : (string)$user['language'];
+        $title = Messages::t($language, 'login_method_added_title');
+        $body = Messages::t($language, $bodyKey);
+        return ['push' => self::push($userId, $title, $body, 0), 'email' => self::email($userId, $title, $body, false)];
+    }
+
+    /**
      * Channels of a kind for a user; the defaults when they cannot be read (database
      * not migrated yet): the notifications are still pushed (not the opt-in kinds).
      *
@@ -338,9 +356,10 @@ final class Notification {
      * @param int    $userId The user
      * @param string $title  Title (subject)
      * @param string $body   Text
+     * @param bool   $footer Tell where the notifications are chosen (not for a security warning)
      * @return bool Whether it was sent (false: no SMTP server or no address, or failed, logged)
      */
-    private static function email(int $userId, string $title, string $body): bool
+    private static function email(int $userId, string $title, string $body, bool $footer = true): bool
     {
         $user = Db::queryOne("SELECT email, language FROM users WHERE id = ?", "i", $userId);
         if (!Mailer::isConfigured() || empty($user['email'])) {
@@ -348,7 +367,7 @@ final class Notification {
             return false;
         }
         try {
-            self::sendEmail((string)$user['email'], (string)$user['language'], $title, $body);
+            self::sendEmail((string)$user['email'], (string)$user['language'], $title, $body, $footer);
             return true;
         } catch (Throwable $e) {
             Logger::warn("Email notification to user $userId failed: " . $e->getMessage());

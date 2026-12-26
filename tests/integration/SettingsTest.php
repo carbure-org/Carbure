@@ -356,6 +356,9 @@ class SettingsTest extends DatabaseTestCase
             'smtp password with a quote' => ['smtp_password', 'pass"word'],
             'smtp password with a dollar' => ['smtp_password', 'pa${PATH}ss'],
             'smtp password with a newline' => ['smtp_password', "pass\nsmtp_host=evil"],
+            'single sign-on issuer in plain http' => ['oidc_issuer', 'http://auth.example.com'],
+            'single sign-on issuer on a host named like the loopback' => ['oidc_issuer', 'http://localhost.example.com'],
+            'removed single sign-on claim setting' => ['oidc_username_claim', 'email'],
         ];
     }
 

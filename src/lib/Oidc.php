@@ -11,7 +11,9 @@
  *
  * The id_token signature is not verified: it comes straight from the token endpoint over
  * TLS (OIDC Core §3.1.3.7 allows it). Its claims (issuer, audience, expiry, nonce) are
- * checked instead.
+ * checked instead. That is why the issuer and the endpoints must be https (plain http
+ * only on the loopback address, where nothing crosses the network: tests, a provider on
+ * the same host).
  *
  * @author     Ludovic Toinel
  * @copyright  2026 Carbure App
@@ -32,17 +34,44 @@ final class Oidc {
     /** Scopes asked at the authorization endpoint */
     private const SCOPE = 'openid profile email';
 
+    /** Hosts where plain http is accepted: the loopback address */
+    private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+    /** Endpoints of the discovery document used by Carbure, each one checked by secureUrl() */
+    private const ENDPOINTS = ['authorization_endpoint', 'token_endpoint'];
+
+    /**
+     * Whether a URL of the provider can be trusted: https, or http on the loopback address.
+     *
+     * @param string $url The URL
+     * @return bool
+     */
+    public static function secureUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        return $scheme === 'https' || ($scheme === 'http' && in_array(strtolower($parts['host']), self::LOOPBACK_HOSTS, true));
+    }
+
     /**
      * Discovery document of a provider ({issuer}/.well-known/openid-configuration),
      * cached in APCu when available: its issuer must equal the configured one.
      *
      * @param string $issuer The issuer (its base URL, no trailing slash)
      * @return array<string, mixed> The discovery document (authorization_endpoint, token_endpoint...)
-     * @throws Error If the provider cannot be reached, or the discovery document is invalid (502)
+     * @throws Error If the issuer is not https (502), the provider cannot be reached, or the
+     *               discovery document is invalid (502)
      */
     public static function discovery(string $issuer): array
     {
         $issuer = rtrim($issuer, '/');
+        if (!self::secureUrl($issuer)) {
+            Logger::warn("Single sign-on refused: the issuer must be an https URL");
+            throw new Error("Single sign-on provider: the issuer must be an https URL", 502);
+        }
         $key = 'carbure_oidc_discovery_' . md5($issuer);
         if (self::isApcuAvailable()) {
             $found = false;
@@ -223,11 +252,28 @@ final class Oidc {
 
         $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $data = json_decode($response, true);
-        if ($status !== 200 || !is_array($data) || ($data['issuer'] ?? null) !== $issuer) {
+        if ($status !== 200 || !is_array($data) || ($data['issuer'] ?? null) !== $issuer || !self::secureEndpoints($data)) {
             Logger::warn("Single sign-on provider: invalid discovery document (HTTP $status)");
             throw new Error("Single sign-on provider: invalid discovery document", 502);
         }
         return $data;
+    }
+
+    /**
+     * Whether the endpoints of a discovery document used by Carbure are all present and
+     * secure (see secureUrl()).
+     *
+     * @param array<mixed> $data The discovery document
+     * @return bool
+     */
+    private static function secureEndpoints(array $data): bool
+    {
+        foreach (self::ENDPOINTS as $name) {
+            if (!is_string($data[$name] ?? null) || !self::secureUrl($data[$name])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
