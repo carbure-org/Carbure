@@ -1535,11 +1535,14 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
-     * Options to register a new passkey of the authenticated user
+     * Options to register a new passkey of the authenticated user, his identity confirmed
+     * @param {string} password - Password of the user
+     * @param {string|null} code - Code of the authenticator app (second factor enabled)
      * @returns {Promise<Object>} {challenge_token, rp, user, pubKeyCredParams, authenticatorSelection, attestation, excludeCredentials}
      */
-    async function passkeyRegisterOptions() {
-        return request(`${baseUrl}/user/passkey/options`, { method: 'POST' }, 'Failed to start the passkey registration');
+    async function passkeyRegisterOptions(password, code) {
+        return request(`${baseUrl}/user/passkey/options`, { method: 'POST', body: JSON.stringify({ password, code }) },
+            'Failed to start the passkey registration');
     }
 
     /**

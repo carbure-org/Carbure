@@ -236,6 +236,27 @@ class WebAuthnTest extends TestCase
             $challenge, self::ORIGIN, self::RP_ID, $registered['publicKeyPem'], -257 - 1, 0);
     }
 
+    public function testCredentialIdUpTo1023BytesIsAccepted()
+    {
+        $authenticator = new SoftwareAuthenticator('ES256', 1023);
+        $challenge = random_bytes(32);
+        $response = $authenticator->register($challenge, self::ORIGIN, self::RP_ID);
+
+        $result = WebAuthn::verifyRegistration($response['clientDataJSON'], $response['attestationObject'], $challenge, self::ORIGIN, self::RP_ID);
+        $this->assertSame($authenticator->credentialId(), $result['credentialId']);
+    }
+
+    public function testCredentialIdLongerThan1023BytesIsRefused()
+    {
+        $authenticator = new SoftwareAuthenticator('ES256', 1024);
+        $challenge = random_bytes(32);
+        $response = $authenticator->register($challenge, self::ORIGIN, self::RP_ID);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid credential id length');
+        WebAuthn::verifyRegistration($response['clientDataJSON'], $response['attestationObject'], $challenge, self::ORIGIN, self::RP_ID);
+    }
+
     public function testMalformedAttestationObjectIsRefused()
     {
         $challenge = random_bytes(32);

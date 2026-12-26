@@ -1,4 +1,4 @@
-// Native passkey (WebAuthn) login: added from the profile, used to log in without
+// Native passkey (WebAuthn) login: added from the profile (password confirmed), used to log in without
 // typing anything (a discoverable credential with user verification, standing for the
 // second factor too), deleted, a further attempt then refused. Chromium's virtual
 // authenticator (CDP WebAuthn domain) replaces a real security key or platform
@@ -40,6 +40,12 @@ test('adds a passkey from the profile, logs in with it, deletes it, a login atte
     await expect(page.locator('.profile-passkeys')).toContainText(tr('passkeyEmpty'));
     await expect(page.getByLabel(tr('passkeyNameLabel'))).not.toHaveValue('');
     await page.getByLabel(tr('passkeyNameLabel')).fill('My security key');
+    // The identity confirmed first: a wrong password adds nothing
+    await page.getByLabel(tr('passkeyPassword')).fill('wrong-password');
+    await page.getByRole('button', { name: tr('passkeyAddButton') }).click();
+    await expect(page.locator('.profile-passkeys').getByRole('alert')).toHaveText(tr('apiErrors.current_password_invalid'));
+    await expect(page.locator('.profile-passkeys')).toContainText(tr('passkeyEmpty'));
+    await page.getByLabel(tr('passkeyPassword')).fill('marie-password');
     await page.getByRole('button', { name: tr('passkeyAddButton') }).click();
     await expect(page.locator('.toast')).toHaveText(tr('passkeyAddedToast'));
     const item = page.locator('.profile-passkeys .device-item');

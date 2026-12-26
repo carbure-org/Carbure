@@ -92,4 +92,13 @@ class CoseKeyTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         CoseKey::toPem($cose);
     }
+
+    public function testRsaModulusUnder2048BitsIsRefused()
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 1024]);
+        $details = openssl_pkey_get_details($key);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid RSA modulus');
+        CoseKey::toPem([1 => 3, 3 => -257, -1 => $details['rsa']['n'], -2 => $details['rsa']['e']]);
+    }
 }

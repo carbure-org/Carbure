@@ -104,6 +104,9 @@ export function createPasskeyModule(getApiService) {
                 // Profile: list (GET /user/passkey, null until loaded), name typed to add one
                 passkeys: null,
                 passkeyName: '',
+                // Identity confirmed to add one: password, code of the authenticator app
+                passkeyPassword: '',
+                passkeyCode: '',
                 passkeyBusy: false,
                 passkeyError: null,
                 // Login screen
@@ -142,7 +145,8 @@ export function createPasskeyModule(getApiService) {
             },
 
             /**
-             * Adds a passkey from the profile: registration options, the native
+             * Adds a passkey from the profile: registration options (the password, and
+             * the code of the authenticator app, confirmed), the native
              * navigator.credentials.create() prompt, then the registration itself
              * @returns {Promise<void>}
              */
@@ -150,7 +154,9 @@ export function createPasskeyModule(getApiService) {
                 this.passkeyBusy = true;
                 this.passkeyError = null;
                 try {
-                    const options = await getApiService().passkeyRegisterOptions();
+                    const options = await getApiService().passkeyRegisterOptions(this.passkeyPassword, this.passkeyCode.trim() || null);
+                    this.passkeyPassword = '';
+                    this.passkeyCode = '';
                     const credential = await navigator.credentials.create({ publicKey: decodeCeremonyOptions(options.publicKey || options) });
                     if (!credential) {
                         return;

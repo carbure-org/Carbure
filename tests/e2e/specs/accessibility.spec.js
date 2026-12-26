@@ -580,6 +580,7 @@ test('the Passkeys tab of the profile is readable: empty, added, deleted', async
     const problems = await contrastProblems(page, `${tr('passkeyTabTitle')} (empty)`);
 
     await page.getByLabel(tr('passkeyNameLabel')).fill('My security key');
+    await page.getByLabel(tr('passkeyPassword')).fill('marie-password');
     await page.getByRole('button', { name: tr('passkeyAddButton') }).click();
     await expect(page.locator('.profile-passkeys .device-item')).toHaveCount(1);
     problems.push(...await contrastProblems(page, `${tr('passkeyTabTitle')} (added)`));

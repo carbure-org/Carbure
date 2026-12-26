@@ -34,6 +34,9 @@ final class CoseKey {
     /** alg: RS256 (RSASSA-PKCS1-v1_5 with SHA-256, RFC 8812 §2) */
     public const ALG_RS256 = -257;
 
+    /** Shortest RSA modulus accepted (bytes): 2048 bits */
+    private const RSA_MIN_MODULUS = 256;
+
     /** DER prefix of a SubjectPublicKeyInfo of an EC P-256 key, before the 65-byte point */
     private const EC_P256_SPKI_PREFIX = "\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07\x03\x42\x00";
 
@@ -101,13 +104,14 @@ final class CoseKey {
      *
      * @param array<int, mixed> $cose The decoded COSE key map
      * @return string The DER bytes
-     * @throws InvalidArgumentException If n or e is missing, or of an implausible size
+     * @throws InvalidArgumentException If n or e is missing, or of an implausible size (a
+     *                                  modulus under 2048 bits is refused as too weak)
      */
     private static function rsaDer(array $cose): string
     {
         $n = $cose[-1] ?? null;
         $e = $cose[-2] ?? null;
-        if (!is_string($n) || !is_string($e) || strlen($n) < 128 || strlen($n) > 1024 || strlen($e) < 1 || strlen($e) > 8) {
+        if (!is_string($n) || !is_string($e) || strlen($n) < self::RSA_MIN_MODULUS || strlen($n) > 1024 || strlen($e) < 1 || strlen($e) > 8) {
             throw new InvalidArgumentException("Invalid RSA modulus or exponent");
         }
         $rsaPublicKey = self::derSequence(self::derInteger($n) . self::derInteger($e));

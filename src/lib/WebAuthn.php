@@ -32,6 +32,9 @@ final class WebAuthn {
     /** Flag bit: attested credential data present */
     private const FLAG_AT = 0x40;
 
+    /** Longest credential id (bytes, WebAuthn Level 3 §6.5.1): the size of user_passkey.credential_id */
+    public const MAX_CREDENTIAL_ID = 1023;
+
     /** Bytes of authData before the attested credential data/extensions: rpIdHash(32) + flags(1) + signCount(4) */
     private const AUTH_DATA_HEADER = 37;
 
@@ -181,7 +184,8 @@ final class WebAuthn {
      *
      * @param string $authData The authenticator data (bytes), with FLAG_AT set
      * @return array{credentialId: string, cose: array<int, mixed>} The credential id (raw bytes) and its COSE key
-     * @throws InvalidArgumentException If truncated or the COSE key is not a map
+     * @throws InvalidArgumentException If truncated, the credential id is empty or longer
+     *                                  than MAX_CREDENTIAL_ID, or the COSE key is not a map
      */
     private static function attestedCredentialData(string $authData): array
     {
@@ -192,6 +196,9 @@ final class WebAuthn {
             throw new InvalidArgumentException("Truncated attested credential data");
         }
         $credentialIdLength = self::bigEndian(substr($rest, 0, 2));
+        if ($credentialIdLength < 1 || $credentialIdLength > self::MAX_CREDENTIAL_ID) {
+            throw new InvalidArgumentException("Invalid credential id length");
+        }
         if (strlen($rest) < 2 + $credentialIdLength) {
             throw new InvalidArgumentException("Truncated credential id");
         }

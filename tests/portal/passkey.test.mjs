@@ -222,8 +222,12 @@ test('addPasskey: registration options, navigator.credentials.create(), then the
         }
     });
     const registerCalls = [];
+    const optionCalls = [];
     const api = {
-        passkeyRegisterOptions: async () => options,
+        passkeyRegisterOptions: async (password, code) => {
+            optionCalls.push([password, code]);
+            return options;
+        },
         registerPasskey: async (token, credential, name) => {
             registerCalls.push({ token, credential, name });
             return created;
@@ -232,9 +236,15 @@ test('addPasskey: registration options, navigator.credentials.create(), then the
     };
     const ctx = context(api);
     ctx.passkeyName = 'My Firefox';
+    ctx.passkeyPassword = 'secret';
+    ctx.passkeyCode = ' 123456 ';
 
     await ctx.addPasskey();
 
+    // The identity is confirmed by the options, the fields cleared
+    assert.deepEqual(optionCalls, [['secret', '123456']]);
+    assert.equal(ctx.passkeyPassword, '');
+    assert.equal(ctx.passkeyCode, '');
     assert.equal(calls.length, 1);
     assert.ok(calls[0].challenge instanceof ArrayBuffer);
     assert.equal(registerCalls.length, 1);

@@ -131,7 +131,7 @@ final class Passkey {
      * @param array<string, mixed> $credential      The credential: id, rawId, type, response
      *                                               {clientDataJSON, authenticatorData, signature, userHandle}
      *                                               (binary fields base64url-encoded)
-     * @return array{exp: int, sub: int, iat: int, token: string, username: string} The session
+     * @return array<string, mixed> The session (User::openSession)
      * @throws Error If the migration is not applied (409), the challenge expired or was
      *               replayed (403), the credential is unknown or the assertion invalid (401),
      *               or the account is locked (423)
@@ -183,21 +183,26 @@ final class Passkey {
     }
 
     /**
-     * Options to register a new passkey of the authenticated user (needs only the
-     * session, no password re-prompt): a resident key, user verification required.
+     * Options to register a new passkey of the authenticated user: a resident key, user
+     * verification required. A new way to log in: the user confirms his password, and
+     * the code of his authenticator app when his second factor is enabled (a stolen
+     * session alone cannot add one); the challenge token then allows the registration.
      *
+     * @param string|null $password His password
+     * @param string|null $code     The code of his authenticator app (second factor enabled)
      * @return array{challenge_token: string, rp: array<string, string>, user: array<string, string>,
      *               challenge: string, pubKeyCredParams: list<array<string, mixed>>, authenticatorSelection: array<string, string>,
      *               attestation: string, excludeCredentials: list<array<string, mixed>>}
-     * @throws Error If the migration is not applied (409)
+     * @throws Error If the migration is not applied (409), the password or the code is
+     *               missing or wrong (400, 403), or the account gets locked (423)
      */
     #[ApiRoute('/user/passkey/options', method: 'POST', changes: [])]
-    public static function registerOptions(): array
+    public static function registerOptions(?string $password = null, ?string $code = null): array
     {
         self::requireAvailable();
-        $userId = Jwt::getUserIdFromToken();
-        $userRow = Db::queryOne("SELECT username FROM users WHERE id = ?", "i", $userId);
-        $username = (string)($userRow['username'] ?? '');
+        $userRow = User::reauthenticate($password, $code);
+        $userId = (int)$userRow['id'];
+        $username = (string)$userRow['username'];
         $challenge = random_bytes(32);
         $token = SignedToken::create(self::REGISTER_PURPOSE, ['sub' => $userId, 'challenge' => Base64Url::encode($challenge)], self::CHALLENGE_LIFETIME);
 
@@ -214,7 +219,8 @@ final class Passkey {
     }
 
     /**
-     * Register a new passkey of the authenticated user.
+     * Register a new passkey of the authenticated user, then warn him by email and push
+     * (Notification::security).
      *
      * @param string               $challenge_token The token given by registerOptions()
      * @param array<string, mixed> $credential      The credential: id, rawId, type, response
@@ -255,6 +261,7 @@ final class Passkey {
             throw new Error("The passkey just created could not be read back", 500);
         }
         $created['backed_up'] = (bool)$created['backed_up'];
+        Notification::security($userId, 'passkey_added_body');
         return $created;
     }
 
@@ -305,13 +312,16 @@ final class Passkey {
     }
 
     /**
-     * A passkey by its credential id.
+     * A passkey by its credential id (one longer than WebAuthn allows is never looked up).
      *
      * @param string $credentialId The credential id (raw bytes)
      * @return array<string, mixed>|null The row, null if unknown
      */
     private static function findPasskey(string $credentialId): ?array
     {
+        if ($credentialId === '' || strlen($credentialId) > WebAuthn::MAX_CREDENTIAL_ID) {
+            return null;
+        }
         return Db::queryOne("SELECT * FROM user_passkey WHERE credential_hash = ?", "s", hash('sha256', $credentialId));
     }
 
