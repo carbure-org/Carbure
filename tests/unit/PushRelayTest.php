@@ -123,16 +123,29 @@ class PushRelayTest extends TestCase
         $this->assertNotSame(FakePushRelay::API_KEY, $key['api_key']);
 
         Config::set('push_api_key', 'cpk_deadbeefdeadbeef_' . str_repeat('0', 64));
-        try {
-            PushRelay::rotate();
-            $this->fail('Rotated');
-        } catch (Error $e) {
-            $this->assertSame('Push service key renewal refused: API key revoked', $e->getMessage());
-        }
+        $this->assertNull(PushRelay::rotate(), 'A revoked key cannot be renewed');
 
         Config::set('push_api_key', '');
         $this->expectExceptionCode(400);
         PushRelay::rotate();
+    }
+
+    public function testRelease()
+    {
+        // Not bound to the key (404): nothing to do; the next one is released
+        PushRelay::release([str_repeat('e', 64), 'fcm:token/with-a_slash']);
+        $this->assertSame(['fcm:token/with-a_slash'], FakePushRelay::released());
+
+        // Never an error for the caller: key refused, push service unreachable, no key
+        Config::set('push_api_key', 'cpk_deadbeefdeadbeef_' . str_repeat('0', 64));
+        PushRelay::release(['a']);
+        Config::set('push_api_key', '');
+        PushRelay::release(['a']);
+        FakePushRelay::start();
+        FakePushRelay::point('http://127.0.0.1:1');
+        PushRelay::release(['a']);
+        FakePushRelay::point(FakePushRelay::url());
+        $this->assertSame([], FakePushRelay::released());
     }
 
     public function testSolve()

@@ -96,13 +96,44 @@ final class Device {
     #[ApiRoute('/device', method: 'DELETE', changes: [], self: true)]
     public static function delete(int $id): bool
     {
-        $stmt = Db::execute("DELETE FROM devices WHERE id=? AND user_id=?", "ii", $id, Jwt::getUserIdFromToken());
-
-        if ($stmt->affected_rows === 0) {
+        if (!self::remove($id, Jwt::getUserIdFromToken())) {
             throw new ApiError("Device not found", 404, 'device_not_found');
         }
 
         return true;
+    }
+
+    /**
+     * Remove a mobile app installation, released by the push service: another instance may
+     * then notify it.
+     *
+     * @param int      $id     The device
+     * @param int|null $userId Its user (null: any user)
+     * @return bool True if removed
+     */
+    private static function remove(int $id, ?int $userId = null): bool
+    {
+        $device = Db::queryOne("SELECT token, user_id FROM devices WHERE id = ?", "i", $id);
+        if ($device === null || ($userId !== null && (int)$device['user_id'] !== $userId)) {
+            return false;
+        }
+        if (Db::execute("DELETE FROM devices WHERE id = ?", "i", $id)->affected_rows === 0) {
+            return false;
+        }
+        PushRelay::release(self::pushTokens([$device]));
+        return true;
+    }
+
+    /**
+     * Push tokens of devices, those without a token left out.
+     *
+     * @param list<array<string, mixed>> $devices Rows of devices (token)
+     * @return list<string> The tokens
+     */
+    public static function pushTokens(array $devices): array
+    {
+        $tokens = array_map(fn(array $device): string => (string)$device['token'], $devices);
+        return array_values(array_filter($tokens, fn(string $token): bool => $token !== ''));
     }
 
     /**
@@ -156,7 +187,7 @@ final class Device {
     public static function deleteAny(int $id, string $kind = 'mobile'): bool
     {
         $removed = match ($kind) {
-            'mobile' => Db::execute("DELETE FROM devices WHERE id = ?", "i", $id)->affected_rows > 0,
+            'mobile' => self::remove($id),
             'browser' => Browser::forget($id),
             default => throw new ApiError("Unknown kind of device", 400, 'device_kind_invalid'),
         };
