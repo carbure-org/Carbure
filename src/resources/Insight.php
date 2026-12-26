@@ -51,7 +51,7 @@ final class Insight {
      */
     public const REFUSED_TABLES = ['api_tokens', 'bank_transaction_deleted', 'balance_alert', 'budget_alert', 'budget_alert_threshold', 'budget_insight', 'data_change', 'devices', 'insight_alert',
         'mfa_recovery_code', 'mfa_trusted_browser', 'oauth_clients', 'oauth_codes', 'schema_migrations', 'settings',
-        'user_browser', 'user_mfa', 'user_notification', 'users',
+        'signed_token_used', 'user_browser', 'user_mfa', 'user_notification', 'user_oidc', 'users',
         'mysql', 'information_schema', 'performance_schema', 'sys'];
 
     /**

@@ -147,6 +147,19 @@ test('the import of a backup is readable: its files, an invalid one, the confirm
     expect(problems).toEqual([]);
 });
 
+test('the single sign-on block of the profile is readable', async ({ adminPage: page, api }) => {
+    const response = await api.put('/api/system/config', { data: { values: {
+        oidc_issuer: 'https://auth.example.com', oidc_client_id: 'e2e-client', oidc_client_secret: 'e2e-secret',
+    } } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    await page.reload();
+    await page.locator('.user-menu-toggle').click();
+    await page.getByRole('menuitem', { name: tr('myProfile') }).click();
+    await page.getByRole('tab', { name: tr('mfaTitle'), exact: true }).click();
+    await expect(page.getByRole('heading', { name: tr('oidcTitle') })).toBeVisible();
+    expect(await contrastProblems(page, tr('oidcTitle'))).toEqual([]);
+});
+
 test('the notifications of the profile and the test email are readable', async ({ adminPage: page }) => {
     const problems = [];
 

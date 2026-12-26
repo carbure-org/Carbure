@@ -8,7 +8,9 @@
  * - GET  /.well-known/openid-configuration : the discovery document (issuer,
  *                                             authorization_endpoint, token_endpoint); a
  *                                             wrong issuer when the OIDC_MODE file holds
- *                                             "issuer_mismatch", 503 with "discovery_down"
+ *                                             "issuer_mismatch", a plain http token endpoint
+ *                                             off the loopback with "insecure_endpoint",
+ *                                             503 with "discovery_down"
  * - POST /token : exchanges the code for an id_token (alg "none", signature not checked
  *                 by Carbure, see src/lib/Oidc.php). The client id and secret (HTTP Basic)
  *                 must match OIDC_CLIENT_ID/OIDC_CLIENT_SECRET.
@@ -55,7 +57,7 @@ if ($path === '/.well-known/openid-configuration') {
         answer(200, [
             'issuer' => $mode === 'issuer_mismatch' ? "$issuer/wrong" : $issuer,
             'authorization_endpoint' => "$issuer/authorize",
-            'token_endpoint' => "$issuer/token",
+            'token_endpoint' => $mode === 'insecure_endpoint' ? 'http://auth.example.com/token' : "$issuer/token",
         ]);
     }
 } elseif ($path === '/token' && $mode === 'token_down') {

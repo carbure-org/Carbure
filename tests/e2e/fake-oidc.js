@@ -33,7 +33,7 @@ function fromBase64url(text) {
  * @returns {Promise<{url: string, setUser: Function, deny: Function, reset: Function, close: Function}>}
  */
 function startFakeOidc() {
-    let nextClaims = { preferred_username: 'admin' };
+    let nextClaims = { sub: 'admin-sub' };
     let denyNext = false;
     let issuer = '';
 
@@ -88,11 +88,11 @@ function startFakeOidc() {
             issuer = `http://127.0.0.1:${server.address().port}`;
             resolve({
                 url: issuer,
-                /** @param {Object} claims - Claims of the identity the next /authorize answers (preferred_username or email) */
+                /** @param {Object} claims - Claims of the identity the next /authorize answers (sub: its stable id) */
                 setUser: claims => { nextClaims = claims; },
                 /** The next /authorize redirects with error=access_denied, as a user refused at the provider */
                 deny: () => { denyNext = true; },
-                reset: () => { nextClaims = { preferred_username: 'admin' }; denyNext = false; },
+                reset: () => { nextClaims = { sub: 'admin-sub' }; denyNext = false; },
                 close: () => new Promise(done => server.close(() => done())),
             });
         });

@@ -62,6 +62,29 @@ final class SignedToken {
     }
 
     /**
+     * The values of a token that works once: valid (see read()), and never consumed
+     * before. Its id is recorded until it expires (table signed_token_used, migration
+     * 2026-12-26_oidc_login); the tokens already expired are forgotten meanwhile.
+     *
+     * @param string   $purpose The purpose
+     * @param string   $token   The token
+     * @param int|null $now     Unix time (now by default; tests)
+     * @return array<string, mixed>|null The values, null if the token is not valid or already used
+     */
+    public static function consume(string $purpose, string $token, ?int $now = null): ?array
+    {
+        $data = self::read($purpose, $token, $now);
+        if ($data === null || !is_string($data['jti'] ?? null)) {
+            return null;
+        }
+        Db::execute("DELETE FROM signed_token_used WHERE expires_at < NOW()", "");
+        // Atomic: two requests with the same token, only one inserts its id
+        $stmt = Db::execute("INSERT IGNORE INTO signed_token_used (purpose, jti, expires_at) VALUES (?, ?, FROM_UNIXTIME(?))",
+            "ssi", $purpose, $data['jti'], (int)$data['exp']);
+        return $stmt->affected_rows > 0 ? $data : null;
+    }
+
+    /**
      * Signature of a payload, with the key of its purpose derived from the JWT secret.
      *
      * @param string $purpose The purpose
