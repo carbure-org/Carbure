@@ -182,4 +182,13 @@ class LoggerTest extends TestCase
         $this->assertSame('***', Logger::maskEmail('not-an-email'));
         $this->assertSame('***', Logger::maskEmail('@example.org'));
     }
+
+    public function testInlineTextCannotForgeALogLine()
+    {
+        $this->assertSame('denied [2026-12-26] ERROR forged', Logger::inline("denied\r\n[2026-12-26] ERROR forged"));
+        $this->assertSame('a b c', Logger::inline("a\tb\u{2028}c"));
+        $this->assertSame('caf? ok', str_replace("\u{FFFD}", '?', Logger::inline("caf\xE9 ok")));
+        $this->assertSame(200, mb_strlen(Logger::inline(str_repeat('é', 500))));
+        $this->assertSame('abc', Logger::inline('abcdef', 3));
+    }
 }

@@ -498,7 +498,7 @@ test('no key is unused by the portal', () => {
 });
 
 test('the texts of the server (serverMessages) are the ones that its PHP code uses', () => {
-    const calls = read(files('src', ['.php'])).flatMap(({ code }) => [...code.matchAll(/(?:Messages|self)::(?:t|plural)\(((?:[^()]|\([^()]*\))*)/g)]);
+    const calls = read(files('src', ['.php'])).flatMap(({ code }) => [...code.matchAll(/(?:(?:Messages|self)::(?:t|plural)|Notification::security)\(((?:[^()]|\([^()]*\))*)/g)]);
     // Every quoted word of a call: a key, or the beginning and the end of a built one
     // ('balance_' . $direction . '_title')
     const keys = [];

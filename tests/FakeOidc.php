@@ -67,7 +67,7 @@ final class FakeOidc
 
     /**
      * Failure simulated by the fake provider: '' (nominal), 'discovery_down',
-     * 'issuer_mismatch', 'token_down' or 'token_error'.
+     * 'issuer_mismatch', 'insecure_endpoint', 'token_down' or 'token_error'.
      *
      * @param string $mode
      * @return void
