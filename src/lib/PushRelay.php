@@ -116,7 +116,7 @@ final class PushRelay {
         $difficulty = (int)($challenge['data']['difficulty'] ?? 0);
         $text = (string)($challenge['data']['challenge'] ?? '');
         if ($text === '' || $difficulty > self::MAX_DIFFICULTY) {
-            throw new Error("Unexpected challenge from the push service", 502);
+            throw new ApiError("Unexpected challenge from the push service", 502, 'push_unexpected_answer');
         }
 
         $nonce = self::solve($text, $difficulty);
@@ -134,7 +134,7 @@ final class PushRelay {
     public static function rotate(): array
     {
         if (!self::isConfigured()) {
-            throw new Error("No API key of the push service", 400);
+            throw new ApiError("No API key of the push service", 400, 'push_no_api_key');
         }
         $result = self::request('POST', '/v1/keys/rotate', null, (string)Config::get('push_api_key'));
         self::expect($result, 201, 'key renewal');
@@ -287,7 +287,7 @@ final class PushRelay {
     {
         $key = (string)($data['api_key'] ?? '');
         if (!preg_match('/^cpk_[0-9a-f]{16}_[0-9a-f]{64}$/', $key)) {
-            throw new Error("Unexpected answer of the push service", 502);
+            throw new ApiError("Unexpected answer of the push service", 502, 'push_unexpected_answer');
         }
         return ['api_key' => $key, 'key_id' => (string)($data['key_id'] ?? ''), 'limits' => $data['limits'] ?? null];
     }
@@ -305,7 +305,9 @@ final class PushRelay {
     {
         if ($answer['status'] !== $expected) {
             $error = (string)($answer['data']['error'] ?? "HTTP {$answer['status']}");
-            throw new Error("Push service $what refused: $error", $answer['status'] === 429 ? 429 : 502);
+            throw $answer['status'] === 429
+                ? new ApiError("Push service $what refused: $error", 429, 'push_rate_limited')
+                : new ApiError("Push service $what refused: $error", 502, 'push_refused', ['cause' => $error]);
         }
     }
 
@@ -342,7 +344,7 @@ final class PushRelay {
         if (!is_string($response)) {
             $error = curl_error($curl);
             Logger::error("Push service unreachable: $error");
-            throw new Error("Push service unreachable: $error", 502);
+            throw new ApiError("Push service unreachable: $error", 502, 'push_unreachable', ['cause' => $error]);
         }
         $data = json_decode($response, true);
         return ['status' => (int)curl_getinfo($curl, CURLINFO_HTTP_CODE), 'data' => is_array($data) ? $data : []];

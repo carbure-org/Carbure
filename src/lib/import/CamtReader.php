@@ -12,6 +12,7 @@
 
 namespace Carbure\Lib\Import;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\BankFile;
 use Error;
 use SimpleXMLElement;
@@ -61,7 +62,7 @@ final class CamtReader
         $xml = simplexml_load_string($content, 'SimpleXMLElement', LIBXML_NONET);
         libxml_use_internal_errors($previous);
         if ($xml === false) {
-            throw new Error("The CAMT file is not valid XML", 422);
+            throw new ApiError("The CAMT file is not valid XML", 422, 'import_xml_invalid');
         }
         return $xml;
     }

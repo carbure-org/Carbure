@@ -21,6 +21,7 @@
 
 namespace Carbure\Resources;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\BackupData;
 use Carbure\Lib\Db;
@@ -106,12 +107,12 @@ final class Backup {
     public static function import(array $datasets): array
     {
         if ($datasets === [] || array_is_list($datasets)) {
-            throw new Error("No dataset to import", 400);
+            throw new ApiError("No dataset to import", 400, 'backup_empty');
         }
 
         $unknown = array_diff(array_keys($datasets), BackupData::names());
         if ($unknown !== []) {
-            throw new Error("Unknown dataset: " . implode(', ', $unknown), 400);
+            throw new ApiError("Unknown dataset: " . implode(', ', $unknown), 400, 'backup_dataset_unknown', ['datasets' => implode(', ', $unknown)]);
         }
         // Before anything reads the schema (columns and tables of the migrations)
         self::migrateFirst();
@@ -157,7 +158,8 @@ final class Backup {
         try {
             $applied = $migrator->migrate(fn(string $message) => Logger::info("Migration $message"));
         } catch (RuntimeException $e) {
-            throw new Error("The pending database migrations could not be applied, nothing was imported: " . $e->getMessage(), 409);
+            throw new ApiError("The pending database migrations could not be applied, nothing was imported: " . $e->getMessage(), 409,
+                'backup_migration_failed', ['cause' => $e->getMessage()]);
         }
         Logger::info("Migrations applied before the import: " . implode(', ', $applied));
     }
@@ -271,10 +273,11 @@ final class Backup {
         $parents = array_column($categories, 2, 0);
         foreach ($categories as $index => [$id, , $parent, , $icon, $color]) {
             if ($parent !== 0 && ($parents[$parent] ?? null) !== 0) {
-                throw new Error("categories: the parent of category $id must be a top-level category of the import", 400);
+                throw new ApiError("categories: the parent of category $id must be a top-level category of the import", 400,
+                    'backup_parent_invalid', ['category' => (int)$id]);
             }
             if (!preg_match(Category::ICON_PATTERN, (string)$icon) || !preg_match(Category::COLOR_PATTERN, (string)$color)) {
-                throw new Error("categories, row " . ($index + 1) . ": invalid icon or color", 400);
+                throw BackupData::rowError('categories', $index + 1, "invalid icon or color");
             }
         }
     }
@@ -294,7 +297,7 @@ final class Backup {
                 [$name, $color, $sql] = Insight::validate((string)$name, (string)$color, (string)$sql);
                 $insights[$index] = [$id, $name, $color, Insight::icon($icon === null ? null : (string)$icon), $sql, $enabled, $position];
             } catch (Error $e) {
-                throw new Error("insights, row " . ($index + 1) . ": " . $e->getMessage(), 400);
+                throw BackupData::rowError('insights', $index + 1, $e->getMessage());
             }
         }
         return $insights;
@@ -315,7 +318,7 @@ final class Backup {
                 $condition = RuleConditions::normalize([['field' => $field, 'operator' => $operator, 'value' => $value]])[0];
                 $conditions[$index] = [$id, $rule, $condition['field'], $condition['operator'], $condition['value']];
             } catch (Error $e) {
-                throw new Error("rule_conditions, row " . ($index + 1) . ": " . $e->getMessage(), 400);
+                throw BackupData::rowError('rule_conditions', $index + 1, $e->getMessage());
             }
         }
         return $conditions;
@@ -401,7 +404,8 @@ final class Backup {
             return $imported;
         } catch (Throwable $e) {
             $db->rollback();
-            throw $e instanceof Error ? $e : new Error("The import failed, nothing was changed: " . $e->getMessage(), 400);
+            throw $e instanceof Error ? $e : new ApiError("The import failed, nothing was changed: " . $e->getMessage(), 400,
+                'backup_import_failed', ['cause' => $e->getMessage()]);
         } finally {
             Db::query("SET FOREIGN_KEY_CHECKS=1");
             Db::execute("SET SESSION sql_mode = ?", "s", $mode);
@@ -472,8 +476,10 @@ final class Backup {
             $missing = Db::select("SELECT DISTINCT t.`$column` AS id FROM `$table` t
                 LEFT JOIN bank_transaction_category c ON c.id = t.`$column` WHERE c.id IS NULL ORDER BY id LIMIT 10", "")->fetch_all(MYSQLI_ASSOC);
             if ($missing !== []) {
-                throw new Error("The $name refer to categories that do not exist: " . implode(', ', array_column($missing, 'id'))
-                    . ". Import the categories that contain them, or the $name with the categories. Nothing was changed.", 400);
+                $ids = implode(', ', array_column($missing, 'id'));
+                throw new ApiError("The $name refer to categories that do not exist: $ids. "
+                    . "Import the categories that contain them, or the $name with the categories. Nothing was changed.", 400,
+                    'backup_categories_missing', ['dataset' => $name, 'categories' => $ids]);
             }
         }
     }

@@ -110,7 +110,7 @@ final class Settings {
         $file = self::file();
         $ini = @parse_ini_file($file, true, INI_SCANNER_RAW);
         if ($ini === false) {
-            throw new Exception("The configuration file cannot be read");
+            throw new ApiError("The configuration file cannot be read", 500, 'config_not_readable');
         }
 
         $sections = [];
@@ -330,7 +330,7 @@ final class Settings {
         $file = self::file();
         $ini = self::read($file);
         if (!is_writable($file)) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         self::requirePushConsent(filter_var($consent, FILTER_VALIDATE_BOOLEAN));
 
@@ -586,7 +586,7 @@ final class Settings {
     {
         $ini = @file_get_contents($file);
         if ($ini === false) {
-            throw new Exception("The configuration file cannot be read");
+            throw new ApiError("The configuration file cannot be read", 500, 'config_not_readable');
         }
         return $ini;
     }
@@ -602,14 +602,14 @@ final class Settings {
     private static function write(string $file, string $ini): void
     {
         if (@parse_ini_string($ini, true, INI_SCANNER_RAW) === false) {
-            throw new Exception("The new configuration would not be valid");
+            throw new ApiError("The new configuration would not be valid", 500, 'config_invalid');
         }
         if (!is_writable($file)) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         @copy($file, "$file.bak");
         if (@file_put_contents($file, $ini, LOCK_EX) === false) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
     }
 }

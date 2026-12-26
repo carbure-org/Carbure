@@ -16,6 +16,7 @@
 
 namespace Carbure\Resources;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
@@ -172,7 +173,7 @@ final class Notification {
         }
         if (!BudgetAlert::thresholdsReady()) {
             if ($budgetCategory === null) {
-                throw new Error("Apply the pending database migrations first: the budget alert thresholds cannot be saved yet", 409);
+                throw new ApiError("Apply the pending database migrations first: the budget alert thresholds cannot be saved yet", 409, 'migration_pending');
             }
             return null;
         }
@@ -234,7 +235,7 @@ final class Notification {
             try {
                 Db::execute("UPDATE users SET $column = ? WHERE id = ?", $type . "i", $value, $userId);
             } catch (Exception $e) {
-                throw new Error("Apply the pending database migrations first: the settings of the alerts cannot be saved yet", 409);
+                throw new ApiError("Apply the pending database migrations first: the settings of the alerts cannot be saved yet", 409, 'migration_pending');
             }
         }
     }

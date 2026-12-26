@@ -549,7 +549,7 @@ final class Mfa {
     private static function requireAvailable(): void
     {
         if (!self::available()) {
-            throw new Error("Apply the pending database migrations first: two-factor authentication is not available yet", 409);
+            throw new ApiError("Apply the pending database migrations first: two-factor authentication is not available yet", 409, 'migration_pending');
         }
     }
 }
