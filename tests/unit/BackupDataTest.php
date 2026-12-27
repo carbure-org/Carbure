@@ -84,6 +84,10 @@ class BackupDataTest extends TestCase
         $this->assertSame([['user', 1, 'above', '1234567890.50', null]], BackupData::validate('insight_alerts',
             [['user_id' => 'user', 'insight_id' => 1, 'direction' => 'above', 'threshold' => 1234567890.5, 'notified_month' => null]]));
 
+        // Balance alerts: a negative threshold, up to DECIMAL(15,2), armed when not said
+        $this->assertSame([['user', '111', 'bnp', 'below', '-9999999999999.99', 0]], BackupData::validate('balance_alerts',
+            [['user_id' => 'user', 'account_number' => '111', 'bank_name' => 'bnp', 'direction' => 'below', 'threshold' => -9999999999999.99]]));
+
         $this->assertSame([], BackupData::validate('budgets', []));
         $this->assertSame([[0, 'Aucune', 0, 'HORS-BUDGET', 'help', 'grey']],
             BackupData::validate('categories', [['id' => 0, 'name' => 'Aucune', 'parent_category' => 0, 'type' => 'HORS-BUDGET', 'icon' => 'help', 'color' => 'grey']]));
@@ -127,6 +131,10 @@ class BackupDataTest extends TestCase
             'threshold too big' => ['insight_alerts', [['user_id' => 'user', 'insight_id' => 1, 'direction' => 'below', 'threshold' => 1e10]], 'invalid threshold'],
             'repeated alert' => ['insight_alerts', [['user_id' => 'user', 'insight_id' => 1, 'direction' => 'above', 'threshold' => 1],
                 ['user_id' => 'user', 'insight_id' => 1, 'direction' => 'below', 'threshold' => 2]], 'insight_alerts: repeated user_id,insight_id: user,1'],
+            'alert without account' => ['balance_alerts', [['user_id' => 'user', 'account_number' => '', 'bank_name' => 'bnp', 'direction' => 'below', 'threshold' => 1]],
+                'invalid account_number'],
+            'balance threshold too big' => ['balance_alerts', [['user_id' => 'user', 'account_number' => '111', 'bank_name' => 'bnp', 'direction' => 'below', 'threshold' => 1e13]],
+                'invalid threshold'],
             'unknown' => ['users', [], 'Unknown dataset: users'],
         ];
     }

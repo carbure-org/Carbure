@@ -23,6 +23,9 @@
     /* Darkened for the contrast of a text on white or --warning-light (WCAG AA: 5.6:1) */
     --warning-color: #bf360c;
     --warning-light: #fff3e0;
+    /* Small overrun of a budget: a real orange, told apart from the red of --error-color
+       (--warning-color is too close to it); 3:1 at least on --surface, never a text alone */
+    --budget-warn: #d97706;
     --text-primary: #1e293b;
     --text-secondary: #64748b;
     --text-disabled: #cbd5e1;
@@ -79,6 +82,7 @@
     --info-light: #172a46;
     --warning-color: #fb923c;
     --warning-light: #3b2414;
+    --budget-warn: #fbbf24;
     --text-primary: #e2e8f0;
     --text-secondary: #a5b4c8;
     --text-disabled: #475569;
@@ -3594,8 +3598,8 @@ button .material-icons {
     transition: width var(--transition-slow);
 }
 
-.budget-meter.near .budget-meter-fill {
-    background: var(--warning-color);
+.budget-meter.warn .budget-meter-fill {
+    background: var(--budget-warn);
 }
 
 .budget-meter.over .budget-meter-fill {
@@ -3643,8 +3647,8 @@ button .material-icons {
     outline: none;
 }
 
-.budget-card.status-near {
-    border-top-color: var(--warning-color);
+.budget-card.status-warn {
+    border-top-color: var(--budget-warn);
 }
 
 .budget-card.status-over {
@@ -7690,12 +7694,28 @@ textarea:focus-visible,
     transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-slow);
 }
 
-.budget-card.budget-card-filled.status-near {
-    --budget-fill-color: color-mix(in srgb, var(--warning-color) 22%, var(--surface));
+.budget-card.budget-card-filled.status-warn {
+    --budget-fill-color: color-mix(in srgb, var(--budget-warn) 22%, var(--surface));
 }
 
 .budget-card.budget-card-filled.status-over {
     --budget-fill-color: color-mix(in srgb, var(--error-color) 18%, var(--surface));
+}
+
+/* The amount spent (and overspent) in the color of the status, mixed with the text color to stay readable on
+   the fill (at least 4.6:1 in both themes) */
+.budget-card.budget-card-filled .budget-card-amounts .spent {
+    color: color-mix(in srgb, var(--success-color) 75%, var(--text-primary));
+}
+
+.budget-card.budget-card-filled.status-warn .budget-card-amounts .spent,
+.budget-card.budget-card-filled.status-warn .budget-card-foot .negative {
+    color: color-mix(in srgb, var(--budget-warn) 60%, var(--text-primary));
+}
+
+.budget-card.budget-card-filled.status-over .budget-card-amounts .spent,
+.budget-card.budget-card-filled.status-over .budget-card-foot .negative {
+    color: color-mix(in srgb, var(--error-color) 80%, var(--text-primary));
 }
 
 /* The secondary texts of a filled card (budget, remaining, percent, note): darker than

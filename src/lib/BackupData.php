@@ -15,7 +15,8 @@
  * connections and accounts (their credentials live in woob), budget alerts sent, the
  * budget thresholds of the users. The insight alerts are saved (insight_alerts): those of
  * a user unknown on the instance are dropped, and an imported insight without its alerts
- * keeps the alerts of its id (those of the insights no longer there are dropped).
+ * keeps the alerts of its id (those of the insights no longer there are dropped). The
+ * balance alerts are saved too (balance_alerts), under the same rule for the users.
  *
  * @author     Ludovic Toinel
  * @copyright  2026 Carbure App
@@ -135,6 +136,15 @@ final class BackupData {
             'table' => 'transaction_tag',
             'key' => 'transaction_id,tag_id',
             'columns' => ['transaction_id' => 'int:' . PHP_INT_MAX, 'tag_id' => 'int:4294967295'],
+        ],
+        // Added with the migration 2026-12-18_balance_alert: the balance alerts of each user. The
+        // account may not be followed here yet: the alert then waits for it
+        'balance_alerts' => [
+            'table' => 'balance_alert',
+            'key' => 'user_id,account_number,bank_name,direction',
+            'columns' => ['user_id' => 'user', 'account_number' => 'name:100', 'bank_name' => 'name:50', 'direction' => 'enum:above|below',
+                'threshold' => 'decimal:13', 'triggered' => 'bool:0'],
+            'drop_unknown_users' => true,
         ],
     ];
 
