@@ -1159,6 +1159,7 @@
     "backupDatasetDeleted": "Transazioni eliminate",
     "backupDatasetTags": "Tag",
     "backupDatasetTransactionTags": "Tag delle transazioni",
+    "backupDatasetBalanceAlerts": "Avvisi di saldo",
     "backupRows_one": "{count} riga",
     "backupRows_other": "{count} righe",
     "backupSelectAll": "Seleziona tutto",

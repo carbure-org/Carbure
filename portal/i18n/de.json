@@ -1159,6 +1159,7 @@
     "backupDatasetDeleted": "Gelöschte Transaktionen",
     "backupDatasetTags": "Tags",
     "backupDatasetTransactionTags": "Tags der Transaktionen",
+    "backupDatasetBalanceAlerts": "Kontostand-Warnungen",
     "backupRows_one": "{count} Zeile",
     "backupRows_other": "{count} Zeilen",
     "backupSelectAll": "Alle auswählen",

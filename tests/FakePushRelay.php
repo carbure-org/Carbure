@@ -73,6 +73,26 @@ final class FakePushRelay
      */
     public static function requests()
     {
+        return array_values(array_filter(self::log(), fn($entry) => !isset($entry['released'])));
+    }
+
+    /**
+     * Devices released on the fake relay since the last start().
+     *
+     * @return array List of device tokens
+     */
+    public static function released()
+    {
+        return array_values(array_filter(array_column(self::log(), 'released')));
+    }
+
+    /**
+     * Entries of the log of the fake relay since the last start().
+     *
+     * @return array
+     */
+    private static function log()
+    {
         $lines = array_filter(explode("\n", (string)file_get_contents(self::$log)));
         return array_map(fn($line) => json_decode($line, true), array_values($lines));
     }

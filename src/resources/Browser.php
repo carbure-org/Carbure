@@ -22,6 +22,7 @@ namespace Carbure\Resources;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Webservice;
 use Error;
 
@@ -38,9 +39,6 @@ final class Browser {
 
     /** Characters of the browser label kept (User-Agent) */
     private const LABEL_LENGTH = 200;
-
-    /** Whether the table user_browser exists (null: not checked yet) */
-    private static ?bool $table = null;
 
     /**
      * Web browsers of the authenticated user, the last used first; current marks the one
@@ -199,7 +197,6 @@ final class Browser {
      */
     private static function available(): bool
     {
-        return self::$table ??= (int)(Db::queryOne("SELECT COUNT(*) AS n FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_browser'", "")['n'] ?? 0) > 0;
+        return Schema::hasTable('user_browser');
     }
 }

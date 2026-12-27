@@ -14,6 +14,7 @@ use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Db;
 use Carbure\Lib\RuleConditions;
 use Carbure\Lib\RuleMatcher;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Setting;
 use Error;
 
@@ -204,19 +205,13 @@ final class Category {
     }
 
     /**
-     * Cache of amountReady()
-     */
-    private static ?bool $amountReady = null;
-
-    /**
      * Check if the rules have their optional amount (migration 2026-11-05_rule_amount).
      *
      * @return bool
      */
     public static function amountReady(): bool
     {
-        return self::$amountReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_transaction_category_keyword' AND COLUMN_NAME = 'amount'", "") !== null;
+        return Schema::hasColumn('bank_transaction_category_keyword', 'amount');
     }
 
     /**

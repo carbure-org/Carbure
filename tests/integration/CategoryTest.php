@@ -2,6 +2,7 @@
 
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Category;
 
 class CategoryTest extends DatabaseTestCase
@@ -327,8 +328,7 @@ class CategoryTest extends DatabaseTestCase
     private function rulesWithoutAmount()
     {
         Db::query("ALTER TABLE bank_transaction_category_keyword DROP INDEX keyword, DROP COLUMN amount_key, DROP COLUMN amount, ADD UNIQUE KEY keyword (keyword)");
-        $ready = new ReflectionProperty(Category::class, 'amountReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertNull(Category::getKeywords()[0]['amount']);
             $rule = Category::createKeyword('PAYPAL', 1);
@@ -345,7 +345,7 @@ class CategoryTest extends DatabaseTestCase
             Db::query("ALTER TABLE bank_transaction_category_keyword DROP INDEX keyword,
                 ADD COLUMN amount decimal(10,2) DEFAULT NULL AFTER category,
                 ADD COLUMN amount_key decimal(10,2) AS (IFNULL(amount, 0)) PERSISTENT, ADD UNIQUE KEY keyword (keyword, amount_key)");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 }

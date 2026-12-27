@@ -3,6 +3,7 @@
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\MfaChallenge;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Totp;
 use Carbure\Resources\Mfa;
 use Carbure\Resources\TrustedBrowser;
@@ -30,11 +31,11 @@ class MfaTest extends DatabaseTestCase
     }
 
     /**
-     * Force the cached state of the migration (null: checked again).
+     * Force the state of the migration (null: checked again).
      */
     private function setAvailable($available)
     {
-        (new ReflectionProperty(Mfa::class, 'available'))->setValue(null, $available);
+        (new ReflectionProperty(Schema::class, 'known'))->setValue(null, $available === null ? [] : ['user_mfa' => $available]);
     }
 
     /**

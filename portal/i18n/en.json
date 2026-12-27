@@ -1159,6 +1159,7 @@
     "backupDatasetDeleted": "Deleted transactions",
     "backupDatasetTags": "Tags",
     "backupDatasetTransactionTags": "Tags of the transactions",
+    "backupDatasetBalanceAlerts": "Balance alerts",
     "backupRows_one": "{count} row",
     "backupRows_other": "{count} rows",
     "backupSelectAll": "Select all",

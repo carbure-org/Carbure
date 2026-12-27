@@ -3,6 +3,7 @@
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Webservice;
 use Carbure\Resources\Changes;
 use Carbure\Resources\Rule;
@@ -55,6 +56,7 @@ abstract class DatabaseTestCase extends TestCase
         unset($_SERVER['HTTP_AUTHORIZATION'], $_SERVER['HTTP_X_SYNC_TOKEN'], $_SERVER['HTTP_ORIGIN'], $_SERVER['HTTP_HOST']);
         Jwt::actAs(null);
         Jwt::forget();
+        Schema::forget();
     }
 
     /**
@@ -130,13 +132,12 @@ abstract class DatabaseTestCase extends TestCase
     protected function withoutRuleTables(callable $test)
     {
         Db::query("RENAME TABLE category_rule_condition TO pending_rule_condition, category_rule TO pending_rule");
-        $ready = new ReflectionProperty(Rule::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $test();
         } finally {
             Db::query("RENAME TABLE pending_rule_condition TO category_rule_condition, pending_rule TO category_rule");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

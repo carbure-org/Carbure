@@ -1159,6 +1159,7 @@
     "backupDatasetDeleted": "Transactions supprimées",
     "backupDatasetTags": "Tags",
     "backupDatasetTransactionTags": "Tags des transactions",
+    "backupDatasetBalanceAlerts": "Alertes de solde",
     "backupRows_one": "{count} ligne",
     "backupRows_other": "{count} lignes",
     "backupSelectAll": "Tout cocher",
