@@ -17,7 +17,7 @@ class TransactionTest extends TestCase
     {
         $this->assertSame('PRLV SEPA EDF ', Transaction::cleanLabel('PRLV SEPA EDF MDT/123'));
 
-        // Known limitation: the greedy regex only removes the last part (see TODO.md).
+        // Known limitation: the greedy regex only removes the last part (#705).
         // Changing it would change the labels, thus the transaction UUIDs.
         $this->assertSame('PRLV SEPA EDF ECH/010126 ', Transaction::cleanLabel('PRLV SEPA EDF ECH/010126 MDT/123'));
     }

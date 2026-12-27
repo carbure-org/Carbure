@@ -5,174 +5,159 @@
 <h1 align="center">Carbure</h1>
 
 <p align="center">
-  <strong>Français</strong> · <a href="README.en.md">English</a>
+  <strong>English</strong> · <a href="README.fr.md">Français</a>
 </p>
 
 <p align="center">
-  <strong>Reprenez le contrôle de votre budget.</strong><br>
-  Vos comptes bancaires synchronisés automatiquement, vos dépenses catégorisées,<br>
-  vos budgets suivis au jour le jour — sur le web, sur iPhone et sur Android. Hébergé chez vous, gratuit et open source.
+  <strong>Take back control of your budget.</strong><br>
+  Bank accounts synced automatically, expenses categorized, budgets tracked day by day —<br>
+  on the web, on iPhone and on Android. Self-hosted, free and open source.
 </p>
 
 <p align="center">
-  <strong>💸 Gratuit, sans abonnement · 🏠 100 % hébergé chez vous · 🙅 Aucun service cloud tiers</strong>
+  <strong>💸 Free, no subscription · 🏠 100% self-hosted · 🙅 No third-party cloud</strong>
 </p>
 
 <p align="center">
-  <a href="https://demo.carbure.org/"><strong>▶ Essayer la démo en ligne</strong></a>
+  <a href="https://demo.carbure.org/"><strong>▶ Try the online demo</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/fr/app/carbure/id6824057363"><img src="https://img.shields.io/badge/App_Store-iPhone-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Télécharger sur l'App Store (iPhone)"></a>
-  <a href="https://play.google.com/store/apps/details?id=org.carbure.app"><img src="https://img.shields.io/badge/Google_Play-Android-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Disponible sur Google Play (Android)"></a><br>
-  <sub>📱 Applications mobiles gratuites, sans publicité ni collecte de données, connectées à <strong>votre</strong> serveur</sub>
-</p>
-
-<p align="center">
-  <a href="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/carbure-org/Carbure/actions/workflows/security.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/security.yml/badge.svg?branch=main" alt="Sécurité"></a>
+  <a href="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/carbure-org/Carbure/actions/workflows/security.yml"><img src="https://github.com/carbure-org/Carbure/actions/workflows/security.yml/badge.svg?branch=main" alt="Security"></a>
   <a href="https://github.com/carbure-org/Carbure/releases"><img src="https://img.shields.io/github/v/release/carbure-org/Carbure" alt="Release"></a>
   <a href="https://hub.docker.com/r/ltoinel/carbure"><img src="https://img.shields.io/docker/pulls/ltoinel/carbure?logo=docker&logoColor=white" alt="Docker pulls"></a>
-  <a href="https://carbure.org/"><img src="https://img.shields.io/badge/docs-carbure.org-EF4860" alt="Docs"></a>
+  <a href="https://carbure.org/en/installation/"><img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.2+"></a>
+  <a href="https://carbure.org/en/"><img src="https://img.shields.io/badge/docs-carbure.org-EF4860" alt="Docs"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="https://carbure.org/assets/teaser-youtube-play.jpg" alt="Voir le teaser de Carbure (1 min) sur YouTube" width="100%"></a>
+  <a href="https://www.youtube.com/watch?v=PUCd27oJkig"><img src="https://carbure.org/assets/teaser-youtube-play.jpg" alt="Watch the Carbure teaser (1 min, in French) on YouTube" width="100%"></a>
 </p>
 
-<p align="center">👉 <a href="https://carbure.org/fonctionnalites/"><b>Toutes les fonctionnalités</b></a>, avec chaque écran</p>
+<p align="center">👉 <a href="https://carbure.org/en/fonctionnalites/"><b>All the features</b></a>, with every screen</p>
 
-## Fonctionnalités
+## Features
 
-- 🔄 **Zéro saisie** : les opérations arrivent chaque jour de votre banque, en direct avec
-  [woob](https://woob.tech/), sans agrégateur ; ou importez vos relevés (OFX, QIF, CSV, CAMT.053).
-- 🏷️ **Catégorisation automatique** par des règles simples (« CARREFOUR → Supermarché »),
-  proposées quand vous classez une nouvelle transaction.
-- 🎯 **Budgets mensuels** par catégorie, les sous-catégories s'additionnant dans leur parent,
-  et le **flux du mois** : d'où vient l'argent, où il part.
-- 📈 **Tendances** sur 3, 6 ou 12 mois, comparées à la période précédente ou à l'an dernier.
-  Chaque graphique montre ses données en tableau, exportables en CSV ou Excel.
-- ✅ **Pointage** des transactions et 🔁 **opérations récurrentes** repérées toutes seules
-  (salaire, loyer, abonnements).
-- 🔔 **Alertes** par notification push ou email : grosse dépense, règle choisie, budget presque
-  atteint.
-- 📊 **Insights** : vos propres indicateurs du mois (courses, carburant, abonnements…).
-- 👨‍👩‍👧 **Pensé pour le foyer** : plusieurs utilisateurs sur les mêmes comptes, chacun sa
-  langue et ses appareils ; sauvegarde et restauration en un ZIP.
-- 🤖 **Votre agent IA interroge vos comptes** (« combien en restaurants cette année ? ») par
-  un serveur MCP intégré, en lecture seule : Claude, ChatGPT, Cursor, Copilot, Gemini…
-- 🌗 **Clair ou sombre, accessible** (WCAG 2.2 AA), en français, anglais, espagnol, italien,
-  allemand et portugais.
+- 🔄 **No typing**: transactions arrive every day from your bank, directly through
+  [woob](https://woob.tech/), with no aggregator; or import your statements (OFX, QIF, CSV,
+  CAMT.053).
+- 🏷️ **Automatic categorization** by simple rules ("CARREFOUR → Groceries"), suggested when
+  you categorize a new transaction.
+- 🎯 **Monthly budgets** per category, subcategories adding up in their parent, and the
+  **monthly flow**: where the money comes from and where it goes.
+- 📈 **Trends** over 3, 6 or 12 months, compared with the previous period or last year.
+  Each chart shows its data as a table, exportable to CSV or Excel.
+- ✅ **Check-off** of the transactions and 🔁 **recurring transactions** found on their own
+  (salary, rent, subscriptions).
+- 🔔 **Alerts** by push notification or email: large expense, chosen rule, budget nearly
+  reached.
+- 📊 **Insights**: your own monthly indicators (groceries, fuel, subscriptions…).
+- 👨‍👩‍👧 **Built for the household**: several users on the same accounts, each with their
+  language and devices; backup and restore in one ZIP.
+- 🤖 **Your AI agent queries your accounts** ("how much on restaurants this year?") through a
+  built-in, read-only MCP server: Claude, ChatGPT, Cursor, Copilot, Gemini…
+- 📱 **iPhone and Android apps** connected to your server: see
+  [Carbure for iPhone and iPad](https://github.com/carbure-org/Carbure-app-ios) and
+  [Carbure for Android](https://github.com/carbure-org/Carbure-app-android).
+- 🌗 **Light or dark, accessible** (WCAG 2.2 AA), in French, English, Spanish, Italian, German
+  and Portuguese.
 
-Carbure s'appuie sur les modules de woob, qui couvrent surtout les **banques françaises**.
+Carbure relies on the woob modules, which mainly cover **French banks**.
 
-## Applications mobiles
+## Your data stays with you
 
-Les applications [**iPhone**](https://apps.apple.com/fr/app/carbure/id6824057363) (iOS 26) et
-[**Android**](https://play.google.com/store/apps/details?id=org.carbure.app) (Android 12) se
-connectent à **votre** serveur : transactions, pointage, budgets, tendances, synchronisation,
-Face ID ou empreinte et notifications push. Gratuites, sans publicité ni collecte de données,
-disponibles en France pour le moment ([détails](https://carbure.org/applications-mobiles/)).
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=YqSUd7L9fPg"><img src="https://carbure.org/assets/mobile-apps-youtube-play.jpg" alt="Voir la vidéo « Carbure sur iPhone et Android : votre budget, dans votre poche » sur YouTube" width="100%"></a>
-</p>
-
-## Vos données restent chez vous
-
-Carbure tourne sur votre propre serveur (un NAS suffit) : pas de compte à créer, pas
-d'agrégateur, pas de cloud. Vos identifiants et vos données bancaires restent dans votre base.
-Carbure ne contacte que votre banque (woob), l'API publique de GitHub une fois par jour pour
-signaler une nouvelle version (désactivable), et, si vous les activez, le relais des
-notifications mobiles et votre serveur d'email.
+Carbure runs on your own server (a NAS is enough): no account to create, no aggregator, no
+cloud. Your credentials and banking data stay in your database. Carbure only contacts your
+bank (woob), the public GitHub API once a day to report a new version (can be turned off),
+and, if you turn them on, the relay of the mobile notifications and your email server.
 
 ```mermaid
 flowchart LR
-    bank[(Banques)] -->|woob| sync[Synchronisation]
+    bank[(Banks)] -->|woob| sync[Sync]
     subgraph Carbure
-        sync --> rules[Règles de<br/>catégorisation] --> db[(MariaDB)]
-        api[API REST PHP] <--> db
+        sync --> rules[Categorization<br/>rules] --> db[(MariaDB)]
+        api[PHP REST API] <--> db
     end
-    portal[Portail web] <--> api
-    mobile[Apps iPhone<br/>et Android] <--> api
-    ai[Agent IA] <-->|MCP| api
-    sync -->|relais Carbure Push| push[Notifications<br/>mobiles]
+    portal[Web portal] <--> api
+    mobile[iPhone and<br/>Android apps] <--> api
+    ai[AI agent] <-->|MCP| api
+    sync -->|Carbure Push relay| push[Mobile<br/>notifications]
 ```
 
-## Comparaison
+## Comparison
 
 | | **Carbure** | **Firefly III** | **Actual Budget** | **Kresus** | **Sure** | **ezBookkeeping** |
 |---|---|---|---|---|---|---|
-| Connexion bancaire | Directe, via woob | Agrégateurs tiers | Agrégateurs tiers | Directe, via woob | Agrégateurs tiers | Import de fichiers |
-| Sous-catégories additionnées dans leur parent | ✅ | ➖ | ⚠️ | ➖ | ✅ | ⚠️ |
-| Plusieurs utilisateurs sur les mêmes données | ✅ | ⚠️ | ✅ | ➖ | ✅ | ⚠️ |
-| Apps natives iPhone et Android, notifications push | ✅ | ⚠️ | ➖ | ➖ | ⚠️ | ➖ |
-| Serveur MCP intégré pour les agents IA | ✅ | ➖ | ➖ | ➖ | ✅ | ✅ |
-| Import de fichiers (OFX, QIF, CSV, CAMT.053) | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ✅ |
-| Plusieurs devises | ➖ | ✅ | ➖ | ⚠️ | ✅ | ✅ |
+| Bank connection | Direct, via woob | Third-party aggregators | Third-party aggregators | Direct, via woob | Third-party aggregators | File import |
+| Sub-categories adding up to their parent | ✅ | ➖ | ⚠️ | ➖ | ✅ | ⚠️ |
+| Several users sharing the same data | ✅ | ⚠️ | ✅ | ➖ | ✅ | ⚠️ |
+| Native iPhone and Android apps, push notifications | ✅ | ⚠️ | ➖ | ➖ | ⚠️ | ➖ |
+| Built-in MCP server for AI agents | ✅ | ➖ | ➖ | ➖ | ✅ | ✅ |
+| File import (OFX, QIF, CSV, CAMT.053) | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ✅ |
+| Several currencies | ➖ | ✅ | ➖ | ⚠️ | ✅ | ✅ |
 
-✅ oui · ⚠️ en partie · ➖ non — 👉 **[Comparatif complet](https://carbure.org/comparatif/)** :
-24 critères (hébergement, données bancaires, budget, foyer et appareils, API), avec les points
-forts de chacun.
+✅ yes · ⚠️ partly · ➖ no — 👉 **[Full comparison](https://carbure.org/en/comparatif/)**:
+24 criteria (hosting, bank data, budget, household and devices, API), with the strengths of
+each tool.
 
-## Installation
+## Getting started
 
-| | Pour | Comment |
+| | For | How |
 |---|---|---|
-| **Démo en ligne** | voir Carbure sans rien installer | [demo.carbure.org](https://demo.carbure.org/) |
-| **Démo chez vous** | essayer avec un foyer d'exemple | `docker run --rm -p 8080:80 ltoinel/carbure:demo` |
-| **Docker** (recommandé) | gérer le vrai budget du foyer | voir ci-dessous |
-| **NAS Synology** | un NAS à la maison | [tutoriel pas à pas](https://carbure.org/synology/) |
-| **YunoHost** | un serveur YunoHost | paquet [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) ([tutoriel](https://carbure.org/yunohost/)) |
-| **Serveur web** | PHP 8.2 et MariaDB/MySQL déjà en place | [installation sans Docker](https://carbure.org/installation/#sur-un-serveur-web-existant) |
+| **Online demo** | see Carbure without installing anything | [demo.carbure.org](https://demo.carbure.org/) |
+| **Demo at home** | try it with a sample household | `docker run --rm -p 8080:80 ltoinel/carbure:demo` |
+| **Docker** (recommended) | manage the real household budget | see below |
+| **Synology NAS** | a NAS at home | [step-by-step tutorial](https://carbure.org/en/synology/) |
+| **YunoHost** | a YunoHost server | [`carbure_ynh`](https://github.com/carbure-org/carbure_ynh) package ([tutorial](https://carbure.org/en/yunohost/)) |
+| **Web server** | PHP 8.2 and MariaDB/MySQL already in place | [installation without Docker](https://carbure.org/en/installation/#sur-un-serveur-web-existant) |
 
-Avec Docker, l'image [`ltoinel/carbure`](https://hub.docker.com/r/ltoinel/carbure) contient
-nginx, PHP et woob ; `docker/docker-compose.yml` y ajoute MariaDB :
+With Docker, the [`ltoinel/carbure`](https://hub.docker.com/r/ltoinel/carbure) image holds
+nginx, PHP and woob; `docker/docker-compose.yml` adds MariaDB:
 
 ```bash
 git clone https://github.com/carbure-org/Carbure.git && cd Carbure/docker
 docker compose pull && docker compose up -d
 ```
 
-Ouvrez `http://localhost:8080/` : l'**assistant d'installation** crée la base et le compte
-administrateur en trois clics. Pour les applications mobiles, placez Carbure derrière un
-proxy inverse en HTTPS.
+Open `http://localhost:8080/`: the **setup wizard** creates the database and the
+administrator account in three clicks. For the mobile apps, put Carbure behind an HTTPS
+reverse proxy.
 
-👉 **Installation détaillée, mises à jour, configuration, API et sécurité :
-[la documentation](https://carbure.org/installation/).**
+👉 **Detailed installation, upgrades, configuration, API and security:
+[the documentation](https://carbure.org/en/installation/).**
 
-## Développer
+## Development
 
 ```bash
 git clone https://github.com/carbure-org/Carbure.git && cd Carbure
 ./start.sh
 ```
 
-`./start.sh` lance Carbure avec le code du dépôt monté en direct et un foyer d'exemple sur
-`http://localhost:8000/portal/` (`admin` / `admin-password`) ; `./start.sh --help` liste ses
-options. Tests et architecture : [documentation développeur](https://carbure.org/developpement/).
+`./start.sh` runs Carbure with the code of the repository mounted live and a sample household
+on `http://localhost:8000/portal/` (`admin` / `admin-password`); `./start.sh --help` lists its
+options. Tests and architecture: [developer documentation](https://carbure.org/en/developpement/).
 
-## Assistance
+## Support
 
 <p>
-  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Rejoindre%20le%20serveur-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Rejoindre le serveur Discord de Carbure"></a>
-  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Voir%20les%20vid%C3%A9os-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Voir les vidéos de Carbure sur YouTube"></a>
+  <a href="https://discord.gg/QsxYw4Rx9D"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Carbure Discord server"></a>
+  <a href="https://www.youtube.com/@carbure-org"><img src="https://img.shields.io/badge/YouTube-Watch%20the%20videos-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the Carbure videos on YouTube"></a>
 </p>
 
-Questions et entraide sur le [Discord](https://discord.gg/QsxYw4Rx9D), FAQ dans
-l'[assistance](https://carbure.org/assistance/). Un bug ?
-[Ouvrez une issue](https://github.com/carbure-org/Carbure/issues) ; une faille de sécurité se
-signale en privé ([SECURITY.md](SECURITY.md)).
+Questions and help on [Discord](https://discord.gg/QsxYw4Rx9D), FAQ in
+[support](https://carbure.org/en/assistance/). A bug?
+[Open an issue](https://github.com/carbure-org/Carbure/issues); report a security flaw privately
+([SECURITY.md](SECURITY.md)).
 
-## Contribuer
+## Contributing
 
-Les contributions sont les bienvenues : lisez [CONTRIBUTING.md](CONTRIBUTING.md) (démarche,
-conventions, tests) et [AGENTS.md](AGENTS.md) (règles du code), et choisissez une tâche dans
-[TODO.md](TODO.md). Si Carbure vous est utile, une ⭐ aide d'autres personnes à le découvrir.
+Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) (workflow, conventions,
+tests) and [AGENTS.md](AGENTS.md) (code rules), and pick an
+[open issue](https://github.com/carbure-org/Carbure/issues). If Carbure is useful to you, a ⭐ helps other people find it.
 
-Merci à toutes les personnes qui ont contribué à Carbure, par leur code, leurs idées ou leurs
-retours :
+Thanks to everyone who contributed to Carbure, with their code, ideas or feedback:
 
 <p>
   <a href="https://github.com/ltoinel" title="Ludovic Toinel"><img src="https://github.com/ltoinel.png?size=96" width="48" height="48" alt="Ludovic Toinel"></a>
@@ -185,10 +170,10 @@ retours :
   <a href="https://github.com/algol-sec" title="algol-sec"><img src="https://github.com/algol-sec.png?size=96" width="48" height="48" alt="algol-sec"></a>
 </p>
 
-Et tous les autres, sur la [liste des contributeurs](https://github.com/carbure-org/Carbure/graphs/contributors)
-et dans les [issues](https://github.com/carbure-org/Carbure/issues).
+And all the others, in the [list of contributors](https://github.com/carbure-org/Carbure/graphs/contributors)
+and in the [issues](https://github.com/carbure-org/Carbure/issues).
 
-## Licence
+## License
 
-[MIT](LICENSE) © Ludovic Toinel. Logiciels tiers embarqués et leurs licences :
+[MIT](LICENSE) © Ludovic Toinel. Bundled third-party software and their licenses:
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

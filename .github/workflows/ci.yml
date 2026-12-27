@@ -16,14 +16,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Files changed by a pull request: the end-to-end tests and the Docker image are only
-  # needed when the application can change. Pushes on main and releases run everything.
+  # Files changed by a pull request: the Docker image is only needed when the application
+  # can change. Pushes on main and releases run everything. The end-to-end tests of the
+  # portal (tests/e2e) run in Carbure-release, on the complete environment.
   changes:
     name: Changed files
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      e2e: ${{ steps.filter.outputs.e2e }}
       docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,20 +38,18 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            echo e2e=true >> "$GITHUB_OUTPUT"
             echo docker=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git diff --name-only HEAD^1 HEAD > changed.txt
           cat changed.txt
-          # Files that change neither the portal nor the image: Markdown, other workflows,
+          # Files that do not change the image: Markdown, other workflows,
           # repository settings
           common='^(LICENSE$|.*\.md$|\.githooks/|\.gitleaks\.toml$|\.github/dependabot\.yml$|\.github/workflows/(security|pr-title|release)\.yml$)'
           # Development tools (Composer: PHPStan, PHPUnit; ESLint) and PHP test suites
           dev='^(composer\.(json|lock)$|phpstan(\.tests)?\.neon$|phpunit\.xml$|tools/eslint/)'
           # A job runs when one changed file is not in its list (or when no file is listed)
           runs() { if [ ! -s changed.txt ] || grep -qvE "$1" changed.txt; then echo true; else echo false; fi; }
-          echo "e2e=$(runs "$common|$dev|^(docker/|\.trivyignore$|tests/(unit|integration)/)")" | tee -a "$GITHUB_OUTPUT"
           echo "docker=$(runs "$common|$dev|^tests/")" | tee -a "$GITHUB_OUTPUT"
 
   lint:
@@ -179,92 +177,6 @@ jobs:
           name: coverage
           path: coverage.xml
           if-no-files-found: ignore
-
-  # The tests run one after the other on one database (playwright.config.js): split into
-  # shards, each with its own runner and MariaDB, to run them in parallel
-  e2e-shard:
-    name: End-to-end tests (shard ${{ matrix.shard }}/4)
-    needs: changes
-    if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
-    # Usually 4 to 6 minutes
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    services:
-      mariadb:
-        image: mariadb:10.11
-        env:
-          MARIADB_ROOT_PASSWORD: root
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s --health-timeout=5s --health-retries=20
-    env:
-      E2E_DB_HOST: 127.0.0.1
-      E2E_DB_PORT: 3306
-      E2E_DB_USER: root
-      E2E_DB_PASSWORD: root
-    defaults:
-      run:
-        working-directory: tests/e2e
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: '8.3'
-          extensions: mysqli, curl, openssl
-          coverage: none
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/e2e/package-lock.json
-
-      - name: Install Playwright
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-
-      # Playwright starts the PHP built-in server with the e2e router (tests/e2e/server)
-      - name: Portal tests
-        run: npx playwright test --shard=${{ matrix.shard }}/4
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: playwright-report-${{ matrix.shard }}
-          path: |
-            tests/e2e/playwright-report/
-            tests/e2e/test-results/
-            tests/e2e/.data/logs/
-          if-no-files-found: ignore
-
-  # Result of all the shards, under the name of the required check of main: passes when
-  # all the shards pass, or when the pull request does not need them
-  e2e:
-    name: End-to-end tests (portal)
-    needs: [changes, e2e-shard]
-    # Not when the run is cancelled (a new push): the other required checks are cancelled too
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: All the shards passed
-        env:
-          CHANGES: ${{ needs.changes.result }}
-          NEEDED: ${{ needs.changes.outputs.e2e }}
-          RESULT: ${{ needs.e2e-shard.result }}
-        run: |
-          test "$CHANGES" = success
-          if [ "$NEEDED" = true ]; then test "$RESULT" = success; else echo "Not needed by this pull request"; fi
 
   docker:
     name: Docker image

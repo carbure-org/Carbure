@@ -13,6 +13,11 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * @returns {Promise<string[]>} "screen: rule (impact) selector: message"
  */
 async function axeViolations(page, where) {
+    // A colour read in the middle of a transition (a button just enabled) is not the one shown
+    await settled(page);
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter(a => a instanceof CSSTransition)
+        .map(a => a.finished.catch(() => {}))));
     const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     return results.violations.flatMap(v => v.nodes.map(n =>
         `${where}: ${v.id} (${v.impact}) ${n.target.join(' ')}: ${n.failureSummary.split('\n').slice(1).join(' ').trim()}`));

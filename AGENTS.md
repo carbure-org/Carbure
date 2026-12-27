@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Rules for coding agents and contributors on Carbure. Pending work: [TODO.md](TODO.md).
+Rules for coding agents and contributors on Carbure. Pending work: the GitHub issues.
 The other repositories of `carbure-org` (Carbure-docs, Carbure-push, the mobile apps,
-carbure_ynh, Carbure-ScamPrint) follow the same conventions in their own `AGENTS.md`:
+carbure_ynh, Carbure-scamprint) follow the same conventions in their own `AGENTS.md`:
 change a shared rule (issues, branches, PRs, commits) in all of them.
 
 ## Project
@@ -201,6 +201,31 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - A new library, font or image goes in `portal/vendor/` (listed in its `README.md` with
   version, source and license): see **No external CDN** above.
 
+## Tests
+
+- **Tests**: the CI of every carbure-org repository runs only the lint and the unit tests
+  (and builds). End-to-end tests run only in
+  [Carbure-release](https://github.com/carbure-org/Carbure-release), on the complete
+  environment (`./run.sh`: every component together, before a release); a component keeps
+  its end-to-end tests in its repository, but no CI job of its own runs them.
+
+## README
+
+Shared by every carbure-org repository:
+
+- `README.md` in English, `README.fr.md` its French version, changed together; a language
+  switch at the top of both.
+- Header, in this order: icon, title, language switch, tagline, highlights line, call to
+  action (demo or store buttons), badges, then the YouTube video of the project if it has
+  one (server: the teaser; mobile apps: the mobile video).
+- Badges, flat style, in this order: CI (one or more workflows) · version · platform ·
+  stack · docs · license.
+- Chapters, in this order: Features, the presentation chapters of the project, Getting
+  started, its technical chapters, Development, Support, Contributing, License (in French:
+  Fonctionnalités, Démarrer, Développement, Assistance, Contribuer, Licence).
+- The Carbure README presents the server; each mobile app is presented in its own
+  repository; the organization profile (`carbure-org/.github`) presents the whole project.
+
 ## Issues, branches, PRs and commits
 
 - Every change starts from an issue (assigned, in the next milestone); the PR says `Closes #<n>`.
@@ -228,10 +253,11 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 ## Definition of done
 
 - PHP/JS lint clean (ESLint included), PHPStan clean; unit tests green, new code tested.
-- Portal change: e2e spec added, e2e suite green.
+- Portal change: e2e spec added, e2e suite green (run locally, not by the CI: see [Tests](#tests)).
 - PHP coverage ≥ 90 % in CI (unit + integration).
 - SQL migration if schema changed, flagged as deployment action.
-- `TODO.md` updated (check done, add discovered debt/manual steps).
-- `README.md` (French) and `README.en.md` updated if behavior or API changes, and the page
+- Discovered debt or follow-up work: a GitHub issue opened; manual deployment steps written in
+  the PR description (they go into the release notes).
+- `README.md` (English) and `README.fr.md` (French) updated if behavior or API changes, and the page
   of the specification in Carbure-docs (French **and** English, see
   [Specifications and documentation](#specifications-and-documentation)).
