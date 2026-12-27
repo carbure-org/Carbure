@@ -79,6 +79,38 @@ class DeviceTest extends DatabaseTestCase
 
         $this->assertTrue(Device::delete($id));
         $this->assertSame([], Device::getMine());
+        // Another instance may notify it at once
+        $this->assertSame([self::DEVICE_TOKEN], FakePushRelay::released());
+    }
+
+    public function testTheDevicesRemovedByAnAdministratorAreReleased()
+    {
+        $id = (int)Device::createOrUpdate(self::USER, 'iPad', str_repeat('c', 64))['id'];
+        $this->loginAs(self::ADMIN);
+        $this->assertTrue(Device::deleteAny($id));
+        $this->assertSame([str_repeat('c', 64)], FakePushRelay::released());
+    }
+
+    public function testTheDevicesOfADeletedUserAreReleased()
+    {
+        Device::createOrUpdate(self::USER, 'iPad', str_repeat('c', 64));
+        // Without a push token: nothing to release
+        Db::execute("INSERT INTO devices (user_id, name, token, lastLogin) VALUES (?, 'Pixel', NULL, NOW())", "i", self::USER);
+        $this->loginAs(self::ADMIN);
+        $this->assertTrue(User::delete(self::USER));
+        $this->assertSame([str_repeat('c', 64)], FakePushRelay::released());
+    }
+
+    public function testADeviceIsDeletedWithoutThePushService()
+    {
+        $this->loginAs(self::ADMIN);
+        FakePushRelay::point('http://127.0.0.1:1');
+        try {
+            $this->assertTrue(Device::delete(Device::getMine()[0]['id']));
+        } finally {
+            FakePushRelay::point(FakePushRelay::url());
+        }
+        $this->assertSame([], Device::getMine());
     }
 
     public function testDeleteDeviceOfAnotherUser()
@@ -87,9 +119,13 @@ class DeviceTest extends DatabaseTestCase
         $id = Device::getMine()[0]['id'];
 
         $this->loginAs(self::USER);
-        $this->expectException(Error::class);
-        $this->expectExceptionCode(404);
-        Device::delete($id);
+        try {
+            Device::delete($id);
+            $this->fail('Deleted');
+        } catch (Error $e) {
+            $this->assertSame(404, $e->getCode());
+        }
+        $this->assertSame([], FakePushRelay::released());
     }
 
     public function testDeviceMovesToTheLastUser()

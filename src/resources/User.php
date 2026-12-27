@@ -18,6 +18,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\PushRelay;
 use Carbure\Lib\SessionCookie;
 use Error;
 
@@ -575,6 +576,9 @@ final class User {
             throw new ApiError("User owns bank transactions and cannot be deleted", 409, 'user_has_transactions');
         }
 
+        // His devices, deleted with him
+        $devices = Device::pushTokens(Db::select("SELECT token FROM devices WHERE user_id = ?", "i", $id)->fetch_all(MYSQLI_ASSOC));
+
         // Delete the user, unless the last administrator (two administrators deleting
         // each other at the same time: the second one is refused)
         Db::transaction(function () use ($id): void {
@@ -584,6 +588,7 @@ final class User {
 
         // The sessions of the deleted user are closed at once
         Jwt::forget();
+        PushRelay::release($devices);
 
         return true;
     }
