@@ -7,6 +7,7 @@ use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\File;
 use Carbure\Lib\Installer;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Transaction;
 use Carbure\Resources\User;
 
@@ -18,7 +19,7 @@ class RoleTest extends DatabaseTestCase
 {
     protected function tearDown(): void
     {
-        User::forgetSchema();
+        Schema::forget();
         parent::tearDown();
     }
 
@@ -181,7 +182,7 @@ class RoleTest extends DatabaseTestCase
         Db::query("ALTER TABLE users ADD COLUMN is_admin tinyint(1) NOT NULL DEFAULT 0 AFTER email");
         Db::query("UPDATE users SET is_admin = 1 WHERE role = 'admin'");
         Db::query("ALTER TABLE users DROP COLUMN role");
-        User::forgetSchema();
+        Schema::forget();
         try {
             $this->loginAs(self::ADMIN);
             $this->assertSame(['admin', 'member', 'member'], array_column(User::get(), 'role'));
@@ -202,7 +203,7 @@ class RoleTest extends DatabaseTestCase
             Db::query("ALTER TABLE users ADD COLUMN role varchar(10) NOT NULL DEFAULT 'member' AFTER email");
             Db::query("UPDATE users SET role = 'admin' WHERE is_admin = 1");
             Db::query("ALTER TABLE users DROP COLUMN is_admin");
-            User::forgetSchema();
+            Schema::forget();
         }
     }
 
@@ -213,7 +214,7 @@ class RoleTest extends DatabaseTestCase
         // banner that applies the migration (GET /user/me, admin routes)
         Db::query("ALTER TABLE users ADD COLUMN is_admin tinyint(1) NOT NULL DEFAULT 0 AFTER email");
         Db::query("UPDATE users SET is_admin = 1, role = 'member' WHERE id = " . self::ADMIN);
-        User::forgetSchema();
+        Schema::forget();
         $port = Config::has('db_port') ? (int)Config::get('db_port') : 3306;
         $db = new mysqli(Config::get('db_hostname'), Config::get('db_username'), Config::get('db_password'), Config::get('db_name'), $port);
         try {

@@ -3,6 +3,7 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
 use Carbure\Lib\Mailer;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Insight;
 use Carbure\Resources\InsightAlert;
@@ -175,8 +176,7 @@ class InsightAlertTest extends DatabaseTestCase
     public function testBeforeTheMigrationNoAlert()
     {
         Db::query("DROP TABLE insight_alert");
-        $ready = new ReflectionProperty(InsightAlert::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertSame([], InsightAlert::get());
             $this->assertSame(0, InsightAlert::check());
@@ -189,7 +189,7 @@ class InsightAlertTest extends DatabaseTestCase
         } finally {
             Db::query(implode("\n", array_filter(explode("\n", file_get_contents(__DIR__ . '/../../sql/migrations/2026-11-03_insight_alert.sql')),
                 fn($line) => !str_starts_with($line, '--'))));
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

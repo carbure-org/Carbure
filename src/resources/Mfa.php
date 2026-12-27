@@ -31,6 +31,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\MfaChallenge;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Totp;
 use Error;
 
@@ -49,12 +50,6 @@ final class Mfa {
     private const ISSUER = 'Carbure';
 
     /**
-     * Whether the tables of the two-factor authentication exist (migration
-     * 2026-10-24_user_mfa), checked once per request; null until checked
-     */
-    private static ?bool $available = null;
-
-    /**
      * Whether the tables of the two-factor authentication exist. Until the migration is
      * applied, the second factor is not asked (the administrator must still be able to log
      * in to apply it from the portal banner).
@@ -63,12 +58,7 @@ final class Mfa {
      */
     public static function available(): bool
     {
-        if (self::$available === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_mfa'", "");
-            self::$available = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$available;
+        return Schema::hasTable('user_mfa');
     }
 
     /**
@@ -549,7 +539,7 @@ final class Mfa {
     private static function requireAvailable(): void
     {
         if (!self::available()) {
-            throw new Error("Apply the pending database migrations first: two-factor authentication is not available yet", 409);
+            throw new ApiError("Apply the pending database migrations first: two-factor authentication is not available yet", 409, 'migration_pending');
         }
     }
 }

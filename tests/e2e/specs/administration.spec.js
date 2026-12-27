@@ -352,5 +352,5 @@ test('the push service unreachable: the status and the registration tell why', a
     const consent = page.getByRole('dialog', { name: tr('pushConsentTitle') });
     await consent.getByLabel(tr('pushConsentAccept')).check();
     await consent.getByRole('button', { name: tr('pushConsentSubmit') }).click();
-    await expect(page.locator('.push-register .push-result[role="alert"]')).toContainText('Push service unreachable');
+    await expect(page.locator('.push-register .push-result[role="alert"]')).toContainText(tr('apiErrors.push_unreachable', { cause: '' }).trim());
 });

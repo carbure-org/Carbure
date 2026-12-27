@@ -110,7 +110,7 @@ final class Settings {
         $file = self::file();
         $ini = @parse_ini_file($file, true, INI_SCANNER_RAW);
         if ($ini === false) {
-            throw new Exception("The configuration file cannot be read");
+            throw new ApiError("The configuration file cannot be read", 500, 'config_not_readable');
         }
 
         $sections = [];
@@ -310,7 +310,8 @@ final class Settings {
     /**
      * Register the instance on the push service (Carbure Push) and save its API key in
      * the configuration file (administrators). With a key already, the key is renewed
-     * instead: the devices keep receiving the notifications. The key is never returned.
+     * instead: the devices keep receiving the notifications. If the push service no longer
+     * accepts it, the instance is registered again. The key is never returned.
      * The consent of the administrator is required for a registration, and for a renewal
      * when it was not given for the current relay; it is recorded
      * with its date and the relay.
@@ -330,12 +331,15 @@ final class Settings {
         $file = self::file();
         $ini = self::read($file);
         if (!is_writable($file)) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         self::requirePushConsent(filter_var($consent, FILTER_VALIDATE_BOOLEAN));
 
-        $renewed = PushRelay::isConfigured();
-        $key = $renewed ? PushRelay::rotate() : PushRelay::register(self::instanceName());
+        // A key that the relay no longer accepts (the answer of a renewal was lost) cannot be
+        // renewed: the instance registers again
+        $key = PushRelay::isConfigured() ? PushRelay::rotate() : null;
+        $renewed = $key !== null;
+        $key ??= PushRelay::register(self::instanceName());
         self::write($file, Installer::setIni(self::addMissing($ini, 'push_api_key'), 'push_api_key', $key['api_key'], true));
         Config::set('push_api_key', $key['api_key']);
         Logger::warn("Push service API key " . ($renewed ? 'renewed' : 'registered') . " by user " . Jwt::getUserIdFromToken() . ": {$key['key_id']}");
@@ -586,7 +590,7 @@ final class Settings {
     {
         $ini = @file_get_contents($file);
         if ($ini === false) {
-            throw new Exception("The configuration file cannot be read");
+            throw new ApiError("The configuration file cannot be read", 500, 'config_not_readable');
         }
         return $ini;
     }
@@ -602,14 +606,14 @@ final class Settings {
     private static function write(string $file, string $ini): void
     {
         if (@parse_ini_string($ini, true, INI_SCANNER_RAW) === false) {
-            throw new Exception("The new configuration would not be valid");
+            throw new ApiError("The new configuration would not be valid", 500, 'config_invalid');
         }
         if (!is_writable($file)) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         @copy($file, "$file.bak");
         if (@file_put_contents($file, $ini, LOCK_EX) === false) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
     }
 }

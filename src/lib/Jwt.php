@@ -30,12 +30,6 @@ final class Jwt {
     private static array $checked = [];
 
     /**
-     * Whether the column users.tokens_valid_after exists (migration
-     * 2026-11-27_user_tokens_valid_after); null until checked
-     */
-    private static ?bool $revocationReady = null;
-
-    /**
      * Whether the token of the current request came from the session cookie of the portal
      * (SessionCookie) rather than the Authorization header
      */
@@ -326,24 +320,18 @@ final class Jwt {
      */
     public static function revocationReady(): bool
     {
-        if (self::$revocationReady === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'tokens_valid_after'", "");
-            self::$revocationReady = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$revocationReady;
+        return Schema::hasColumn('users', 'tokens_valid_after');
     }
 
     /**
-     * Forget the tokens already checked (a session was closed, a user deleted, or the
-     * schema changed): the next call reads the database again.
+     * Forget the tokens already checked (a session was closed, or a user
+     * deleted): the next call reads the database again.
      *
      * @return void
      */
     public static function forget(): void
     {
         self::$checked = [];
-        self::$revocationReady = null;
     }
 
     /**

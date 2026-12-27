@@ -14,6 +14,7 @@
 
 namespace Carbure\Lib\Import;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\BankFile;
 use Error;
 
@@ -80,7 +81,8 @@ final class CsvGeneric
                 ];
             }
         }
-        throw new Error("Columns not found in the CSV file: a date, a label and an amount (or a debit and a credit) are expected", 422);
+        throw new ApiError("Columns not found in the CSV file: a date, a label and an amount (or a debit and a credit) are expected", 422,
+            'import_columns_missing');
     }
 
     /**

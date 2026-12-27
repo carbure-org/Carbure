@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 /** Data set of server/seed.php */
-const SEED = { categories: 8, rules: 4, category_rules: 4, rule_conditions: 4, budgets: 3, insights: 1, insight_alerts: 0, transactions: 11, deleted_transactions: 0, tags: 0, transaction_tags: 0 };
+const SEED = { categories: 8, rules: 4, category_rules: 4, rule_conditions: 4, budgets: 3, insights: 1, insight_alerts: 0, transactions: 11, deleted_transactions: 0, tags: 0, transaction_tags: 0, balance_alerts: 0 };
 
 /**
  * Opens Administration > Backup
@@ -64,6 +64,7 @@ test('an administrator exports chosen datasets, then restores them from the ZIP'
     await page.locator('input[data-dataset="deleted_transactions"]').uncheck();
     await page.locator('input[data-dataset="tags"]').uncheck();
     await page.locator('input[data-dataset="transaction_tags"]').uncheck();
+    await page.locator('input[data-dataset="balance_alerts"]').uncheck();
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: tr('backupExportButton'), exact: true }).click();
     const download = await downloading;
@@ -110,7 +111,7 @@ test('a dataset file replaces only its data, after the checks of the server', as
     await page.locator('.backup-import-button').click();
     const dialog = page.getByRole('dialog', { name: tr('backupImportConfirmTitle') });
     await dialog.getByRole('button', { name: tr('backupImportButton') }).click();
-    await expect(dialog.locator('.confirm-error')).toContainText('categories that do not exist: 99');
+    await expect(dialog.locator('.confirm-error')).toHaveText(tr('apiErrors.backup_categories_missing', { dataset: 'rules', categories: '99' }));
     await dialog.getByRole('button', { name: tr('cancel') }).click();
     expect((await counts(api)).rules).toBe(SEED.rules);
 

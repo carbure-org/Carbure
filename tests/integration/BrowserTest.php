@@ -1,6 +1,7 @@
 <?php
 
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Browser;
 use Carbure\Resources\User;
 
@@ -20,11 +21,11 @@ class BrowserTest extends DatabaseTestCase
     }
 
     /**
-     * Force the cached state of the migration (null: checked again).
+     * Force the state of the migration (null: checked again).
      */
     private function setAvailable($available)
     {
-        (new ReflectionProperty(Browser::class, 'table'))->setValue(null, $available);
+        (new ReflectionProperty(Schema::class, 'known'))->setValue(null, $available === null ? [] : ['user_browser' => $available]);
     }
 
     private function browsers()

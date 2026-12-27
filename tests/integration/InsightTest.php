@@ -2,6 +2,7 @@
 
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Budget;
 use Carbure\Resources\Insight;
@@ -78,8 +79,7 @@ class InsightTest extends DatabaseTestCase
     {
         Insight::create('Revenus', 'green', self::SQL);
         Db::query("ALTER TABLE budget_insight DROP COLUMN enabled");
-        $ready = new ReflectionProperty(Insight::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertCount(2, Budget::getInsights());
             $this->assertSame([], Insight::disabled());
@@ -97,7 +97,7 @@ class InsightTest extends DatabaseTestCase
             }
         } finally {
             Db::query("ALTER TABLE budget_insight ADD COLUMN `enabled` tinyint(1) NOT NULL DEFAULT 1 AFTER `sql`");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -153,8 +153,7 @@ class InsightTest extends DatabaseTestCase
         $second = (int)Insight::create('Revenus', 'green', self::SQL)['id'];
         Insight::setOrder([$second, 1]);
         Db::query("ALTER TABLE budget_insight DROP COLUMN position");
-        $ready = new ReflectionProperty(Insight::class, 'positionReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertSame([1, $second], array_map('intval', array_column(Budget::getInsights(), 'id')));
             // The backups work without the column
@@ -169,7 +168,7 @@ class InsightTest extends DatabaseTestCase
             }
         } finally {
             Db::query("ALTER TABLE budget_insight ADD COLUMN `position` smallint(5) unsigned NOT NULL DEFAULT 0 AFTER `enabled`");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

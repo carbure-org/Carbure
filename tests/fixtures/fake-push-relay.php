@@ -16,6 +16,8 @@
  *                                 them to APNs: token, platform, authorization, payload)
  *                                 to the file named by the
  *                                 PUSH_LOG environment variable
+ * - DELETE /v1/devices/{token} : 204, the release logged too ({released, authorization});
+ *                                 404 for a token 64 x "e" (not bound to the key)
  *     token 64 x "0": invalid_token (BadDeviceToken); 64 x "f": unregistered;
  *     API key cpk_dead...: 401 (revoked); body with title "relay-down": 503
  */
@@ -68,6 +70,16 @@ if ($path === '/v1/health') {
     $solved ? answer(201, newKey()) : answer(400, ['error' => 'The nonce does not solve the challenge', 'code' => 400]);
 } elseif ($path === '/v1/keys/rotate') {
     $authenticated ? answer(201, newKey()) : answer(401, ['error' => 'API key revoked', 'code' => 401]);
+} elseif (preg_match('#^/v1/devices/([^/]+)$#', $path, $match) && $_SERVER['REQUEST_METHOD'] === 'DELETE') {
+    $token = rawurldecode($match[1]);
+    if (!$authenticated) {
+        answer(401, ['error' => 'API key revoked', 'code' => 401]);
+    } elseif ($token === str_repeat('e', 64)) {
+        answer(404, ['error' => 'Device not registered with this API key', 'code' => 404]);
+    } else {
+        file_put_contents((string)getenv('PUSH_LOG'), json_encode(['released' => $token, 'authorization' => $authorization]) . "\n", FILE_APPEND);
+        http_response_code(204);
+    }
 } elseif ($path === '/v1/push' && !$authenticated) {
     answer(401, ['error' => 'API key revoked', 'code' => 401]);
 } elseif ($path === '/v1/push' && ($body['title'] ?? '') === 'relay-down') {

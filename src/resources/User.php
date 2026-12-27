@@ -18,6 +18,8 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\PushRelay;
+use Carbure\Lib\Schema;
 use Carbure\Lib\SessionCookie;
 use Error;
 
@@ -43,24 +45,6 @@ final class User {
      * Shortest password accepted (characters), as at the installation
      */
     public const MIN_PASSWORD = 8;
-
-    /**
-     * Whether the column users.role exists (migration 2026-11-28_user_role), checked once
-     * per request; null until checked
-     */
-    private static ?bool $roleColumn = null;
-
-    /**
-     * Whether the former column users.is_admin still exists (until the migration
-     * 2026-12-18_user_drop_is_admin), checked once per request; null until checked
-     */
-    private static ?bool $adminColumn = null;
-
-    /**
-     * Whether the column users.theme exists (migration 2026-10-19_user_theme), checked
-     * once per request; null until checked
-     */
-    private static ?bool $themeColumn = null;
 
     /**
      * Public columns of a user (never the password). Until the migration of the theme
@@ -103,12 +87,7 @@ final class User {
      */
     private static function hasAdminColumn(): bool
     {
-        if (self::$adminColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_admin'", "");
-            self::$adminColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$adminColumn;
+        return Schema::hasColumn('users', 'is_admin');
     }
 
     /**
@@ -118,23 +97,7 @@ final class User {
      */
     public static function roleReady(): bool
     {
-        if (self::$roleColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'", "");
-            self::$roleColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$roleColumn;
-    }
-
-    /**
-     * Forget whether the roles are stored (tests that change the schema).
-     *
-     * @return void
-     */
-    public static function forgetSchema(): void
-    {
-        self::$roleColumn = null;
-        self::$adminColumn = null;
+        return Schema::hasColumn('users', 'role');
     }
 
     /**
@@ -144,12 +107,7 @@ final class User {
      */
     private static function hasThemeColumn(): bool
     {
-        if (self::$themeColumn === null) {
-            $row = Db::queryOne("SELECT COUNT(*) AS found FROM information_schema.COLUMNS
-                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'theme'", "");
-            self::$themeColumn = (int)($row['found'] ?? 0) > 0;
-        }
-        return self::$themeColumn;
+        return Schema::hasColumn('users', 'theme');
     }
 
     /**
@@ -575,6 +533,9 @@ final class User {
             throw new ApiError("User owns bank transactions and cannot be deleted", 409, 'user_has_transactions');
         }
 
+        // His devices, deleted with him
+        $devices = Device::pushTokens(Db::select("SELECT token FROM devices WHERE user_id = ?", "i", $id)->fetch_all(MYSQLI_ASSOC));
+
         // Delete the user, unless the last administrator (two administrators deleting
         // each other at the same time: the second one is refused)
         Db::transaction(function () use ($id): void {
@@ -584,6 +545,7 @@ final class User {
 
         // The sessions of the deleted user are closed at once
         Jwt::forget();
+        PushRelay::release($devices);
 
         return true;
     }
@@ -609,7 +571,7 @@ final class User {
         }
         self::findForUpdate($id);
         if (!Jwt::revocationReady()) {
-            throw new Error("Apply the pending database migrations first: the sessions cannot be closed yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the sessions cannot be closed yet", 409, 'migration_pending');
         }
         return ['revoked' => true, ...self::closeSessions($id)];
     }
@@ -822,7 +784,7 @@ final class User {
             throw new ApiError("Unsupported role: $role", 400, 'role_unsupported', ['role' => $role]);
         }
         if ($role === 'viewer' && !self::roleReady()) {
-            throw new Error("Apply the pending database migrations first: the read-only role cannot be saved yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the read-only role cannot be saved yet", 409, 'migration_pending');
         }
         return $role;
     }
@@ -960,7 +922,7 @@ final class User {
             throw new ApiError("Unsupported theme: $theme", 400, 'theme_unsupported', ['theme' => $theme]);
         }
         if (!self::hasThemeColumn()) {
-            throw new Error("Apply the pending database migrations first: the theme cannot be saved yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the theme cannot be saved yet", 409, 'migration_pending');
         }
         return [["theme", "s", $theme]];
     }

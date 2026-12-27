@@ -240,16 +240,32 @@ class SettingsTest extends DatabaseTestCase
         }
     }
 
-    public function testRegisterPushRefused()
+    public function testAKeyNoLongerAcceptedIsRegisteredAgain()
     {
-        Config::set('push_api_key', 'cpk_deadbeefdeadbeef_' . str_repeat('0', 64));
+        // Renewed by a request whose answer was lost: the push service revoked it
+        $lost = 'cpk_deadbeefdeadbeef_' . str_repeat('0', 64);
+        Config::set('push_api_key', $lost);
+        $this->loginAs(self::ADMIN);
+        $result = Settings::registerPush('true');
+        $this->assertTrue($result['registered']);
+        $this->assertFalse($result['renewed']);
+        $key = parse_ini_file($this->file, true)['push']['push_api_key'];
+        $this->assertNotSame($lost, $key);
+        $this->assertSame('cpk_' . $result['key_id'], substr($key, 0, 20));
+    }
+
+    public function testRegisterPushUnreachable()
+    {
         $this->loginAs(self::ADMIN);
         $before = file_get_contents($this->file);
+        FakePushRelay::point('http://127.0.0.1:1');
         try {
             Settings::registerPush('true');
             $this->fail('Registered');
         } catch (Error $e) {
             $this->assertSame(502, $e->getCode());
+        } finally {
+            FakePushRelay::point(FakePushRelay::url());
         }
         $this->assertSame($before, file_get_contents($this->file));
     }

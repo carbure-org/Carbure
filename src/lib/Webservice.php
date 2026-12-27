@@ -97,7 +97,7 @@ final class Webservice {
 
     /**
      * HTTP status of a request that failed: the code of an error thrown on purpose when
-     * it is a client error (4xx), 400 for its other codes (502 of a remote service...),
+     * it is a client error (4xx) or 500, 400 for its other codes (502 of a remote service...),
      * 500 for an exception and for an internal error (isInternal()).
      *
      * @param Throwable $exception The exception or error
@@ -109,7 +109,7 @@ final class Webservice {
             return 500;
         }
         $code = $exception->getCode();
-        return $code >= 400 && $code < 500 ? $code : 400;
+        return $code >= 400 && $code <= 500 ? $code : 400;
     }
 
     /**

@@ -78,11 +78,12 @@ final class BankFile
     public static function parse(string $content, ?string $filename = null): array
     {
         if (strlen($content) > self::MAX_SIZE) {
-            throw new Error("The file is too large (" . round(self::MAX_SIZE / 1000000, 1) . " MB at most)", 413);
+            $size = round(self::MAX_SIZE / 1000000, 1);
+            throw new ApiError("The file is too large ($size MB at most)", 413, 'import_file_too_large', ['size' => $size]);
         }
         $text = self::toUtf8($content);
         if (trim($text) === '') {
-            throw new Error("The file is empty", 400);
+            throw new ApiError("The file is empty", 400, 'import_file_empty');
         }
 
         $format = self::detect($text, $filename);
@@ -95,10 +96,11 @@ final class BankFile
 
         $transactions = self::normalize($read['rows'], $read['day_first']);
         if (!$transactions) {
-            throw new Error("No transaction found in the file", 422);
+            throw new ApiError("No transaction found in the file", 422, 'import_no_transaction');
         }
         if (count($transactions) > self::MAX_TRANSACTIONS) {
-            throw new Error("Too many transactions in the file (" . self::MAX_TRANSACTIONS . " at most)", 413);
+            throw new ApiError("Too many transactions in the file (" . self::MAX_TRANSACTIONS . " at most)", 413,
+                'import_too_many_transactions', ['max' => self::MAX_TRANSACTIONS]);
         }
         return ['format' => $format, 'bank' => $read['bank'], 'account' => $read['account'], 'transactions' => $transactions];
     }
