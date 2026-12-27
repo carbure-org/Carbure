@@ -41,7 +41,7 @@ final class Mcp {
     /**
      * Version of the server
      */
-    private const SERVER_VERSION = '1.2.0';
+    private const SERVER_VERSION = '1.3.0';
 
     /**
      * Web sites allowed to call the server from a browser, besides the server itself:
@@ -75,6 +75,9 @@ final class Mcp {
      * Most months a query is checked on by check_insight_query (each run has a time limit)
      */
     private const CHECK_MAX_MONTHS = 6;
+
+    /** Views of the tool get_trends: the monthly totals, every category of a type, the custom charts */
+    private const TREND_VIEWS = ['totals', 'categories', 'charts'];
 
     /**
      * Handle a JSON-RPC message of an MCP client.
@@ -463,10 +466,18 @@ final class Mcp {
             [
                 'name' => 'get_trends',
                 'title' => 'Monthly trends',
-                'description' => 'Monthly totals (oldest first): debit (expenses), credit (income), offBudget, planned budget and savings (net amount moved to the savings category).',
+                'description' => 'Monthly amounts over a period (oldest first). By default the totals: debit (expenses), credit (income), offBudget, planned budget and savings (net amount moved to the savings category). '
+                    . 'With category_id or insight_id: the series of that category (sub-categories included; amount and planned budget) or insight. '
+                    . 'view categories: the amounts of every category of a type, to compare them, largest total first. view charts: the custom charts of the Trends tab (type and id of their category or insight). '
+                    . 'The amounts of an expense category are positive when money is spent.',
                 'inputSchema' => ['type' => 'object', 'properties' => [
-                    'months' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 60, 'description' => 'Number of months (12 by default)'],
-                    'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 120, 'description' => 'Months between the current month and the last month of the period (0 by default)'],
+                    'months' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Budget::MAX_TREND_MONTHS, 'description' => 'Number of months (12 by default)'],
+                    'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => Budget::MAX_TREND_MONTHS, 'description' => 'Months between the current month and the last month of the period (0 by default)'],
+                    'category_id' => ['type' => 'integer', 'description' => 'Series of this category (see list_categories)'],
+                    'insight_id' => ['type' => 'integer', 'description' => 'Series of this insight (see get_insight_guide or view charts)'],
+                    'view' => ['type' => 'string', 'enum' => self::TREND_VIEWS, 'description' => 'totals by default; ignored with category_id or insight_id'],
+                    'type' => ['type' => 'string', 'enum' => TrendChart::CATEGORY_TYPES, 'description' => 'View categories: DEBIT (expenses, by default), CREDIT (incomes) or HORS-BUDGET (off-budget)'],
+                    'level' => ['type' => 'string', 'enum' => TrendChart::LEVELS, 'description' => 'View categories: top (main categories with their sub-categories, by default) or sub (each category alone)'],
                 ]],
                 'annotations' => $readOnly,
             ],
@@ -549,6 +560,35 @@ final class Mcp {
     }
 
     /**
+     * The tool get_trends: the monthly totals, the series of a category or of an insight,
+     * the comparison of the categories or the custom charts of the Trends tab.
+     *
+     * @param array<mixed> $arguments Its arguments
+     * @param int          $months    Number of months
+     * @param int          $offset    Months between the current month and the last month of the period
+     * @return array<mixed> The data
+     * @throws Error If an argument is invalid (400) or the category or the insight unknown (404)
+     */
+    private static function trends(array $arguments, int $months, int $offset): array
+    {
+        $text = fn(string $key, string $default): string => is_string($arguments[$key] ?? null) && $arguments[$key] !== '' ? $arguments[$key] : $default;
+        if (isset($arguments['category_id'], $arguments['insight_id'])) {
+            throw new Error("Send either category_id or insight_id", 400);
+        }
+        $id = $arguments['category_id'] ?? $arguments['insight_id'] ?? null;
+        if ($id !== null) {
+            $type = isset($arguments['category_id']) ? 'category' : 'insight';
+            return TrendChart::series($type, is_scalar($id) ? (string)$id : '', $months, $offset);
+        }
+        return match ($text('view', 'totals')) {
+            'totals' => Budget::getTrends($months, $offset),
+            'categories' => TrendChart::categories($months, $offset, $text('type', 'DEBIT'), $text('level', 'top')),
+            'charts' => TrendChart::get(),
+            default => throw new Error("Unknown view: expected " . implode(', ', self::TREND_VIEWS), 400),
+        };
+    }
+
+    /**
      * Run a tool.
      *
      * @param string       $name      The tool
@@ -577,7 +617,7 @@ final class Mcp {
                 return Budget::get($int('month'), $int('year'), $int('category_id', 0));
 
             case 'get_trends':
-                return Budget::getTrends($int('months', 12), $int('offset', 0));
+                return self::trends($arguments, $int('months', 12), $int('offset', 0));
 
             case 'list_rules':
                 return array_map(fn(array $rule): array => self::rule($rule), Rule::all());
@@ -620,6 +660,7 @@ final class Mcp {
     {
         $admin = User::isAdmin();
         $insights = array_map(fn(array $insight): array => [
+            'id' => (int)$insight['id'],
             'name' => $insight['name'],
             'color' => $insight['color'],
             'icon' => $insight['icon'],

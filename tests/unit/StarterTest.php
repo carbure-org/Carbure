@@ -1,6 +1,7 @@
 <?php
 
 use Carbure\Lib\Messages;
+use Carbure\Resources\Budget;
 use Carbure\Resources\Insight;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +43,14 @@ class StarterTest extends TestCase
         }
         // The id is a tinyint
         $this->assertLessThan(256, max($ids));
+    }
+
+    public function testTheSavingsCategoryIsKnownInEveryLanguage()
+    {
+        // Budget finds it by its name when savings_category is the default
+        $savings = array_column(self::starter()['categories'], null, 'id')[31];
+        $names = array_map(fn(string $language): string => $savings[$language], Messages::LANGUAGES);
+        $this->assertEqualsCanonicalizing($names, Budget::STARTER_SAVINGS);
     }
 
     public function testRules()

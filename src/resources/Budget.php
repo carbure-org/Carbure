@@ -26,6 +26,9 @@ final class Budget {
      */
     public const MAX_TREND_MONTHS = 240;
 
+    /** Names of the starter category of the savings (sql/starter.json) in each language */
+    public const STARTER_SAVINGS = ['Épargne', 'Savings', 'Ahorro', 'Risparmio', 'Sparen', 'Poupança'];
+
     /**
      * Get the current budget consumption by category.
      *
@@ -392,7 +395,8 @@ final class Budget {
      * - planned:   sum of the budgets of the top-level categories (own amount, or
      *              the sum of their sub-categories)
      * - savings:   money put aside: net amount moved to the savings category
-     *              ("Epargne" by default, setting savings_category) and its
+     *              ("Epargne" by default, or the starter category of another
+     *              language; setting savings_category) and its
      *              sub-categories, positive when saved
      *
      * @param int|string|null $months The number of months (1 to 240)
@@ -678,26 +682,22 @@ final class Budget {
     }
 
     /**
-     * Ids of the savings category ("Epargne" by default, setting savings_category)
-     * and of its sub-categories. Names are compared without case nor accents, in
-     * PHP so that it does not depend on how the database stores the accents.
+     * Ids of the savings category (setting savings_category) and of its sub-categories.
+     * While the setting is its default ("Epargne", also written by the sample configuration)
+     * and no category has that name, the starter category of another language is the one
+     * ("Savings", "Ahorro"...).
      *
      * @return list<int> The category ids (empty if there is no savings category)
      */
     private static function savingsCategories(): array
     {
-        // French accents first: iconv transliteration depends on the C library
-        $accents = ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'É' => 'E', 'È' => 'E', 'Ê' => 'E', 'à' => 'a', 'â' => 'a', 'À' => 'A',
-                    'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'Ô' => 'O', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'Ç' => 'C'];
-        $normalize = fn($name) => strtolower(trim((string)preg_replace('/[^A-Za-z0-9 ]/', '', strtr((string)$name, $accents))));
-        $wanted = $normalize(Config::has('savings_category') ? Config::get('savings_category') : Config::DEFAULTS['savings_category']);
+        $default = Config::DEFAULTS['savings_category'];
+        $wanted = Config::has('savings_category') ? (string)Config::get('savings_category') : $default;
 
         $categories = Db::select("SELECT id, name, parent_category FROM bank_transaction_category", "")->fetch_all(MYSQLI_ASSOC);
-        $roots = [];
-        foreach ($categories as $category) {
-            if ((int)$category['id'] !== 0 && $normalize($category['name']) === $wanted) {
-                $roots[] = (int)$category['id'];
-            }
+        $roots = self::categoriesNamed($categories, [$wanted]);
+        if ($roots === [] && self::plainName($wanted) === self::plainName($default)) {
+            $roots = self::categoriesNamed($categories, self::STARTER_SAVINGS);
         }
 
         $ids = $roots;
@@ -707,6 +707,36 @@ final class Budget {
             }
         }
         return $ids;
+    }
+
+    /**
+     * Ids of the categories that have one of the names, without case nor accents. Compared
+     * in PHP so that it does not depend on how the database stores the accents.
+     *
+     * @param list<array<string, mixed>> $categories The categories (id, name)
+     * @param list<string>               $names      The names
+     * @return list<int> The ids
+     */
+    private static function categoriesNamed(array $categories, array $names): array
+    {
+        $wanted = array_map(self::plainName(...), $names);
+        $found = array_filter($categories, fn(array $category): bool => (int)$category['id'] !== 0
+            && in_array(self::plainName((string)$category['name']), $wanted, true));
+        return array_values(array_map(fn(array $category): int => (int)$category['id'], $found));
+    }
+
+    /**
+     * A name in lower case, without accents nor punctuation.
+     *
+     * @param string $name The name
+     * @return string
+     */
+    private static function plainName(string $name): string
+    {
+        // French accents first: iconv transliteration depends on the C library
+        $accents = ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'É' => 'E', 'È' => 'E', 'Ê' => 'E', 'à' => 'a', 'â' => 'a', 'À' => 'A',
+                    'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'Ô' => 'O', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'Ç' => 'C'];
+        return strtolower(trim((string)preg_replace('/[^A-Za-z0-9 ]/', '', strtr($name, $accents))));
     }
 
     /**
