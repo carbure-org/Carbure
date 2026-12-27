@@ -11,7 +11,7 @@ The Docker image (`ltoinel/carbure`) bundles:
 |---|---|---|
 | [woob](https://woob.tech) (bank synchronization) | LGPL-3.0-or-later | [gitlab.com/woob/woob](https://gitlab.com/woob/woob) (version set by `WOOB_VERSION` in `docker/Dockerfile`) |
 | [curl_cffi](https://github.com/lexiforest/curl_cffi) | MIT | [github.com/lexiforest/curl_cffi](https://github.com/lexiforest/curl_cffi) |
-| PHP, nginx, Alpine Linux | PHP License, BSD-2-Clause, various (BusyBox: GPL-2.0) | Official images `php:8.5.13-fpm-alpine` |
+| PHP, nginx, Alpine Linux | PHP License, BSD-2-Clause, various (BusyBox: GPL-2.0) | Official images `php:8.6.1-fpm-alpine` |
 
 Carbure calls woob as a separate program; it can be replaced by another woob version
 (virtual environment `/opt/woob`).
