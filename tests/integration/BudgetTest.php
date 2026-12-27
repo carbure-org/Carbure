@@ -1,11 +1,20 @@
 <?php
 
 use Carbure\Lib\ApiError;
+use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Budget;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class BudgetTest extends DatabaseTestCase
 {
+    protected function tearDown(): void
+    {
+        Config::set('savings_category', '');
+        parent::tearDown();
+    }
+
     private function byName($rows)
     {
         return array_column($rows, null, 'name');
@@ -131,8 +140,7 @@ class BudgetTest extends DatabaseTestCase
     public function testBeforeTheMigrationTheBudgetsHaveNoNote()
     {
         Db::query("ALTER TABLE budget DROP COLUMN note");
-        $ready = new ReflectionProperty(Budget::class, 'noteReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             // Read without note, set without note ("" accepted: nothing to remove), copied
             $this->assertNull($this->byName(Budget::get())['Énergie']['note']);
@@ -150,7 +158,7 @@ class BudgetTest extends DatabaseTestCase
             }
         } finally {
             Db::query("ALTER TABLE budget ADD COLUMN note varchar(200) DEFAULT NULL AFTER date");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -371,6 +379,48 @@ class BudgetTest extends DatabaseTestCase
 
         // 300 + 200 put aside, 50 taken back
         $this->assertEquals(450, Budget::getTrends()[23]['savings']);
+    }
+
+    public static function starterSavings(): array
+    {
+        return array_map(fn(string $name): array => [$name], array_combine(Budget::STARTER_SAVINGS, Budget::STARTER_SAVINGS));
+    }
+
+    #[DataProvider('starterSavings')]
+    public function testTrendsSavingsFromTheStarterCategoryOfEachLanguage(string $name)
+    {
+        $this->saveOn(20, $name, -300);
+        $this->assertEquals(300, Budget::getTrends()[23]['savings']);
+
+        // Also with the value written by the sample configuration
+        Config::set('savings_category', 'Epargne');
+        $this->assertEquals(300, Budget::getTrends()[23]['savings']);
+
+        // Another name chosen by the administrator that no category has: no savings
+        Config::set('savings_category', 'Livrets');
+        $this->assertEquals(0, Budget::getTrends()[23]['savings']);
+    }
+
+    public function testTrendsSavingsPreferTheCategoryOfTheSetting()
+    {
+        $this->saveOn(20, 'Épargne', -300);
+        $this->saveOn(21, 'Savings', -50);
+        $this->assertEquals(300, Budget::getTrends()[23]['savings']);
+
+        Config::set('savings_category', 'savings');
+        $this->assertEquals(50, Budget::getTrends()[23]['savings']);
+    }
+
+    /**
+     * Add an off-budget category with a transaction of this month.
+     */
+    private function saveOn(int $id, string $name, float $amount): void
+    {
+        Db::execute("INSERT INTO bank_transaction_category (id, name, parent_category, type, icon, color)
+            VALUES (?, ?, 0, 'HORS-BUDGET', 'savings', 'purple')", "is", $id, $name);
+        $date = date('Y-m-05');
+        Db::execute("INSERT INTO bank_transaction (uuid, date, rdate, type, label, category, amount, user)
+            VALUES (?, ?, ?, 1, 'VIR EPARGNE', ?, ?, 1)", "sssid", "save$id", $date, $date, $id, $amount);
     }
 
     public function testRefundLargerThanSpendingIsNotAnOverspending()

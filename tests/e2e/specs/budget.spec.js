@@ -4,11 +4,11 @@ const { test, expect, tr, openTab, euros, currentMonth, offerBudgetCopy, escapeR
 /**
  * Checks the amounts of a budget card: spent / budget
  * @param {import('@playwright/test').Locator} item - Card
- * @param {number} spent
+ * @param {number} spent - Amount spent, shown as negative
  * @param {string} budget - Text of the budget part ("/ 300,00 €")
  */
 async function expectAmounts(item, spent, budget) {
-    await expect(item.locator('.budget-card-amounts .spent')).toHaveText(euros(spent));
+    await expect(item.locator('.budget-card-amounts .spent')).toHaveText(euros(-spent));
     await expect(item.locator('.budget-card-amounts .of')).toHaveText(budget);
 }
 
@@ -201,7 +201,7 @@ test('overrides the budget of a parent category, then goes back to the sum', asy
     expect((await apiBudget(api, 'Alimentation')).budget_mode).toBe('children');
 });
 
-test('stays green up to 105 % of the budget', async ({ adminPage: page }) => {
+test('turns orange over the budget, red over 105 % (#723)', async ({ adminPage: page }) => {
     await openBudgets(page);
     const logement = card(page, 'Logement');
     await expect(logement).toHaveClass(/status-ok/);
@@ -211,7 +211,7 @@ test('stays green up to 105 % of the budget', async ({ adminPage: page }) => {
     await modal.getByLabel(tr('budgetEditLabel')).fill('910');
     await modal.getByRole('button', { name: tr('save') }).click();
     await expect(logement.locator('.budget-card-percent')).toHaveText('104 %');
-    await expect(logement).toHaveClass(/status-ok/);
+    await expect(logement).toHaveClass(/status-warn/);
 
     // 950 of 900: 106 %
     modal = await editBudget(page, 'Logement');
@@ -335,18 +335,18 @@ test('a budget changed by another member of the household is shown without reloa
 test('the sub-categories show the amounts of the displayed month after a change of month (#402)', async ({ adminPage: page }) => {
     await openBudgets(page);
     await card(page, 'Alimentation').click();
-    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(82.4));
+    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(-82.4));
 
     // Previous month: CB SUPERMARCHE CARREFOUR, not the amount of the current month
     await page.getByRole('button', { name: tr('periodPrevious'), exact: true }).click();
     await card(page, 'Alimentation').click();
-    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(120));
+    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(-120));
 });
 
 test('the sub-categories follow a transaction recategorized elsewhere (#402)', async ({ adminPage: page, api }) => {
     await openBudgets(page);
     await card(page, 'Alimentation').click();
-    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(82.4));
+    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(-82.4));
     await page.getByRole('button', { name: tr('allCategories') }).click();
 
     // Another member puts the bakery in Supermarché, then the page comes back to the foreground
@@ -355,11 +355,11 @@ test('the sub-categories follow a transaction recategorized elsewhere (#402)', a
     const bakery = transactions.find(t => t.label === 'CB BOULANGERIE PAUL');
     expect((await api.put('/api/transaction/category', { data: { id: bakery.id, category: 2 } })).ok()).toBeTruthy();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(card(page, 'Alimentation').locator('.spent')).toHaveText(euros(134.2));
+    await expect(card(page, 'Alimentation').locator('.spent')).toHaveText(euros(-134.2));
 
     // Its sub-category is fetched again, not taken from the cache
     await card(page, 'Alimentation').click();
-    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(89.2));
+    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(-89.2));
 });
 
 test('the transactions put on a parent category have their own card in its sub-categories (#492)', async ({ adminPage: page, api }) => {
@@ -370,14 +370,14 @@ test('the transactions put on a parent category have their own card in its sub-c
     expect((await api.put('/api/transaction/category', { data: { id: bakery.id, category: 1 } })).ok()).toBeTruthy();
 
     await openBudgets(page);
-    await expect(card(page, 'Alimentation').locator('.spent')).toHaveText(euros(134.2));
+    await expect(card(page, 'Alimentation').locator('.spent')).toHaveText(euros(-134.2));
     await card(page, 'Alimentation').click();
-    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(82.4));
+    await expect(card(page, 'Supermarché').locator('.spent')).toHaveText(euros(-82.4));
 
     // Its card: what it spent, no budget to set, nor a gauge
     const name = tr('budgetOwnTransactions', { category: 'Alimentation' });
     const own = card(page, escapeRegExp(name));
-    await expect(own.locator('.spent')).toHaveText(euros(6.8));
+    await expect(own.locator('.spent')).toHaveText(euros(-6.8));
     await expect(own.locator('.of')).toHaveCount(0);
     await expect(own.getByRole('button', { name: tr('budgetEditTitle') })).toHaveCount(0);
 
@@ -405,7 +405,7 @@ test('a category without budget shows what it spent, not an overspending (#491)'
     expect(Number((await apiBudget(api, 'Logement')).budget)).toBe(0);
     const logement = page.locator('.budget-section-others .budget-card')
         .filter({ has: page.locator('.budget-card-name', { hasText: /^Logement$/ }) });
-    await expect(logement.locator('.spent')).toHaveText(euros(950));
+    await expect(logement.locator('.spent')).toHaveText(euros(-950));
     await expect(logement.locator('.of')).toHaveCount(0);
     await expect(logement).not.toContainText(tr('overspentAmount', { amount: euros(950) }));
     await expect(page.locator('.budget-section-others .budget-section-title')).toHaveText(tr('othersSection'));

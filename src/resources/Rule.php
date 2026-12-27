@@ -27,6 +27,7 @@ use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Db;
 use Carbure\Lib\RuleConditions;
 use Carbure\Lib\RuleMatcher;
+use Carbure\Lib\Schema;
 use Error;
 use mysqli;
 
@@ -56,19 +57,13 @@ final class Rule {
     ];
 
     /**
-     * Cache of ready()
-     */
-    private static ?bool $ready = null;
-
-    /**
      * Check if the rules with conditions are there (migration 2026-11-29_category_rule).
      *
      * @return bool
      */
     public static function ready(): bool
     {
-        return self::$ready ??= Db::queryOne("SELECT 1 FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'category_rule_condition'", "") !== null;
+        return Schema::hasTable('category_rule_condition');
     }
 
     /**

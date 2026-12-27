@@ -4,6 +4,7 @@ use Carbure\Lib\ApiError;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Device;
 use Carbure\Resources\User;
 
@@ -397,7 +398,7 @@ class UserTest extends DatabaseTestCase
      */
     private function resetThemeColumnCache(): void
     {
-        (new ReflectionProperty(User::class, 'themeColumn'))->setValue(null, null);
+        Schema::forget();
     }
 
     public function testAlertThreshold()

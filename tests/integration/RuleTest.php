@@ -3,6 +3,7 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Bank;
 use Carbure\Resources\Category;
@@ -269,8 +270,7 @@ class RuleTest extends DatabaseTestCase
         Db::query("DELETE FROM schema_migrations WHERE version = '2026-11-29_category_rule'");
         Db::query("INSERT INTO bank_transaction_category_keyword (id, keyword, category, notify, amount) VALUES
             (7, 'PAYPAL', 1, 1, NULL), (8, 'PAYPAL', 3, 0, 10.00), (9, 'AMAZON', 3, 0, 25.50)");
-        $ready = new ReflectionProperty(Rule::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             // Before the migration: the same rules, read from the keyword table
             $before = Rule::get();
@@ -285,7 +285,7 @@ class RuleTest extends DatabaseTestCase
             $this->assertNotContains('category_rules', Backup::available(['rules', 'category_rules', 'rule_conditions']));
 
             $this->assertContains('2026-11-29_category_rule', (new Migrator(Db::getConnection()))->migrate());
-            $ready->setValue(null, null);
+            Schema::forget();
             $after = Rule::get();
             // Same ids, order and conditions
             $this->assertSame(['8', '9', '1', '2', '3', '7'], array_column($after, 'id'));
@@ -296,7 +296,7 @@ class RuleTest extends DatabaseTestCase
             $this->assertSame(3, Category::find('PAYPAL EUROPE', null, -10));
             $this->assertSame(1, Category::find('PAYPAL EUROPE', null, -11));
         } finally {
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -306,11 +306,10 @@ class RuleTest extends DatabaseTestCase
         Db::query("DELETE FROM schema_migrations WHERE version = '2026-11-29_category_rule'");
         Db::query("DELETE FROM category_rule");
         Db::query("ALTER TABLE category_rule COMMENT = ''");
-        $ready = new ReflectionProperty(Rule::class, 'ready');
         try {
             // Not recorded as applied: run again, the keyword rules converted
             $this->assertContains('2026-11-29_category_rule', (new Migrator(Db::getConnection()))->migrate());
-            $ready->setValue(null, null);
+            Schema::forget();
             $keywords = (int)Db::queryOne("SELECT COUNT(*) AS n FROM bank_transaction_category_keyword", "")['n'];
             $this->assertGreaterThan(0, $keywords);
             $this->assertCount($keywords, Rule::get());
@@ -318,7 +317,7 @@ class RuleTest extends DatabaseTestCase
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'category_rule'", "");
             $this->assertSame('Categorization rules with conditions', $comment['c']);
         } finally {
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

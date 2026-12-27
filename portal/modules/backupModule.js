@@ -30,7 +30,8 @@ export const BACKUP_DATASETS = {
     transactions: { icon: 'receipt_long', label: 'backupDatasetTransactions' },
     deleted_transactions: { icon: 'delete_sweep', label: 'backupDatasetDeleted' },
     tags: { icon: 'sell', label: 'backupDatasetTags' },
-    transaction_tags: { icon: 'label', label: 'backupDatasetTransactionTags' }
+    transaction_tags: { icon: 'label', label: 'backupDatasetTransactionTags' },
+    balance_alerts: { icon: 'account_balance_wallet', label: 'backupDatasetBalanceAlerts' }
 };
 
 /** Files offered by the file picker */

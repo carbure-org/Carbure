@@ -2,7 +2,9 @@
 
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
+use Carbure\Resources\BalanceAlert;
 use Carbure\Resources\Category;
 use Carbure\Resources\InsightAlert;
 use Carbure\Resources\Transaction;
@@ -34,7 +36,7 @@ class BackupTest extends DatabaseTestCase
     {
         $counts = array_column(Backup::get(), 'count', 'name');
         $this->assertSame(['categories' => 5, 'rules' => 3, 'category_rules' => 3, 'rule_conditions' => 3, 'budgets' => 2, 'insights' => 1, 'insight_alerts' => 0, 'transactions' => 5,
-            'deleted_transactions' => 0, 'tags' => 0, 'transaction_tags' => 0], $counts);
+            'deleted_transactions' => 0, 'tags' => 0, 'transaction_tags' => 0, 'balance_alerts' => 0], $counts);
     }
 
     public function testExport()
@@ -71,6 +73,9 @@ class BackupTest extends DatabaseTestCase
         // The alerts of two users on the insight
         Db::query("INSERT INTO insight_alert (user_id, insight_id, direction, threshold, notified_month) VALUES
             (" . self::ADMIN . ", 1, 'above', 500, '2026-10-01'), (" . self::USER . ", 1, 'below', 12.5, NULL)");
+        // The balance alerts of two users, one on an account not followed
+        Db::query("INSERT INTO balance_alert (user_id, account_number, bank_name, direction, threshold, triggered) VALUES
+            (" . self::ADMIN . ", '111', 'bnp', 'below', -200.5, 1), (" . self::USER . ", 'gone', 'bnp', 'above', 9999999999999.99, 0)");
         $backup = $this->export();
         $before = $backup['datasets'];
 
@@ -79,15 +84,19 @@ class BackupTest extends DatabaseTestCase
         Db::query("UPDATE bank_transaction_category SET name = 'Courses' WHERE id = 2");
         Db::query("INSERT INTO budget_insight (name, color, `sql`) VALUES ('X', 'red', 'SELECT 1 AS amount')");
         Db::query("INSERT INTO bank_transaction_deleted (uuid) VALUES ('gone')");
+        Db::query("UPDATE balance_alert SET threshold = 1, triggered = 0");
 
         $result = Backup::import($before);
         $this->assertSame(['categories' => 5, 'rules' => 3, 'category_rules' => 3, 'rule_conditions' => 3, 'budgets' => 2, 'insights' => 1, 'insight_alerts' => 2, 'transactions' => 5,
-            'deleted_transactions' => 2, 'tags' => 1, 'transaction_tags' => 2], $result['imported']);
+            'deleted_transactions' => 2, 'tags' => 1, 'transaction_tags' => 2, 'balance_alerts' => 2], $result['imported']);
         $this->assertSame([['id' => 7, 'name' => 'voyage', 'color' => 'green', 'start_date' => '2026-07-01', 'end_date' => null,
             'created' => '2026-06-30 10:00:00']], $before['tags']);
         $this->assertSame($before, $this->export()['datasets']);
         $this->assertSame([['user_id' => 'admin', 'insight_id' => 1, 'direction' => 'above', 'threshold' => 500.0, 'notified_month' => '2026-10-01'],
             ['user_id' => 'user', 'insight_id' => 1, 'direction' => 'below', 'threshold' => 12.5, 'notified_month' => null]], $before['insight_alerts']);
+        $this->assertSame([['user_id' => 'admin', 'account_number' => '111', 'bank_name' => 'bnp', 'direction' => 'below', 'threshold' => -200.5, 'triggered' => true],
+            ['user_id' => 'user', 'account_number' => 'gone', 'bank_name' => 'bnp', 'direction' => 'above', 'threshold' => 9999999999999.99, 'triggered' => false]],
+            $before['balance_alerts']);
         $this->assertSame([['uuid' => 'd1', 'deleted_at' => '2026-01-02 03:04:05', 'user_id' => 'user', 'account_number' => ''],
             ['uuid' => 'd2', 'deleted_at' => '2026-01-03 00:00:00', 'user_id' => null, 'account_number' => '']], $before['deleted_transactions']);
 
@@ -160,11 +169,40 @@ class BackupTest extends DatabaseTestCase
             array_map(fn(array $row): array => array_map(fn($value) => is_numeric($value) ? (int)$value : $value, $row), $rows));
     }
 
+    public function testBalanceAlertsOfUnknownUsersAreDropped()
+    {
+        $alert = ['account_number' => '111', 'bank_name' => 'bnp', 'direction' => 'below', 'threshold' => 100, 'triggered' => false];
+        Backup::import(['balance_alerts' => [
+            ['user_id' => 'user'] + $alert,
+            // A user of the other instance: not given to the administrator
+            ['user_id' => 'somebody-else'] + $alert,
+            // An account not followed here yet: kept, not listed
+            ['user_id' => 'user', 'account_number' => 'elsewhere'] + $alert,
+        ]]);
+        $this->assertSame([[self::USER, '111'], [self::USER, 'elsewhere']], array_map(fn(array $row): array => [(int)$row['user_id'], $row['account_number']],
+            Db::select("SELECT user_id, account_number FROM balance_alert ORDER BY account_number", "")->fetch_all(MYSQLI_ASSOC)));
+        $this->loginAs(self::USER);
+        $this->assertSame(['111@bnp'], array_column(BalanceAlert::get(), 'account'));
+    }
+
+    public function testBeforeTheMigrationTheBalanceAlertsAreLeftOut()
+    {
+        Db::query("DROP TABLE balance_alert");
+        BalanceAlert::reset();
+        try {
+            $this->assertNotContains('balance_alerts', array_column(Backup::get(), 'name'));
+            $this->assertArrayNotHasKey('balance_alerts', $this->export()['datasets']);
+        } finally {
+            Db::query(implode("\n", array_filter(explode("\n", file_get_contents(__DIR__ . '/../../sql/migrations/2026-12-18_balance_alert.sql')),
+                fn($line) => !str_starts_with($line, '--'))));
+            BalanceAlert::reset();
+        }
+    }
+
     public function testBeforeTheMigrationTheInsightAlertsAreLeftOut()
     {
         Db::query("DROP TABLE insight_alert");
-        $ready = new ReflectionProperty(InsightAlert::class, 'ready');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->assertNotContains('insight_alerts', array_column(Backup::get(), 'name'));
             $this->assertArrayNotHasKey('insight_alerts', $this->export()['datasets']);
@@ -175,7 +213,7 @@ class BackupTest extends DatabaseTestCase
         } finally {
             Db::query(implode("\n", array_filter(explode("\n", file_get_contents(__DIR__ . '/../../sql/migrations/2026-11-03_insight_alert.sql')),
                 fn($line) => !str_starts_with($line, '--'))));
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -186,19 +224,21 @@ class BackupTest extends DatabaseTestCase
         Db::query("ALTER TABLE bank_transaction DROP INDEX unique_uuid_account, ADD UNIQUE KEY unique_uuid (uuid)");
         Db::query("ALTER TABLE bank_transaction_deleted DROP PRIMARY KEY, DROP COLUMN account_number, ADD PRIMARY KEY (uuid)");
         Db::execute("DELETE FROM schema_migrations WHERE version = ?", "s", $migration);
-        $ready = new ReflectionProperty(Transaction::class, 'accountReady');
-        $ready->setValue(null, null);
+        Schema::forget();
+        $this->assertFalse(Transaction::accountReady());
         try {
             $deleted = ['uuid' => 'gone', 'deleted_at' => '2026-01-01 10:00:00', 'user_id' => null];
             $result = Backup::import(['deleted_transactions' => [['account_number' => '111'] + $deleted, ['account_number' => '222'] + $deleted]]);
             $this->assertSame(['deleted_transactions' => 2], $result['imported']);
             $this->assertSame([], (new Migrator(Db::getConnection()))->pending());
+            // Read before the import, forgotten once the migration is applied (#700)
+            $this->assertTrue(Transaction::accountReady());
             $this->assertSame(['111', '222'], array_column(Db::select("SELECT account_number FROM bank_transaction_deleted ORDER BY account_number", "")
                 ->fetch_all(MYSQLI_ASSOC), 'account_number'));
         } finally {
-            $ready->setValue(null, null);
+            Schema::forget();
             (new Migrator(Db::getConnection()))->migrate();
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -209,8 +249,7 @@ class BackupTest extends DatabaseTestCase
         Db::query("ALTER TABLE bank_transaction DROP INDEX unique_uuid_account");
         Db::query("ALTER TABLE bank_transaction_deleted DROP PRIMARY KEY, DROP COLUMN account_number, ADD PRIMARY KEY (uuid)");
         Db::execute("DELETE FROM schema_migrations WHERE version = ?", "s", $migration);
-        $ready = new ReflectionProperty(Transaction::class, 'accountReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             Backup::import(['deleted_transactions' => [['uuid' => 'gone', 'deleted_at' => '2026-01-01 10:00:00', 'user_id' => null]]]);
             $this->fail('Imported');
@@ -220,9 +259,9 @@ class BackupTest extends DatabaseTestCase
             $this->assertSame(0, $this->rowCount('bank_transaction_deleted'));
         } finally {
             Db::query("ALTER TABLE bank_transaction ADD UNIQUE KEY unique_uuid_account (uuid, account_number)");
-            $ready->setValue(null, null);
+            Schema::forget();
             (new Migrator(Db::getConnection()))->migrate();
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

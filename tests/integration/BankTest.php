@@ -5,6 +5,7 @@ use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Webservice;
 use Carbure\Lib\Woob;
 use Carbure\Lib\WoobRepository;
@@ -778,8 +779,7 @@ class BankTest extends DatabaseTestCase
     public function testBeforeTheMigrationTheAccountsHaveNoBalance()
     {
         Db::query("ALTER TABLE bank_account DROP COLUMN balance, DROP COLUMN balance_currency, DROP COLUMN balance_at");
-        $ready = new ReflectionProperty(Bank::class, 'balanceReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             $this->loginAs(self::ADMIN);
             $this->sync();
@@ -790,7 +790,7 @@ class BankTest extends DatabaseTestCase
         } finally {
             Db::query("ALTER TABLE bank_account ADD COLUMN balance decimal(15,2) DEFAULT NULL,
                        ADD COLUMN balance_currency char(3) DEFAULT NULL, ADD COLUMN balance_at datetime DEFAULT NULL");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

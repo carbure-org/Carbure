@@ -32,21 +32,21 @@ class MessagesTest extends TestCase
 
     public function testEveryLanguageHasTheSameKeysAndParameters()
     {
-        $this->assertSame(['fr', 'en', 'es', 'it', 'de', 'pt'], array_keys(Messages::TEXTS));
-        $this->assertSame(Messages::LANGUAGES, array_keys(Messages::TEXTS));
+        $this->assertSame(['fr', 'en', 'es', 'it', 'de', 'pt'], Messages::LANGUAGES);
+        $this->assertNotEmpty(Messages::texts('fr'));
         foreach (Messages::LANGUAGES as $language) {
-            $this->assertSame(array_keys(Messages::TEXTS['fr']), array_keys(Messages::TEXTS[$language]), $language);
-            foreach (Messages::TEXTS['fr'] as $key => $text) {
-                $this->assertNotSame('', trim(Messages::TEXTS[$language][$key]), "$language: $key");
-                $this->assertSame(self::placeholders($text), self::placeholders(Messages::TEXTS[$language][$key]), "Parameters of $key in $language");
+            $this->assertSame(array_keys(Messages::texts('fr')), array_keys(Messages::texts($language)), $language);
+            foreach (Messages::texts('fr') as $key => $text) {
+                $this->assertNotSame('', trim(Messages::texts($language)[$key]), "$language: $key");
+                $this->assertSame(self::placeholders($text), self::placeholders(Messages::texts($language)[$key]), "Parameters of $key in $language");
             }
         }
         // Every plural has its two forms, with the count
-        foreach (array_keys(Messages::TEXTS['fr']) as $key) {
+        foreach (array_keys(Messages::texts('fr')) as $key) {
             if (str_ends_with($key, '_one')) {
                 $other = substr($key, 0, -4) . '_other';
-                $this->assertArrayHasKey($other, Messages::TEXTS['fr']);
-                $this->assertContains('count', self::placeholders(Messages::TEXTS['fr'][$key]));
+                $this->assertArrayHasKey($other, Messages::texts('fr'));
+                $this->assertContains('count', self::placeholders(Messages::texts('fr')[$key]));
             }
         }
     }

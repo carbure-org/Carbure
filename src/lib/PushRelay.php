@@ -31,6 +31,9 @@ final class PushRelay {
     /** Device tokens per request (limit of the relay) */
     private const TOKENS_PER_REQUEST = 20;
 
+    /** Seconds given to the release of a device: the user waits for its removal */
+    private const RELEASE_TIMEOUT = 3;
+
     /** Highest proof-of-work difficulty solved (2^26 hashes: about a minute) */
     private const MAX_DIFFICULTY = 26;
 
@@ -126,17 +129,48 @@ final class PushRelay {
     }
 
     /**
+     * Release devices removed from the instance: the relay binds a device to the key that
+     * notifies it, and refuses it to the key of another instance until then. Best effort: a
+     * failure is logged, the relay releases the devices no longer notified by itself.
+     *
+     * @param list<string> $tokens The device tokens
+     * @return void
+     */
+    public static function release(array $tokens): void
+    {
+        if (!self::isConfigured()) {
+            return;
+        }
+        foreach ($tokens as $token) {
+            try {
+                $answer = self::request('DELETE', '/v1/devices/' . rawurlencode($token), null, self::apiKey(), self::RELEASE_TIMEOUT);
+            } catch (Error) {
+                // Unreachable (already logged): not tried for the other devices
+                return;
+            }
+            // 404: not bound to this key (never notified, or already released)
+            if (!in_array($answer['status'], [204, 404], true)) {
+                Logger::warn("Push service did not release a device: HTTP {$answer['status']}");
+            }
+        }
+    }
+
+    /**
      * Replace the API key of the instance by a new one (the devices follow it).
      *
-     * @return array<string, mixed> api_key, key_id
-     * @throws Error If there is no key (400), or the relay refuses it (502)
+     * @return array<string, mixed>|null api_key, key_id; null if the relay no longer accepts
+     *               the current key (revoked, or renewed by a request whose answer was lost)
+     * @throws Error If there is no key (400), or the relay fails (502)
      */
-    public static function rotate(): array
+    public static function rotate(): ?array
     {
         if (!self::isConfigured()) {
             throw new ApiError("No API key of the push service", 400, 'push_no_api_key');
         }
         $result = self::request('POST', '/v1/keys/rotate', null, (string)Config::get('push_api_key'));
+        if ($result['status'] === 401) {
+            return null;
+        }
         self::expect($result, 201, 'key renewal');
         return self::newKey($result['data']);
     }
@@ -318,10 +352,11 @@ final class PushRelay {
      * @param string            $path   Path (/v1/...)
      * @param array<mixed>|null $body   JSON body
      * @param string|null       $apiKey API key (Bearer)
+     * @param int               $timeout Seconds before the request is given up
      * @return array{status: int, data: array<mixed>} HTTP status and JSON answer
      * @throws Error If the relay cannot be reached (502)
      */
-    private static function request(string $method, string $path, ?array $body = null, ?string $apiKey = null): array
+    private static function request(string $method, string $path, ?array $body = null, ?string $apiKey = null, int $timeout = 30): array
     {
         $headers = ['Accept: application/json', 'Content-Type: application/json'];
         if ($apiKey !== null) {
@@ -332,8 +367,8 @@ final class PushRelay {
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 30,
+            CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
+            CURLOPT_TIMEOUT => $timeout,
         ]);
         if ($body !== null) {
             // Data that is not valid UTF-8 (label of a bank) must not empty the request (the

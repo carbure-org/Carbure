@@ -167,14 +167,16 @@ final class Backup {
     /**
      * The datasets whose table is there: without insight_alerts before the migration
      * 2026-11-03_insight_alert, without category_rules and rule_conditions before the
-     * migration 2026-11-29_category_rule.
+     * migration 2026-11-29_category_rule, without balance_alerts before the migrations
+     * 2026-12-18_balance_alert and 2026-12-18_bank_account_balance.
      *
      * @param list<string> $names The datasets
      * @return list<string> The datasets available, in the same order
      */
     public static function available(array $names): array
     {
-        $ready = ['insight_alerts' => InsightAlert::ready(...), 'category_rules' => Rule::ready(...), 'rule_conditions' => Rule::ready(...)];
+        $ready = ['insight_alerts' => InsightAlert::ready(...), 'category_rules' => Rule::ready(...), 'rule_conditions' => Rule::ready(...),
+            'balance_alerts' => BalanceAlert::ready(...)];
         return array_values(array_filter($names, fn(string $name): bool => !isset($ready[$name]) || $ready[$name]()));
     }
 
@@ -352,7 +354,7 @@ final class Backup {
 
     /**
      * Drop the rows of the users unknown here, in the datasets that do not give them to
-     * the administrator who imports (drop_unknown_users: insight alerts).
+     * the administrator who imports (drop_unknown_users: insight and balance alerts).
      *
      * @param array<string, list<list<mixed>>> $rows The values of the rows by dataset
      * @return array<string, list<list<mixed>>> The rows, without those of unknown users there

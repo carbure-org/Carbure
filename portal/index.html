@@ -978,7 +978,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="budget-meter large" :class="budgetStatus({ progress: budgetSummary.progress })"
+                            <div class="budget-meter large" :class="budgetStatus({ budget: budgetSummary.budget, consummed: budgetSummary.consumed })"
                                  role="progressbar" :aria-valuenow="budgetSummary.progress" aria-valuemin="0" aria-valuemax="100"
                                  aria-labelledby="budget-used-caption">
                                 <div class="budget-meter-fill" :style="{ width: Math.min(budgetSummary.progress, 100) + '%' }"></div>

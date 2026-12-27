@@ -2,6 +2,7 @@
 
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Browser;
 use Carbure\Resources\Device;
 use Carbure\Resources\User;
@@ -79,6 +80,38 @@ class DeviceTest extends DatabaseTestCase
 
         $this->assertTrue(Device::delete($id));
         $this->assertSame([], Device::getMine());
+        // Another instance may notify it at once
+        $this->assertSame([self::DEVICE_TOKEN], FakePushRelay::released());
+    }
+
+    public function testTheDevicesRemovedByAnAdministratorAreReleased()
+    {
+        $id = (int)Device::createOrUpdate(self::USER, 'iPad', str_repeat('c', 64))['id'];
+        $this->loginAs(self::ADMIN);
+        $this->assertTrue(Device::deleteAny($id));
+        $this->assertSame([str_repeat('c', 64)], FakePushRelay::released());
+    }
+
+    public function testTheDevicesOfADeletedUserAreReleased()
+    {
+        Device::createOrUpdate(self::USER, 'iPad', str_repeat('c', 64));
+        // Without a push token: nothing to release
+        Db::execute("INSERT INTO devices (user_id, name, token, lastLogin) VALUES (?, 'Pixel', NULL, NOW())", "i", self::USER);
+        $this->loginAs(self::ADMIN);
+        $this->assertTrue(User::delete(self::USER));
+        $this->assertSame([str_repeat('c', 64)], FakePushRelay::released());
+    }
+
+    public function testADeviceIsDeletedWithoutThePushService()
+    {
+        $this->loginAs(self::ADMIN);
+        FakePushRelay::point('http://127.0.0.1:1');
+        try {
+            $this->assertTrue(Device::delete(Device::getMine()[0]['id']));
+        } finally {
+            FakePushRelay::point(FakePushRelay::url());
+        }
+        $this->assertSame([], Device::getMine());
     }
 
     public function testDeleteDeviceOfAnotherUser()
@@ -87,9 +120,13 @@ class DeviceTest extends DatabaseTestCase
         $id = Device::getMine()[0]['id'];
 
         $this->loginAs(self::USER);
-        $this->expectException(Error::class);
-        $this->expectExceptionCode(404);
-        Device::delete($id);
+        try {
+            Device::delete($id);
+            $this->fail('Deleted');
+        } catch (Error $e) {
+            $this->assertSame(404, $e->getCode());
+        }
+        $this->assertSame([], FakePushRelay::released());
     }
 
     public function testDeviceMovesToTheLastUser()
@@ -255,9 +292,8 @@ class DeviceTest extends DatabaseTestCase
 
     public function testBeforeTheModelMigration()
     {
-        $columns = new ReflectionProperty(Device::class, 'detailsColumns');
         Db::query("ALTER TABLE devices DROP COLUMN model, DROP COLUMN os_version, DROP COLUMN app_version");
-        $columns->setValue(null, null);
+        Schema::forget();
         try {
             // The details are ignored, the login does not fail; null in the list
             User::login('user', 'userpass', ['name' => 'Google Pixel 8', 'token' => 'fcm:APA91bBeforeMigration',
@@ -269,7 +305,7 @@ class DeviceTest extends DatabaseTestCase
             Db::query("ALTER TABLE devices ADD COLUMN model varchar(100) DEFAULT NULL AFTER platform,
                 ADD COLUMN os_version varchar(50) DEFAULT NULL AFTER model,
                 ADD COLUMN app_version varchar(20) DEFAULT NULL AFTER os_version");
-            $columns->setValue(null, null);
+            Schema::forget();
         }
     }
 
@@ -300,9 +336,8 @@ class DeviceTest extends DatabaseTestCase
 
     public function testDeviceWithoutPushTokenBeforeTheMigration()
     {
-        $column = new ReflectionProperty(Device::class, 'nullableToken');
         Db::query("ALTER TABLE devices MODIFY token varchar(200) NOT NULL");
-        $column->setValue(null, null);
+        Schema::forget();
         try {
             // Not listed, the login does not fail
             $this->assertArrayHasKey('token', User::login('user', 'userpass', ['name' => 'Pixel', 'token' => '', 'platform' => 'android']));
@@ -312,15 +347,14 @@ class DeviceTest extends DatabaseTestCase
             $this->assertCount(1, Device::get(self::USER));
         } finally {
             Db::query("ALTER TABLE devices MODIFY token varchar(200) DEFAULT NULL");
-            $column->setValue(null, null);
+            Schema::forget();
         }
     }
 
     public function testBeforeThePlatformMigration()
     {
-        $column = new ReflectionProperty(Device::class, 'platformColumn');
         Db::query("ALTER TABLE devices DROP COLUMN platform");
-        $column->setValue(null, null);
+        Schema::forget();
         try {
             // Every device is an iOS one, a new one is still registered
             $this->assertSame('ios', Device::get(self::ADMIN)[0]['platform']);
@@ -330,7 +364,7 @@ class DeviceTest extends DatabaseTestCase
             $this->assertSame('ios', FakePushRelay::requests()[0]['platform']);
         } finally {
             Db::query("ALTER TABLE devices ADD COLUMN platform varchar(10) NOT NULL DEFAULT 'ios' AFTER token");
-            $column->setValue(null, null);
+            Schema::forget();
         }
     }
 }

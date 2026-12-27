@@ -34,7 +34,7 @@ without it, always run in CI).
 |---|---|
 | `src/api.php` | HTTP entry (`/api/*`); without `conf/<env>.ini` serves only `/api/setup` |
 | `src/autoload.php` | Registers `ClassLoader` (PSR-4, on demand, no Composer), then `Config::load(getenv('APP_ENV') ?: 'prod')` |
-| `src/lib/` | Namespace `Carbure\Lib`: `ClassLoader`, `Config`, `Db` (mysqli), `Logger`, `Jwt`, `Webservice` (+ security headers), `ApiError` (error with a stable code), `ApiResolver`, `ApiRoute`, `Woob`, `PushRelay` (client of Carbure Push), `Mailer` (SMTP), `Messages` (fr/en texts of the notifications), `Setup`/`Installer`, `Migrator`, `Setting`, `SqlTables` (tables read by an insight query), `Network` (request from the local network), `RuleMatcher` (the categorization engine, used everywhere a rule meets a transaction) + `RuleConditions` (check of the conditions), `ScamPrint` (lab option: labels checked against the downloaded ScamPrint referential) + `Yaml` (reader of the YAML subset it uses: no YAML library) |
+| `src/lib/` | Namespace `Carbure\Lib`: `ClassLoader`, `Config`, `Db` (mysqli), `Logger`, `Jwt`, `Webservice` (+ security headers), `ApiError` (error with a stable code), `ApiResolver`, `ApiRoute`, `Woob`, `PushRelay` (client of Carbure Push), `Mailer` (SMTP), `Messages` (fr/en texts of the notifications), `Setup`/`Installer`, `Migrator`, `Setting`, `SqlTables` (tables read by an insight query), `Schema` (whether the table or the column of a migration is there, read once per request), `Network` (request from the local network), `RuleMatcher` (the categorization engine, used everywhere a rule meets a transaction) + `RuleConditions` (check of the conditions), `ScamPrint` (lab option: labels checked against the downloaded ScamPrint referential) + `Yaml` (reader of the YAML subset it uses: no YAML library) |
 | `src/lib/import/` | Namespace `Carbure\Lib\Import`: statement import behind `BankFile::parse()`: `OfxReader`, `QifReader`, `CamtReader`, `CsvReader` (+ `CsvGeneric` fallback), `BankProfiles` (schema) |
 | `src/lib/import/banks/` | One CSV profile per bank (`<id>.php` returns an array, no class: loaded by path by `BankProfiles`); fixtures `tests/fixtures/import/`, snapshots `…/expected/` |
 | `src/resources/` | Namespace `Carbure\Resources`: `User`, `Bank`, `Transaction`, `Budget`, `Category`, `Rule` (rules with conditions; `/category/keyword` on top of them), `Insight`, `Device`, `Notification`, `ApiToken`, `Mcp`, `OAuth`, `System`, `Backup`, `Purge`, `Lab` (experimental options, off by default) |
@@ -192,7 +192,8 @@ git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests
 - Every string via `t('key')`; add each key in **all 6** `portal/i18n/*.json`
   (fr, en, de, es, it, pt; same `{placeholders}`). Plurals: `<key>_one` / `<key>_other`,
   called with `t('key', { count })`, never "(s)". `tests/portal/i18n.test.mjs` checks
-  parity, used and unused keys.
+  parity, used and unused keys. The notifications and emails written by the server
+  (`src/lib/Messages.php`) are there too, in the object `serverMessages`.
 - Any added/changed feature gets a Playwright spec in `tests/e2e/specs/` (data: `seed.php`).
 - Accessibility (WCAG 2.2 AA) is mandatory: text contrast ≥ 4.5:1 (icons 3:1) at rest,
   on hover and on focus — never lower it with `opacity` or a grey label on a colored
