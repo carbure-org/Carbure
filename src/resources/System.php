@@ -12,6 +12,7 @@
 
 namespace Carbure\Resources;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
@@ -45,11 +46,11 @@ final class System {
     {
         $file = self::$configFile ?? Config::get('config_file');
         if (!is_file($file) || !is_writable($file)) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         $ini = Installer::setIni(File::read($file), 'jwtsecret', bin2hex(random_bytes(32)));
         if (file_put_contents($file, $ini) === false) {
-            throw new Exception("The configuration file cannot be written by the web server");
+            throw new ApiError("The configuration file cannot be written by the web server", 500, 'config_not_writable');
         }
         Logger::warn("jwtsecret renewed: every session must log in again");
         return true;

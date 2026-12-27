@@ -771,7 +771,7 @@ test('explains why a file cannot be imported', async ({ adminPage: page }) => {
     await page.getByRole('button', { name: tr('importButton') }).click();
     const modal = page.getByRole('dialog', { name: tr('importTitle') });
     await modal.locator('input[type="file"]').setInputFiles({ name: 'notes.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n1;2\n') });
-    await expect(modal.getByRole('alert')).toContainText('Columns not found');
+    await expect(modal.getByRole('alert')).toContainText(tr('apiErrors.import_columns_missing'));
 });
 
 test('the category list shows first the categories of the direction of the transaction (#498)', async ({ adminPage: page }) => {

@@ -571,7 +571,7 @@ final class User {
         }
         self::findForUpdate($id);
         if (!Jwt::revocationReady()) {
-            throw new Error("Apply the pending database migrations first: the sessions cannot be closed yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the sessions cannot be closed yet", 409, 'migration_pending');
         }
         return ['revoked' => true, ...self::closeSessions($id)];
     }
@@ -784,7 +784,7 @@ final class User {
             throw new ApiError("Unsupported role: $role", 400, 'role_unsupported', ['role' => $role]);
         }
         if ($role === 'viewer' && !self::roleReady()) {
-            throw new Error("Apply the pending database migrations first: the read-only role cannot be saved yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the read-only role cannot be saved yet", 409, 'migration_pending');
         }
         return $role;
     }
@@ -922,7 +922,7 @@ final class User {
             throw new ApiError("Unsupported theme: $theme", 400, 'theme_unsupported', ['theme' => $theme]);
         }
         if (!self::hasThemeColumn()) {
-            throw new Error("Apply the pending database migrations first: the theme cannot be saved yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the theme cannot be saved yet", 409, 'migration_pending');
         }
         return [["theme", "s", $theme]];
     }

@@ -57,7 +57,7 @@ final class Mailer {
     public static function send(string $to, string $subject, string $body): void
     {
         if (!self::isConfigured()) {
-            throw new Error("No SMTP server is configured", 400);
+            throw new ApiError("No SMTP server is configured", 400, 'smtp_not_configured');
         }
         $from = (string)Config::get('smtp_from');
         $message = self::buildMessage($from, self::setting('smtp_from_name'), $to, $subject, $body);
@@ -223,7 +223,8 @@ final class Mailer {
 
         $socket = @stream_socket_client("$scheme://$host:$port", $errno, $error, self::TIMEOUT, STREAM_CLIENT_CONNECT, $context);
         if ($socket === false) {
-            throw new Error("Cannot connect to the SMTP server $host:$port: " . ($error ?: 'connection failed'), 502);
+            $cause = $error ?: 'connection failed';
+            throw new ApiError("Cannot connect to the SMTP server $host:$port: $cause", 502, 'smtp_unreachable', ['server' => "$host:$port", 'cause' => $cause]);
         }
         stream_set_timeout($socket, self::TIMEOUT);
         return $socket;
@@ -299,7 +300,7 @@ final class Mailer {
     private static function startTls(mixed $socket, array $extensions): void
     {
         if (!in_array('STARTTLS', $extensions, true)) {
-            throw new Error("The SMTP server does not offer STARTTLS", 502);
+            throw new ApiError("The SMTP server does not offer STARTTLS", 502, 'smtp_no_starttls');
         }
         self::command($socket, 'STARTTLS', [220], 'STARTTLS');
         foreach (self::tlsContext(self::setting('smtp_host')) as $option => $value) {
@@ -307,7 +308,7 @@ final class Mailer {
         }
         $crypto = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
         if (@stream_socket_enable_crypto($socket, true, $crypto) !== true) {
-            throw new Error("The TLS negotiation with the SMTP server failed (STARTTLS)", 502);
+            throw new ApiError("The TLS negotiation with the SMTP server failed (STARTTLS)", 502, 'smtp_tls_failed');
         }
     }
 
@@ -386,7 +387,8 @@ final class Mailer {
     {
         [$code, $lines] = self::read($socket);
         if (!in_array($code, $codes, true)) {
-            throw new Error("The SMTP server refused the $step: $code " . implode(' ', $lines), 502);
+            $answer = "$code " . implode(' ', $lines);
+            throw new ApiError("The SMTP server refused the $step: $answer", 502, 'smtp_refused', ['step' => $step, 'answer' => $answer]);
         }
     }
 
@@ -401,7 +403,7 @@ final class Mailer {
     private static function write(mixed $socket, string $line): void
     {
         if (@fwrite($socket, "$line\r\n") === false) {
-            throw new Error("The connection to the SMTP server was lost", 502);
+            throw new ApiError("The connection to the SMTP server was lost", 502, 'smtp_connection_lost');
         }
     }
 
@@ -419,7 +421,9 @@ final class Mailer {
             $line = fgets($socket, 4096);
             if ($line === false) {
                 $timedOut = stream_get_meta_data($socket)['timed_out'];
-                throw new Error($timedOut ? "The SMTP server did not answer in time" : "The SMTP server closed the connection", 502);
+                throw $timedOut
+                    ? new ApiError("The SMTP server did not answer in time", 502, 'smtp_timeout')
+                    : new ApiError("The SMTP server closed the connection", 502, 'smtp_connection_lost');
             }
             $line = rtrim($line, "\r\n");
             $lines[] = substr($line, 4);

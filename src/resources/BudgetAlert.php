@@ -356,7 +356,7 @@ final class BudgetAlert {
             $db->commit();
         } catch (Exception $e) {
             $db->rollback();
-            throw new Error("Apply the pending database migrations first: the budget alert thresholds cannot be saved yet", 409);
+            throw new ApiError("Apply the pending database migrations first: the budget alert thresholds cannot be saved yet", 409, 'migration_pending');
         }
     }
 

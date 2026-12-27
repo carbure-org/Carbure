@@ -176,7 +176,7 @@ final class Purge {
             return array_reverse($purged);
         } catch (Throwable $e) {
             $db->rollback();
-            throw new Error("The purge failed, nothing was deleted: " . $e->getMessage(), 400);
+            throw new ApiError("The purge failed, nothing was deleted: " . $e->getMessage(), 400, 'purge_failed', ['cause' => $e->getMessage()]);
         }
     }
 

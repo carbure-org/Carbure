@@ -20,6 +20,7 @@
 
 namespace Carbure\Resources;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
@@ -100,7 +101,7 @@ final class Mcp {
     public static function handle(mixed $jsonrpc = null, mixed $method = null, mixed $id = null, mixed $params = null, mixed $result = null, mixed $error = null, ?string $token = null): string
     {
         if (!self::enabled()) {
-            throw new Error("The MCP server is disabled: an administrator enables it in the AI agents tab", 403);
+            throw new ApiError("The MCP server is disabled: an administrator enables it in the AI agents tab", 403, 'mcp_disabled');
         }
         self::checkOrigin();
         self::authenticate($token);

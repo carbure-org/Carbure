@@ -25,7 +25,7 @@ final class ApiError extends Error
 {
     /**
      * @param string                          $message   The English message (unchanged for the existing clients)
-     * @param int                             $status    The HTTP status (4xx)
+     * @param int                             $status    The HTTP status (4xx; 500: a file of the server; 502: a remote service, answered as 400)
      * @param string                          $errorCode The stable code (snake_case), key of the translations
      * @param array<string, string|int|float> $params    The values placed in the message, by name ({name} of the translations)
      */

@@ -111,7 +111,7 @@ test('a dataset file replaces only its data, after the checks of the server', as
     await page.locator('.backup-import-button').click();
     const dialog = page.getByRole('dialog', { name: tr('backupImportConfirmTitle') });
     await dialog.getByRole('button', { name: tr('backupImportButton') }).click();
-    await expect(dialog.locator('.confirm-error')).toContainText('categories that do not exist: 99');
+    await expect(dialog.locator('.confirm-error')).toHaveText(tr('apiErrors.backup_categories_missing', { dataset: 'rules', categories: '99' }));
     await dialog.getByRole('button', { name: tr('cancel') }).click();
     expect((await counts(api)).rules).toBe(SEED.rules);
 

@@ -24,6 +24,7 @@
 
 namespace Carbure\Resources;
 
+use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
@@ -517,7 +518,7 @@ final class OAuth {
             return self::checkRequest($request);
         } catch (InvalidArgumentException $e) {
             if ($e->getMessage() === 'access_denied') {
-                throw new Error("The MCP server is disabled: an administrator enables it in the AI agents tab", 403);
+                throw new ApiError("The MCP server is disabled: an administrator enables it in the AI agents tab", 403, 'mcp_disabled');
             }
             throw new Error("Invalid authorization request: " . $e->getMessage(), 400);
         }

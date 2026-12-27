@@ -173,7 +173,7 @@ final class BackupData {
         }
         $unknown = array_diff($asked, self::names());
         if ($unknown !== []) {
-            throw new Error("Unknown dataset: " . implode(', ', $unknown), 400);
+            throw new ApiError("Unknown dataset: " . implode(', ', $unknown), 400, 'backup_dataset_unknown', ['datasets' => implode(', ', $unknown)]);
         }
         return array_values(array_intersect(self::names(), $asked));
     }
@@ -234,10 +234,10 @@ final class BackupData {
     public static function validate(string $dataset, mixed $rows): array
     {
         if (!isset(self::DATASETS[$dataset])) {
-            throw new Error("Unknown dataset: $dataset", 400);
+            throw new ApiError("Unknown dataset: $dataset", 400, 'backup_dataset_unknown', ['datasets' => $dataset]);
         }
         if (!is_array($rows) || !array_is_list($rows)) {
-            throw new Error("$dataset: a list of rows is expected", 400);
+            throw new ApiError("$dataset: a list of rows is expected", 400, 'backup_dataset_invalid', ['dataset' => $dataset]);
         }
         $values = [];
         foreach ($rows as $index => $row) {
@@ -245,6 +245,19 @@ final class BackupData {
         }
         self::checkKeys($dataset, $values);
         return $values;
+    }
+
+    /**
+     * The error of a row of an imported file.
+     *
+     * @param string $dataset The dataset
+     * @param int    $number  The number of the row (from 1)
+     * @param string $cause   What is wrong in the row (English)
+     * @return ApiError
+     */
+    public static function rowError(string $dataset, int $number, string $cause): ApiError
+    {
+        return new ApiError("$dataset, row $number: $cause", 400, 'backup_row_invalid', ['dataset' => $dataset, 'row' => $number, 'cause' => $cause]);
     }
 
     /**
@@ -259,14 +272,14 @@ final class BackupData {
     private static function validateRow(string $dataset, int $number, mixed $row): array
     {
         if (!is_array($row)) {
-            throw new Error("$dataset, row $number: an object is expected", 400);
+            throw self::rowError($dataset, $number, "an object is expected");
         }
         $values = [];
         foreach (self::DATASETS[$dataset]['columns'] as $column => $type) {
             try {
                 $values[] = self::value($type, $row[$column] ?? null);
             } catch (InvalidArgumentException $e) {
-                throw new Error("$dataset, row $number: invalid $column (" . $e->getMessage() . ")", 400);
+                throw self::rowError($dataset, $number, "invalid $column (" . $e->getMessage() . ")");
             }
         }
         return $values;
@@ -287,7 +300,8 @@ final class BackupData {
         $keys = array_map(fn(array $row): string => implode(',', array_map(fn(int $position): string => (string)$row[$position], $positions)), $values);
         $repeated = array_keys(array_filter(array_count_values(array_map('strval', $keys)), fn(int $count): bool => $count > 1));
         if ($repeated !== []) {
-            throw new Error("$dataset: repeated " . self::DATASETS[$dataset]['key'] . ": " . implode(', ', array_slice($repeated, 0, 5)), 400);
+            $keys = self::DATASETS[$dataset]['key'] . ": " . implode(', ', array_slice($repeated, 0, 5));
+            throw new ApiError("$dataset: repeated $keys", 400, 'backup_keys_repeated', ['dataset' => $dataset, 'keys' => $keys]);
         }
     }
 
