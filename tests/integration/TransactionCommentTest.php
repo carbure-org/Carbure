@@ -3,6 +3,7 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Backup;
 use Carbure\Resources\Bank;
 use Carbure\Resources\Transaction;
@@ -35,7 +36,7 @@ class TransactionCommentTest extends DatabaseTestCase
      */
     private function resetReady()
     {
-        (new ReflectionProperty(Transaction::class, 'commentReady'))->setValue(null, null);
+        Schema::forget();
     }
 
     /**

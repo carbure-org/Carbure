@@ -20,6 +20,7 @@ use Carbure\Lib\Logger;
 use Carbure\Lib\Messages;
 use Carbure\Lib\RuleMatcher;
 use Carbure\Lib\ScamPrint;
+use Carbure\Lib\Schema;
 use Carbure\Lib\Webservice;
 use Carbure\Lib\Woob;
 use Carbure\Lib\WoobRepository;
@@ -50,9 +51,6 @@ final class Bank {
         'Link: <https://carbure.org/api/#bank-sync>; rel="deprecation"; type="text/html"',
     ];
 
-    /** Cache of balanceReady() */
-    private static ?bool $balanceReady = null;
-
     /**
      * Whether the accounts keep their balance (migration 2026-12-18_bank_account_balance).
      * Read once per request.
@@ -61,8 +59,7 @@ final class Bank {
      */
     public static function balanceReady(): bool
     {
-        return self::$balanceReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_account' AND COLUMN_NAME = 'balance'", "") !== null;
+        return Schema::hasColumn('bank_account', 'balance');
     }
 
     /**

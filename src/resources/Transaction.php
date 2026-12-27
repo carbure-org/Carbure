@@ -20,6 +20,7 @@ use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\Month;
 use Carbure\Lib\ScamPrint;
+use Carbure\Lib\Schema;
 use Carbure\Lib\SpendingAnalysis;
 use Carbure\Lib\TransactionSearch;
 use Carbure\Lib\Webservice;
@@ -64,22 +65,13 @@ final class Transaction {
      *  synchronization never overwrites (it merges on the UUID only) */
     const MANUAL_UUID = 'manual';
 
-    /** Whether the migration 2026-11-02_category_source is applied (read once per request) */
-    private static ?bool $sourceReady = null;
-
     /** Longest comment of a transaction, in characters */
     public const COMMENT_LENGTH = 500;
-
-    /** Whether the migration 2026-11-19_transaction_comment is applied (read once per request) */
-    private static ?bool $commentReady = null;
 
     /** Account of a deleted transaction that had none (bank_transaction_deleted.account_number,
      *  #568): never the number of an account (Bank: never starting with "-"), unlike the
      *  empty one, which means every account (deleted before the accounts were told apart) */
     const DELETED_WITHOUT_ACCOUNT = '-';
-
-    /** @var bool|null Whether a transaction is unique on its account (migration 2026-11-25_transaction_account), checked once */
-    private static ?bool $accountReady = null;
 
     /** SQL amount of the transaction t as the bank gave it: its own one plus the one of its parts */
     const BANK_AMOUNT = "(t.amount + COALESCE((SELECT SUM(p.amount) FROM bank_transaction p WHERE p.split_of = t.id), 0))";
@@ -92,8 +84,7 @@ final class Transaction {
      */
     public static function categorySourceReady(): bool
     {
-        return self::$sourceReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_transaction' AND COLUMN_NAME = 'category_source'", "") !== null;
+        return Schema::hasColumn('bank_transaction', 'category_source');
     }
 
     /**
@@ -105,8 +96,7 @@ final class Transaction {
      */
     public static function commentReady(): bool
     {
-        return self::$commentReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_transaction' AND COLUMN_NAME = 'comment'", "") !== null;
+        return Schema::hasColumn('bank_transaction', 'comment');
     }
 
     /**
@@ -118,8 +108,7 @@ final class Transaction {
      */
     public static function accountReady(): bool
     {
-        return self::$accountReady ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bank_transaction_deleted' AND COLUMN_NAME = 'account_number'", "") !== null;
+        return Schema::hasColumn('bank_transaction_deleted', 'account_number');
     }
 
     /**

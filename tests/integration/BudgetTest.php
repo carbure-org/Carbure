@@ -3,6 +3,7 @@
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\Schema;
 use Carbure\Resources\Budget;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -139,8 +140,7 @@ class BudgetTest extends DatabaseTestCase
     public function testBeforeTheMigrationTheBudgetsHaveNoNote()
     {
         Db::query("ALTER TABLE budget DROP COLUMN note");
-        $ready = new ReflectionProperty(Budget::class, 'noteReady');
-        $ready->setValue(null, null);
+        Schema::forget();
         try {
             // Read without note, set without note ("" accepted: nothing to remove), copied
             $this->assertNull($this->byName(Budget::get())['Énergie']['note']);
@@ -158,7 +158,7 @@ class BudgetTest extends DatabaseTestCase
             }
         } finally {
             Db::query("ALTER TABLE budget ADD COLUMN note varchar(200) DEFAULT NULL AFTER date");
-            $ready->setValue(null, null);
+            Schema::forget();
         }
     }
 

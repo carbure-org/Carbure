@@ -118,6 +118,9 @@ final class Migrator {
                 } catch (Throwable $e) {
                     throw new RuntimeException("Migration $version failed: " . $e->getMessage()
                         . " (DDL statements are not transactional: check the schema before running it again)", 0, $e);
+                } finally {
+                    // What the request read of the schema before, even after a partial migration
+                    Schema::forget();
                 }
                 $this->record($version);
                 $log("$version: applied");

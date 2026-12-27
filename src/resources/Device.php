@@ -18,6 +18,7 @@ use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
 use Carbure\Lib\Logger;
 use Carbure\Lib\PushRelay;
+use Carbure\Lib\Schema;
 use Error;
 
 final class Device {
@@ -27,15 +28,6 @@ final class Device {
 
     /** Optional details of a device sent by the mobile apps, and their maximum length */
     const DETAILS = ['model' => 100, 'os_version' => 50, 'app_version' => 20];
-
-    /** Whether the column devices.platform exists (null: not checked yet) */
-    private static ?bool $platformColumn = null;
-
-    /** Whether the columns devices.model, os_version, app_version exist (null: not checked yet) */
-    private static ?bool $detailsColumns = null;
-
-    /** Whether devices.token may be NULL: a device without push token (null: not checked yet) */
-    private static ?bool $nullableToken = null;
 
     /**
      * Get all devices of the authenticated user.
@@ -413,8 +405,7 @@ final class Device {
      */
     private static function hasPlatform(): bool
     {
-        return self::$platformColumn ??= (int)(Db::queryOne("SELECT COUNT(*) AS n FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'devices' AND COLUMN_NAME = 'platform'", "")['n'] ?? 0) > 0;
+        return Schema::hasColumn('devices', 'platform');
     }
 
     /**
@@ -426,8 +417,7 @@ final class Device {
      */
     private static function hasDetails(): bool
     {
-        return self::$detailsColumns ??= (int)(Db::queryOne("SELECT COUNT(*) AS n FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'devices' AND COLUMN_NAME = 'app_version'", "")['n'] ?? 0) > 0;
+        return Schema::hasColumn('devices', 'app_version');
     }
 
     /**
@@ -439,8 +429,7 @@ final class Device {
      */
     private static function hasNullableToken(): bool
     {
-        return self::hasPlatform() && (self::$nullableToken ??= (int)(Db::queryOne("SELECT COUNT(*) AS n FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'devices' AND COLUMN_NAME = 'token' AND IS_NULLABLE = 'YES'", "")['n'] ?? 0) > 0);
+        return self::hasPlatform() && Schema::isNullable('devices', 'token');
     }
 
     /**
