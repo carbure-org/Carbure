@@ -40,13 +40,32 @@ function transactionContext() {
     return context;
 }
 
-test('budgetStatus: green up to 105 %, red beyond', () => {
-    const status = progress => budget.methods.budgetStatus({ progress });
+test('budgetStatus: green within the budget, orange up to 105 %, red beyond (#723)', () => {
+    const status = (consummed, planned = 200) => budget.methods.budgetStatus({ budget: planned, consummed });
     assert.equal(status(0), 'ok');
-    assert.equal(status(95), 'ok');
-    assert.equal(status(105), 'ok');
-    assert.equal(status(106), 'over');
-    assert.equal(status('abc'), 'ok');
+    assert.equal(status('200.00', '200.00'), 'ok');
+    // 100.005 %: shown as 100 %, already over
+    assert.equal(status(200.01), 'warn');
+    assert.equal(status(210), 'warn');
+    assert.equal(status(210.01), 'over');
+    // The bound itself, that 1.05 × 11 may miss in floating point
+    assert.equal(status(11.55, 11), 'warn');
+    // Without a budget there is nothing to judge
+    assert.equal(status(45, '0.00'), 'ok');
+    assert.equal(status('abc', undefined), 'ok');
+});
+
+test('budgetSpentText: an expense is negative, a net refund positive, zero without sign (#723)', () => {
+    const context = {
+        currencySymbol: '€', formatAmount: amount => Number(amount).toFixed(2),
+        budgetCredit: budget.methods.budgetCredit,
+    };
+    const text = item => budget.methods.budgetSpentText.call(context, item);
+    assert.equal(text({ type: 'DEBIT', consummed: '350.00', net: -350 }), '-350.00 €');
+    assert.equal(text({ type: 'DEBIT', consummed: 0, net: 20 }), '+20.00 €');
+    assert.equal(text({ type: 'DEBIT', consummed: 0, net: 0 }), '0.00 €');
+    assert.equal(text({ type: 'CREDIT', consummed: 2000, net: 2000 }), '2000.00 €');
+    assert.equal(text({ type: 'HORS-BUDGET', consummed: 500, net: -500 }), '500.00 €');
 });
 
 test('budgetGroups: expenses, incomes, off-budget or empty', () => {
