@@ -106,6 +106,37 @@ class McpTest extends DatabaseTestCase
         $this->assertNotEmpty($this->tool('list_rules'));
     }
 
+    public function testTrendsSeries()
+    {
+        // Data set: groceries 80 in Supermarché (2), sub-category of Alimentation (1, budget 200)
+        $series = $this->tool('get_trends', ['category_id' => 1, 'months' => 2]);
+        $this->assertEquals([['month' => date('Y-m', strtotime(date('Y-m-01') . ' -1 month')), 'amount' => 0, 'planned' => null],
+            ['month' => date('Y-m'), 'amount' => 80, 'planned' => 200]], $series);
+
+        $insight = $this->tool('get_insight_guide')['insights'][0];
+        $this->assertCount(12, $this->tool('get_trends', ['insight_id' => $insight['id']]));
+        // As long as in the portal
+        $this->assertCount(240, $this->tool('get_trends', ['category_id' => 1, 'months' => 240]));
+
+        $categories = $this->tool('get_trends', ['view' => 'categories', 'months' => 1]);
+        $this->assertEquals([['Alimentation', 80], ['Énergie', 50]], array_map(fn($row) => [$row['name'], $row['total']], $categories['categories']));
+        $this->assertSame(['Supermarché', 'Énergie'], array_column($this->tool('get_trends', ['view' => 'categories', 'months' => 1, 'level' => 'sub'])['categories'], 'name'));
+        $this->assertSame(['Salaire'], array_column($this->tool('get_trends', ['view' => 'categories', 'months' => 1, 'type' => 'CREDIT'])['categories'], 'name'));
+
+        $this->assertSame([], $this->tool('get_trends', ['view' => 'charts']));
+        Setting::set('trend_charts', '["c1","i' . $insight['id'] . '"]');
+        $this->assertSame([['category', 1], ['insight', $insight['id']]],
+            array_map(fn($chart) => [$chart['type'], $chart['id']], $this->tool('get_trends', ['view' => 'charts'])));
+
+        // Errors given to the agent
+        foreach ([[['category_id' => 1, 'insight_id' => 1], 'either'], [['category_id' => 99], 'Category not found'], [['insight_id' => 'x'], 'Invalid id'],
+            [['view' => 'graph'], 'Unknown view'], [['view' => 'categories', 'type' => 'debit'], 'Unknown type']] as [$arguments, $message]) {
+            $result = $this->rpc('tools/call', ['name' => 'get_trends', 'arguments' => $arguments])['result'];
+            $this->assertTrue($result['isError']);
+            $this->assertStringContainsString($message, $result['content'][0]['text']);
+        }
+    }
+
     /**
      * Add transactions to the data set: [date, label, amount, category, type, bank_name, account_number].
      */
