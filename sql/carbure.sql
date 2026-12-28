@@ -423,6 +423,32 @@ CREATE TABLE `data_change` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table `user_oidc`: identity of a single sign-on provider (issuer + subject) linked by a
+-- user from his profile; the single sign-on logs in only the user it is linked to
+
+CREATE TABLE `user_oidc` (
+  `issuer` varchar(255) NOT NULL COMMENT 'Issuer of the provider (iss of the id_token)',
+  `subject` varchar(255) NOT NULL COMMENT 'Id of the user at the provider (sub of the id_token)',
+  `user_id` int(10) unsigned NOT NULL,
+  `linked_at` datetime NOT NULL,
+  PRIMARY KEY (`issuer`, `subject`),
+  UNIQUE KEY `user_issuer` (`user_id`, `issuer`),
+  CONSTRAINT `fk_user_oidc_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- --------------------------------------------------------
+-- Table `signed_token_used`: signed login tokens already used (SignedToken::consume(): a
+-- single sign-on ticket works once), kept until they expire
+
+CREATE TABLE `signed_token_used` (
+  `purpose` varchar(32) NOT NULL COMMENT 'Purpose of the token (SignedToken)',
+  `jti` char(16) NOT NULL COMMENT 'Id of the token',
+  `expires_at` datetime NOT NULL COMMENT 'Expiry of the token: the row can be deleted after',
+  PRIMARY KEY (`purpose`, `jti`),
+  KEY `expires_at` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table `schema_migrations`: version of this schema (base of version 1.0, then the
 -- migrations included since)
 
@@ -493,7 +519,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-11-29_category_rule'),
 ('2026-12-18_user_drop_is_admin'),
 ('2026-12-18_bank_account_balance'),
-('2026-12-18_balance_alert');
+('2026-12-18_balance_alert'),
+('2026-12-26_oidc_login');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;
