@@ -6,7 +6,8 @@ const USER_TABS = ['tabTransactions', 'tabBudget', 'tabInsights', 'tabTrends', '
 
 test('logs in and out from the login screen', async ({ page }) => {
     await page.goto('/portal/');
-    await expect(page.locator('.login-subtitle')).toHaveText('Reprenez le contrôle de votre budget');
+    // By its text: until Vue is mounted, the page still holds the templates of every screen
+    await expect(page.getByText('Reprenez le contrôle de votre budget')).toBeVisible();
     // The API is found from the address of the portal: no field to type it
     await expect(page.locator('#apiUrl')).toHaveCount(0);
 
