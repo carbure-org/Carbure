@@ -1132,6 +1132,7 @@
     "emptyMessage": "Keine Transaktionen in diesem Zeitraum",
     "emptyImportHint": "Importieren Sie einen von Ihrer Bank heruntergeladenen Kontoauszug (OFX, QIF, CSV, CAMT.053), auch ohne synchronisiertes Konto.",
     "transactionTypes": {
+        "0": "Unbekannt",
         "1": "Überweisung",
         "2": "Lastschrift",
         "3": "Scheck",

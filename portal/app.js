@@ -634,7 +634,7 @@ const app = createApp({
         },
 
         getTransactionType(type) {
-            return this.t(`transactionTypes.${type}`);
+            return this.t(formatters.transactionTypeKey(type));
         },
 
         getInsightName(name) {

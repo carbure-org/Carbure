@@ -492,6 +492,31 @@ test('searches the transactions similar to the one of the detail', async ({ admi
     await expect(page.locator('.transaction-item')).toHaveCount(6);
 });
 
+test('names the type of the transaction in the detail, unknown when the import could not tell it', async ({ adminPage: page, api }) => {
+    const typeOf = modal => modal.locator('dt').filter({ hasText: new RegExp(`^${tr('transactionType')}$`) })
+        .locator('xpath=following-sibling::dd[1]');
+
+    // A known type: the direct debit of the data set
+    await row(page, 'PRLV LOYER AGENCE').getByRole('button', { name: new RegExp(tr('transactionDetail')) }).click();
+    let modal = page.getByRole('dialog', { name: tr('transactionDetail') });
+    await expect(typeOf(modal)).toHaveText(tr('transactionTypes.2'));
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+
+    // A bank that writes the payee first: the label does not tell the type, nor does a CSV file
+    const today = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const csv = `Date;Libellé;Montant\n${today};DIRECTION GENERALE DES FINANCES PRELEVEMENT IMPOT TF;-260,00\n`;
+    const imported = await api.post('/api/transaction/import', { data: { file: Buffer.from(csv).toString('base64'), filename: 'releve.csv' } });
+    expect(imported.ok()).toBeTruthy();
+    await page.reload();
+
+    await row(page, 'IMPOT TF').getByRole('button', { name: new RegExp(tr('transactionDetail')) }).click();
+    modal = page.getByRole('dialog', { name: tr('transactionDetail') });
+    // Its name, not the key of the translation
+    await expect(typeOf(modal)).toHaveText(tr('transactionTypes.0'));
+    await expect(modal).not.toContainText('transactionTypes');
+});
+
 test('keeps the search of the similar transactions compact, down to 320 px', async ({ adminPage: page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await row(page, 'PRLV LOYER AGENCE').getByRole('button', { name: new RegExp(tr('transactionDetail')) }).click();

@@ -1132,6 +1132,7 @@
     "emptyMessage": "No transactions for this period",
     "emptyImportHint": "Import a statement downloaded from your bank (OFX, QIF, CSV, CAMT.053), even without a synchronized account.",
     "transactionTypes": {
+        "0": "Unknown",
         "1": "Transfer",
         "2": "Direct Debit",
         "3": "Check",

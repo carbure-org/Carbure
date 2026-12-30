@@ -1132,6 +1132,7 @@
     "emptyMessage": "Nessuna transazione per questo periodo",
     "emptyImportHint": "Importa un estratto conto scaricato dalla tua banca (OFX, QIF, CSV, CAMT.053), anche senza un conto sincronizzato.",
     "transactionTypes": {
+        "0": "Sconosciuto",
         "1": "Bonifico",
         "2": "Addebito diretto",
         "3": "Assegno",
