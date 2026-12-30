@@ -185,7 +185,9 @@ final class Transaction {
      * @param string|null           $to         Last day (YYYY-MM-DD)
      * @param string|null           $in         "label": the text in the label only, not in the comment
      *                                          (the transactions similar to one); else both
-     * @return list<array<string, mixed>> The list of transactions, with the ids of their tags
+     * @return list<array<string, mixed>> The list of transactions, with the ids of their tags and
+     *               series_key: the key of the recurring series they would belong to (key of
+     *               GET /transaction/recurring), null for a part of a split transaction
      * @throws Error If there is no criterion, the query is too short or a criterion is invalid (400)
      */
     #[ApiRoute('/transaction/search', method: 'GET')]
@@ -197,10 +199,27 @@ final class Transaction {
             $in === 'label'))->where();
         $limit = max(1, min(500, (int)$limit));
 
-        $sql = "SELECT b.* FROM bank_transaction b WHERE $where ORDER BY b.date DESC, b.rdate DESC LIMIT ?";
+        // The amount of the bank (see BANK_AMOUNT) gives the direction of the series
+        $sql = "SELECT b.*, b.amount + COALESCE((SELECT SUM(p.amount) FROM bank_transaction p WHERE p.split_of = b.id), 0) AS bank_amount
+                FROM bank_transaction b WHERE $where ORDER BY b.date DESC, b.rdate DESC LIMIT ?";
         $rows = Db::select($sql, $types . 'i', ...[...$params, $limit])->fetch_all(MYSQLI_ASSOC);
 
-        return self::withTags($rows);
+        return self::withTags(array_map(self::withSeriesKey(...), $rows));
+    }
+
+    /**
+     * A transaction with the key of the recurring series it would belong to, from the
+     * amount of the bank (see search()), instead of that amount.
+     *
+     * @param array<string, mixed> $row The row, with bank_amount
+     * @return array<string, mixed> The row, with series_key
+     */
+    private static function withSeriesKey(array $row): array
+    {
+        $key = SpendingAnalysis::seriesKey((string)$row['label'], $row['bank_amount']);
+        unset($row['bank_amount']);
+        $row['series_key'] = $row['split_of'] === null && $key !== '' ? $key : null;
+        return $row;
     }
 
     /**
@@ -229,7 +248,9 @@ final class Transaction {
      *               one), ids (its transactions of the month), date (the one of its first
      *               transaction of the month, null if none), status: "received", or
      *               "expected" when it is not in the month yet, source: "detected" or "saved",
-     *               id (of the saved series, else null) and frequency
+     *               id (of the saved series, else null), frequency and key (the one of the
+     *               series: series_key of the transactions of GET /transaction/search; null
+     *               for a saved series found by a text contained in the label)
      */
     #[ApiRoute('/transaction/recurring', method: 'GET')]
     public static function recurring(int|string|null $month = null, int|string|null $year = null, int|string $months = 6): array
@@ -259,10 +280,10 @@ final class Transaction {
         $previous = date('Y-m', Month::timestamp("$first -1 month"));
 
         $series = [];
-        foreach (self::groupByLabel($rows) as $group) {
+        foreach (self::groupByLabel($rows) as $key => $group) {
             $found = self::recurringSeries($group, $current, $previous);
             if ($found !== null) {
-                $series[] = $found;
+                $series[] = $found + ['key' => (string)$key];
             }
         }
 

@@ -606,6 +606,34 @@ test('shows the recurring transactions of the month in a bar folded by default (
     await expect(details).toBeHidden();
 });
 
+test('marks every transaction of a recurring series found by a search, the reference added by the bank too (#736)', async ({ adminPage: page, api }) => {
+    // The rent three months ago, its label with the SEPA mandate the bank added
+    const date = new Date();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - 3);
+    date.setDate(3);
+    const day = date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const csv = `Date;Libellé;Montant\n${day};PRLV LOYER AGENCE NNFR12ZZZ123456M98765 FR12ZZZ123456;-950,00\n`;
+    const imported = await api.post('/api/transaction/import', { data: { file: Buffer.from(csv).toString('base64'), filename: 'releve.csv' } });
+    expect(imported.ok()).toBeTruthy();
+    await page.reload();
+
+    // In the month: the rent of the month only
+    await expect(row(page, 'PRLV LOYER AGENCE').locator('.recurring-badge')).toHaveCount(1);
+
+    // Found over four months: all of them in the series, not only the one of the month
+    await page.getByRole('searchbox', { name: tr('searchPlaceholder') }).fill('LOYER AGENCE');
+    const found = page.locator('.transaction-item');
+    await expect(found).toHaveCount(4);
+    await expect(found.locator('.recurring-badge')).toHaveCount(4);
+    await expect(found.filter({ hasText: 'NNFR12ZZZ123456M98765' }).locator('.recurring-badge')).toBeVisible();
+
+    // Another search: no badge on a transaction outside the series
+    await page.getByRole('searchbox', { name: tr('searchPlaceholder') }).fill('SUPERMARCHE');
+    await expect(found.first()).toBeVisible();
+    await expect(found.locator('.recurring-badge')).toHaveCount(0);
+});
+
 test('shows the recurring transactions of the month in a calendar', async ({ adminPage: page }) => {
     const bar = page.getByRole('region', { name: tr('recurringSummary') });
     await bar.getByRole('button', { name: tr('recurringDetails') }).click();

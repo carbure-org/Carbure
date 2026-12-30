@@ -4,6 +4,7 @@ use Carbure\Lib\ApiError;
 use Carbure\Lib\Db;
 use Carbure\Lib\Migrator;
 use Carbure\Lib\Schema;
+use Carbure\Lib\SpendingAnalysis;
 use Carbure\Resources\Transaction;
 
 class TransactionIntegrationTest extends DatabaseTestCase
@@ -53,6 +54,21 @@ class TransactionIntegrationTest extends DatabaseTestCase
         // All periods, most recent first
         $this->assertSame(['CB SUPERMARCHE', 'CB SUPERMARCHE ANCIEN'], $labels);
         $this->assertCount(1, Transaction::search('supermarche', 1));
+    }
+
+    public function testSearchGivesTheKeyOfTheSeries()
+    {
+        // The key GET /transaction/recurring gives to a series (#736)
+        $found = Transaction::search('supermarche');
+        $this->assertSame(['-CB SUPERMARCHE', '-CB SUPERMARCHE ANCIEN'], array_column($found, 'series_key'));
+        $this->assertArrayNotHasKey('bank_amount', $found[0]);
+
+        // Split: the transaction keeps its key, from the amount of the bank; its parts have none
+        $supermarket = (int)$this->transaction('u1')['id'];
+        Transaction::split($supermarket, [['category' => 3, 'amount' => -30]]);
+        foreach (Transaction::search('supermarche') as $row) {
+            $this->assertSame($row['split_of'] === null ? SpendingAnalysis::seriesKey($row['label'], -1) : null, $row['series_key'], (string)$row['id']);
+        }
     }
 
     public function testSearchEscapesWildcards()

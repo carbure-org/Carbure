@@ -196,6 +196,17 @@ class SpendingAnalysisTest extends TestCase
         $this->assertSame('-CB NETFLIX COM', SpendingAnalysis::seriesKey('CB NETFLIX.COM 12', -13.49));
         $this->assertSame('+VIR SALAIRE ACME', SpendingAnalysis::seriesKey('VIR SALAIRE ACME 03/2026', '2500.00'));
         $this->assertSame('', SpendingAnalysis::seriesKey('123 456', -5));
+        // References mixing letters and digits are left out: the SEPA mandate a bank adds (#736)
+        $before = 'EXEMPLE SA PRELEVEMENT 840031 111 MENM384007 ABONNEMENT';
+        $after = $before . ' NNFR46ZZZ005002M3840 ;FR46ZZZ005002 ;1E0670000M3840';
+        $this->assertSame('-EXEMPLE SA PRELEVEMENT ABONNEMENT', SpendingAnalysis::seriesKey($before, -260));
+        $this->assertSame(SpendingAnalysis::seriesKey($before, -260), SpendingAnalysis::seriesKey($after, -69));
+        $this->assertSame('-PRLV SEPA EDF', SpendingAnalysis::seriesKey('PRLV SEPA EDF MDT/1234', -80));
+        // Accented letters are letters
+        $this->assertSame('-PRéLèVEMENT IMPOT', SpendingAnalysis::seriesKey('PRéLèVEMENT IMPOT 2A26', -5));
+        // A label made of such references only keeps their letters
+        $this->assertSame('-TF', SpendingAnalysis::seriesKey('TF1', -5));
+        $this->assertSame('+AB CD', SpendingAnalysis::seriesKey('AB12 CD34', 5));
     }
 
     public function testRecurringWithThePriceIncrease()

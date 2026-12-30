@@ -245,6 +245,14 @@ export function createTransactionModule(getApiService) {
             },
 
             /**
+             * Keys of the recurring series of the month (series_key of the search results)
+             * @returns {Set<string>}
+             */
+            recurringKeys() {
+                return new Set(this.recurring.map(series => series.key).filter(Boolean));
+            },
+
+            /**
              * Recurring series not seen in the month yet
              * @returns {Array}
              */
@@ -382,12 +390,14 @@ export function createTransactionModule(getApiService) {
             },
 
             /**
-             * Whether a transaction belongs to a recurring series of the month
+             * Whether a transaction belongs to a recurring series of the month: one of its
+             * transactions, or a search result of another month in the same series (#736)
              * @param {Object} transaction - Transaction
              * @returns {boolean}
              */
             isRecurring(transaction) {
-                return this.recurringIds.has(Number(transaction.id));
+                return this.recurringIds.has(Number(transaction.id))
+                    || (typeof transaction.series_key === 'string' && this.recurringKeys.has(transaction.series_key));
             },
 
             /**
