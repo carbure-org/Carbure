@@ -25,8 +25,8 @@
     <!-- External CSS -->
     <link rel="stylesheet" href="style.css">
     
-    <!-- Vue.js 3 -->
-    <script src="vendor/vue.global.prod.js"></script>
+    <!-- Vue.js 3, without its compiler: the templates are compiled into templates.js (tools/templates) -->
+    <script src="vendor/vue.runtime.global.prod.js"></script>
     <link rel="stylesheet" href="vendor/codemirror/codemirror.min.css">
     <script src="vendor/codemirror/codemirror.min.js"></script>
     <script src="vendor/codemirror/sql.min.js"></script>
@@ -39,6 +39,7 @@
     <script type="module" src="app.js"></script>
 </head>
 <body>
+    <!-- Source of the page, compiled into templates.js: after a change, npm run --prefix tools/templates build -->
     <div id="app" v-cloak>
         <!-- Installation wizard (Carbure not installed yet) -->
         <main v-if="!isAuthenticated && setupMode" class="login-container">

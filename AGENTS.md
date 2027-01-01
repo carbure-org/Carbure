@@ -8,7 +8,7 @@ change a shared rule (issues, branches, PRs, commits) in all of them.
 ## Project
 
 Household budget/bank-transaction tracker: **portal** `portal/` (Vue 3 global build, no
-bundler) + **PHP 8.2+ REST API** `src/` (no framework, no runtime dependency; Composer only
+bundler; templates compiled by `tools/templates`) + **PHP 8.2+ REST API** `src/` (no framework, no runtime dependency; Composer only
 for dev tools: PHPStan, PHPUnit), also used by the **mobile apps** (iOS
 `carbure-org/Carbure-app-ios`, Android `carbure-org/Carbure-app-android`). Transactions
 synced via woob, categorized by keywords; push notifications
@@ -64,6 +64,7 @@ npm ci --prefix tools/eslint && npm run --prefix tools/eslint lint   # ESLint: p
 composer test                          # PHPUnit unit suite (vendor/bin/phpunit --testsuite unit)
 DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root composer test:all   # + integration (recreates carbure_test)
 node --test 'tests/portal/*.test.mjs'
+npm ci --prefix tools/templates && npm run --prefix tools/templates build   # after any change of portal/index.html or of a component: writes portal/templates.js
 cd tests/e2e && npm ci && npx playwright install chromium               # once
 E2E_DB_HOST=127.0.0.1 E2E_DB_PASSWORD=root PHP_BIN=/path/to/php npx playwright test   # PHP_BIN defaults to php
 git config core.hooksPath .githooks   # pre-commit lint, pre-push unit tests

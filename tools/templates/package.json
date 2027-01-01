@@ -1,0 +1,13 @@
+{
+  "name": "carbure-templates",
+  "private": true,
+  "description": "Compiles the templates of the Carbure portal into portal/templates.js, so that the browser does not (no 'unsafe-eval' in the CSP)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "@vue/compiler-dom": "3.5.43"
+  }
+}

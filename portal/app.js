@@ -11,6 +11,8 @@ import CategoryPicker from './components/CategoryPicker.js';
 import TagInput from './components/TagInput.js';
 import SqlEditor from './components/SqlEditor.js';
 import FlowChart from './components/FlowChart.js';
+// Render functions of the templates (generated: tools/templates), the browser compiles nothing
+import * as templates from './templates.js';
 import { createApiService } from './services/apiService.js';
 import { createBudgetStore } from './stores/budgetStore.js';
 import { createTransactionModule } from './modules/transactionModule.js';
@@ -97,12 +99,9 @@ let budgetStore = null;
  */
 const app = createApp({
     // Register imported components
-    components: {
-        CategoryPicker,
-        TagInput,
-        SqlEditor,
-        FlowChart
-    },
+    components: Object.fromEntries(Object.entries({ CategoryPicker, TagInput, SqlEditor, FlowChart })
+        .map(([name, component]) => [name, { ...component, render: templates[name] }])),
+    render: templates.page,
 
     // Apply mixins from modules
     mixins: [

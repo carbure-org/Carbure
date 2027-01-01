@@ -41,6 +41,15 @@ if ($path === '/') {
     return true;
 }
 
+// The page of the portal, with the CSP of the Docker image: what it forbids fails the tests
+if ($path === '/portal/' || $path === '/portal/index.html') {
+    preg_match('/set \$csp_portal "([^"]+)"/', (string)file_get_contents(__DIR__ . '/../../../docker/nginx.conf'), $csp);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Content-Security-Policy: ' . $csp[1]);
+    readfile(__DIR__ . '/../../../portal/index.html');
+    return true;
+}
+
 // Static files of the portal and Swagger UI, served by the built-in server
 if (str_starts_with($path, '/portal/') || str_starts_with($path, '/swagger/')) {
     return false;
