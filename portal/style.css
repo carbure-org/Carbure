@@ -368,6 +368,9 @@ body {
 
 /* Header Section */
 .header {
+    /* Its blur makes a layer: above the tabs, which would else cover the menu of the user */
+    position: relative;
+    z-index: 30;
     background: var(--surface);
     border-radius: var(--border-radius-xl);
     padding: 32px;

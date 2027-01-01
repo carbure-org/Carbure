@@ -70,7 +70,10 @@ async function openPortal(page, user) {
             localStorage.setItem('username', username);
         }
     }, username);
+    // The role of the user, which gives the tabs, comes with the profile, after the name
+    const profile = page.waitForResponse(answer => answer.url().includes('/api/user/me'));
     await page.goto('/portal/');
+    await (await profile).finished();
     await base.expect(page.locator('.user-menu-name')).toHaveText(username);
 }
 
