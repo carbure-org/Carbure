@@ -14,7 +14,8 @@
  * data/cache/scamprint.json: nothing about the instance is sent, a failure keeps the
  * previous list. Only the labels are checked: the normalization of the file, the
  * patterns of its entries (with their channel: card, SEPA direct debit, incoming
- * transfer, PayPal) and its allowlist; not the scoring heuristics. A match is a signal
+ * transfer, PayPal) and its allowlist, then, for a label nobody reported, the scoring of
+ * its heuristics and contextual signals (ScamSignals). A match is a signal
  * ("label reported by other victims"), never a verdict.
  *
  * @author     Ludovic Toinel
@@ -40,6 +41,9 @@ final class ScamPrint {
 
     /** Setting of the option ("1": on) */
     public const SETTING = 'lab_scamprint';
+
+    /** Version of what is kept of the referential: an older one is downloaded again */
+    private const FORMAT = 2;
 
     /** Seconds between two checks of the referential (a week) */
     public const INTERVAL = 604800;
@@ -164,7 +168,8 @@ final class ScamPrint {
      * to report a fraud.
      *
      * @param mixed $document The referential, read
-     * @return array<string, mixed> version, updated_at, steps, entries, allowlist, categories, resources
+     * @return array<string, mixed> version, updated_at, steps, entries, allowlist, categories, resources,
+     *                              heuristics, signals, thresholds (see ScamSignals)
      * @throws Error If it is not a referential of ScamPrint or has no valid entry (400)
      */
     public static function compile(mixed $document): array
@@ -185,7 +190,8 @@ final class ScamPrint {
             'allowlist' => self::patterns(array_column(self::listOf($document['allowlist'] ?? null), 'pattern')),
             'categories' => self::categories($document['categories'] ?? null),
             'resources' => self::resources($document['resources'] ?? null),
-        ];
+            'format' => self::FORMAT,
+        ] + ScamSignals::compile($document);
     }
 
     /**
@@ -203,8 +209,8 @@ final class ScamPrint {
     }
 
     /**
-     * Add to each transaction that matches the referential its entry (key scam), when
-     * the option is on.
+     * Add to each transaction that matches the referential its entry (key scam), else what
+     * makes it look like a known scam (key suspicion, see ScamSignals), when the option is on.
      *
      * @param list<array<string, mixed>> $transactions The transactions (label, type, amount)
      * @return list<array<string, mixed>>
@@ -215,14 +221,94 @@ final class ScamPrint {
         if ($list === null) {
             return $transactions;
         }
+        $signals = self::signalsOf($list);
         foreach ($transactions as &$transaction) {
             $match = self::matchIn($list, stripslashes((string)$transaction['label']), (int)($transaction['type'] ?? 0),
                 (float)$transaction['amount']);
-            if ($match !== null) {
-                $transaction['scam'] = $match;
-            }
+            $suspicion = $match === null ? $signals->evaluate($transaction) : null;
+            $transaction += array_filter(['scam' => $match, 'suspicion' => $suspicion]);
         }
         return $transactions;
+    }
+
+    /**
+     * The scoring of the transactions whose label nobody reported, the history of the
+     * household read when it is needed; null when the option is off.
+     *
+     * @return ScamSignals|null
+     */
+    public static function signals(): ?ScamSignals
+    {
+        $list = self::enabled() ? self::list() : null;
+        return $list === null ? null : self::signalsOf($list);
+    }
+
+    /**
+     * The scoring of a referential on the transactions of the household.
+     *
+     * @param array<string, mixed> $list The referential (compiled)
+     * @return ScamSignals
+     */
+    private static function signalsOf(array $list): ScamSignals
+    {
+        $micro = Db::select("SELECT DISTINCT rdate FROM bank_transaction WHERE amount > 0 AND amount <= ?", "d", ScamSignals::MICRO_MAX)
+            ->fetch_all(MYSQLI_NUM);
+        // A split transaction counts once: its parts have its label
+        return new ScamSignals($list, array_map('strval', array_column($micro, 0)), fn(): iterable => Db::select(
+            "SELECT id, rdate, label, amount FROM bank_transaction WHERE amount < 0 AND split_of IS NULL ORDER BY rdate, id", ""));
+    }
+
+    /**
+     * Whether a label is an official one of the allowlist of a referential.
+     *
+     * @param array<string, mixed> $list  The referential (compiled)
+     * @param string               $label The label
+     * @return bool
+     */
+    public static function isAllowed(array $list, string $label): bool
+    {
+        foreach ($list['allowlist'] as $pattern) {
+            if (self::matchesLabel($list, $pattern, $label)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a pattern of a referential matches a label, normalized with and without its domains.
+     *
+     * @param array<string, mixed> $list    The referential (compiled)
+     * @param string               $pattern The expression (delimited)
+     * @param string               $label   The label
+     * @return bool
+     */
+    public static function matchesLabel(array $list, string $pattern, string $label): bool
+    {
+        return self::matches($pattern, self::labels($list, $label));
+    }
+
+    /**
+     * A label normalized, with its domains turned into words and kept.
+     *
+     * @param array<string, mixed> $list  The referential (compiled)
+     * @param string               $label The label
+     * @return list<string>
+     */
+    private static function labels(array $list, string $label): array
+    {
+        return array_values(array_unique([self::normalize($label, $list['steps']), self::normalize($label, $list['steps'], true)]));
+    }
+
+    /**
+     * The channel of an entry, "all" when the referential gives none (or an unknown one).
+     *
+     * @param mixed $channel The channel, read
+     * @return string
+     */
+    public static function channelOf(mixed $channel): string
+    {
+        return is_string($channel) && in_array($channel, self::CHANNELS, true) ? $channel : 'all';
     }
 
     /**
@@ -299,12 +385,10 @@ final class ScamPrint {
      */
     public static function matchIn(array $list, string $label, int $type, float $amount): ?array
     {
-        $labels = array_values(array_unique([self::normalize($label, $list['steps']), self::normalize($label, $list['steps'], true)]));
-        foreach ($list['allowlist'] as $pattern) {
-            if (self::matches($pattern, $labels)) {
-                return null;
-            }
+        if (self::isAllowed($list, $label)) {
+            return null;
         }
+        $labels = self::labels($list, $label);
         $channels = self::channels($label, $type, $amount);
         foreach ($list['entries'] as $entry) {
             $channel = $entry['channel'];
@@ -458,7 +542,7 @@ final class ScamPrint {
         return [
             'id' => $id,
             'pattern' => $pattern[0],
-            'channel' => in_array($entry['channel'] ?? null, self::CHANNELS, true) ? $entry['channel'] : 'all',
+            'channel' => self::channelOf($entry['channel'] ?? null),
             'category' => $entry['category'],
             'confidence' => in_array($entry['confidence'] ?? null, self::CONFIDENCES, true) ? $entry['confidence'] : 'low',
             'advice' => is_string($entry['advice'] ?? null) ? trim($entry['advice']) : null,
@@ -472,7 +556,7 @@ final class ScamPrint {
      * @param list<mixed> $patterns The expressions of the referential
      * @return list<string>
      */
-    private static function patterns(array $patterns): array
+    public static function patterns(array $patterns): array
     {
         $valid = [];
         foreach ($patterns as $pattern) {
@@ -559,7 +643,7 @@ final class ScamPrint {
     private static function update(callable $fetch): bool
     {
         // Without a referential kept, nothing to compare with: downloaded in full
-        $known = self::list() !== null;
+        $known = self::isCurrent();
         self::$etag = null;
         $yaml = $fetch($known ? Setting::get('lab_scamprint_etag') : '');
         if ($yaml === false && $known) {
@@ -596,6 +680,16 @@ final class ScamPrint {
     }
 
     /**
+     * Whether the referential kept has all that this version of Carbure uses.
+     *
+     * @return bool False if there is none, or if an older version kept it
+     */
+    private static function isCurrent(): bool
+    {
+        return (self::list()['format'] ?? null) === self::FORMAT;
+    }
+
+    /**
      * Keep a referential.
      *
      * @param array<string, mixed> $list The referential (compiled)
@@ -626,7 +720,8 @@ final class ScamPrint {
     }
 
     /**
-     * Whether the last check is a week old (or there was none).
+     * Whether the last check is a week old (or there was none, or an older version of
+     * Carbure made it).
      *
      * @param int $now Current time
      * @return bool
@@ -634,7 +729,7 @@ final class ScamPrint {
     private static function due(int $now): bool
     {
         $checked = strtotime(Setting::get('lab_scamprint_checked_at'));
-        return $checked === false || $now - $checked >= self::INTERVAL;
+        return $checked === false || (self::list() !== null && !self::isCurrent()) || $now - $checked >= self::INTERVAL;
     }
 
     /**

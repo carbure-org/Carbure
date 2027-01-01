@@ -69,6 +69,26 @@ test('a transaction whose label is reported is flagged in the list and its detai
     await expect(section.getByRole('link', { name: 'ScamPrint' })).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
+test('a transaction that looks like a known scam is to check, without being reported', async ({ adminPage: page, api }) => {
+    // A direct debit of a creditor never seen, a few days after a transfer of a cent (#695)
+    // The older expense gives enough history to tell that a creditor is new
+    const old = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    for (const [date, label, amount] of [[old, 'PRLV SEPA EDF', -60], [today(), 'VIR INCONNU', 0.01], [today(), 'PRLV SEPA NOUVEAU SERVICE', -12]]) {
+        expect((await api.post('/api/transaction', { data: { account: 1, date, label, amount } })).ok()).toBe(true);
+    }
+    expect((await api.put('/api/lab', { data: { scamprint: true } })).ok()).toBe(true);
+    await page.reload();
+    await openTab(page, tr('tabTransactions'));
+    const row = page.locator('.transaction-item').filter({ hasText: 'PRLV SEPA NOUVEAU SERVICE' });
+    await expect(row.locator('.scam-badge')).toHaveText(new RegExp(tr('suspicionBadgeAlert')));
+
+    await row.getByRole('button', { name: new RegExp(tr('transactionDetail')) }).click();
+    const section = page.getByRole('dialog', { name: tr('transactionDetail') }).locator('.scam-detail');
+    await expect(section.getByRole('heading', { name: tr('suspicionDetailTitle') })).toBeVisible();
+    await expect(section.locator('.suspicion-signals li')).toHaveText([tr('suspicionNewCreditor'), tr('suspicionMicroTransfer')]);
+    await expect(section.getByRole('link', { name: 'Perceval' })).toBeVisible();
+});
+
 test('a member who is not an administrator sees the flag but not the Lab', async ({ userPage: page, api }) => {
     expect((await api.post('/api/transaction', { data: { account: 1, date: today(), label: REPORTED, amount: -49.9 } })).ok()).toBe(true);
     expect((await api.put('/api/lab', { data: { scamprint: true } })).ok()).toBe(true);

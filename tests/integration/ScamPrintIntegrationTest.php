@@ -178,6 +178,98 @@ class ScamPrintIntegrationTest extends DatabaseTestCase
         $this->assertFalse($body['enabled']);
     }
 
+    /**
+     * A transaction on a day, its history starting in January
+     */
+    private function on(string $date, string $label, int $type, float $amount): void
+    {
+        Carbure\Lib\Db::execute("INSERT INTO bank_transaction (uuid, date, rdate, type, label, category, amount, card, pointed, user)
+            VALUES (?, ?, ?, ?, ?, 0, ?, '', 0, 1)", "sssisd", md5($label . $date), $date, $date, $type, $label, $amount);
+    }
+
+    /**
+     * The suspicion on a transaction of March: [level, score, ids of the signals]
+     */
+    private function suspicion(string $label): ?array
+    {
+        foreach (Transaction::get(3, 2026) as $transaction) {
+            if ($transaction['label'] === $label && isset($transaction['suspicion'])) {
+                $suspicion = $transaction['suspicion'];
+                $this->assertArrayNotHasKey('scam', $transaction);
+                return [$suspicion['level'], $suspicion['score'], array_column($suspicion['signals'], 'id')];
+            }
+        }
+        return null;
+    }
+
+    public function testSuspiciousTransactionsAreScored()
+    {
+        Carbure\Lib\Db::query("DELETE FROM bank_transaction");
+        ScamPrint::setEnabled(true, $this->referential());
+        $this->loginAs(self::USER);
+        $this->on('2026-01-02', 'PRLV SEPA EDF', 2, -60.0);
+        $this->on('2026-01-05', 'CB SALLE SPORT CLUB PREMIUM', 7, -9.99);
+        $this->on('2026-03-02', 'VIR INCONNU', 1, 0.01);
+        $this->on('2026-03-02', 'PRLV SEPA EDF', 2, -62.0);
+        $this->on('2026-03-05', 'PRLV SEPA NOUVEAU SERVICE', 2, -12.0);
+        $this->on('2026-03-06', 'PRLV SEPA STREAMING VIDEO', 2, -9.99);
+        $this->on('2026-03-07', 'CB SALLE SPORT CLUB PREMIUM', 7, -9.99);
+        $this->on('2026-03-08', 'CB SP * LIVRAISON.SHOP', 7, -1.5);
+        $this->on('2026-03-12', 'CB SP * LIVRAISON.SHOP', 7, -49.9);
+        $this->on('2026-03-14', 'CB BOULANGERIE PAUL', 7, -3.0);
+        $this->on('2026-03-15', 'CB BOULANGERIE PAUL', 7, -25.0);
+
+        // After a transfer of a cent, a new creditor: an alert
+        $this->assertSame(['alert', 4, ['s-nouveau-creancier-sepa', 's-micro-virement-puis-prelevement']], $this->suspicion('PRLV SEPA NOUVEAU SERVICE'));
+        $this->assertSame('alert', $this->suspicion('PRLV SEPA STREAMING VIDEO')[0]);
+        // Known creditors, and a shop where the second purchase is higher: nothing
+        foreach (['PRLV SEPA EDF', 'CB SALLE SPORT CLUB PREMIUM', 'CB BOULANGERIE PAUL'] as $label) {
+            $this->assertNull($this->suspicion($label), $label);
+        }
+        // A payment processor and a domain, new: to check; the second payment much higher: an alert
+        $levels = array_map(fn($t) => [(float)$t['amount'], $t['suspicion']['level'] ?? null],
+            array_values(array_filter(Transaction::get(3, 2026), fn($t) => str_contains($t['label'], 'LIVRAISON'))));
+        sort($levels);
+        $this->assertSame([[-49.9, 'alert'], [-1.5, 'information']], $levels);
+
+        // Without the micro-transfer: the amount of a known scam and a new creditor are only to check
+        Carbure\Lib\Db::query("DELETE FROM bank_transaction WHERE label = 'VIR INCONNU'");
+        $this->assertNull($this->suspicion('PRLV SEPA NOUVEAU SERVICE'));
+        $this->assertSame(['information', 2, ['s-montant-signature', 's-nouveau-creancier-sepa']], $this->suspicion('PRLV SEPA STREAMING VIDEO'));
+
+        // A history too short: every creditor is new, nothing is told
+        Carbure\Lib\Db::query("DELETE FROM bank_transaction WHERE rdate < '2026-03-01'");
+        $this->assertNull($this->suspicion('PRLV SEPA STREAMING VIDEO'));
+    }
+
+    public function testTheHouseholdIsNotifiedOfAnAlertOnly()
+    {
+        Carbure\Lib\Db::query("DELETE FROM bank_transaction");
+        ScamPrint::setEnabled(true, $this->referential());
+        $this->on('2026-01-02', 'PRLV SEPA EDF', 2, -60.0);
+        $new = ['label' => 'PRLV SEPA STREAMING VIDEO', 'type' => 2, 'amount' => -9.99, 'date' => '2026-03-06'];
+        $this->assertSame(0, Bank::alertScams([$new]), 'Only to check');
+        $this->on('2026-03-02', 'VIR INCONNU', 1, 0.01);
+        $this->assertSame(3, Bank::alertScams([$new]));
+        $this->assertStringContainsString('Opération ressemblant à une arnaque, à vérifier', json_encode(FakePushRelay::requests(), JSON_UNESCAPED_UNICODE));
+    }
+
+    public function testAReferentialKeptByAnOlderVersionIsDownloadedAgain()
+    {
+        $now = strtotime('2026-11-01 10:00:00');
+        Setting::set(ScamPrint::SETTING, '1');
+        ScamPrint::refresh($this->referential(), $now);
+        $kept = json_decode((string)file_get_contents((string)ScamPrint::$cacheFile), true);
+        file_put_contents((string)ScamPrint::$cacheFile, json_encode(array_diff_key($kept, array_flip(['format', 'heuristics', 'signals', 'thresholds']))));
+        ScamPrint::reset();
+        // Still used meanwhile, then downloaded in full without waiting for a week, even if unchanged
+        $this->assertSame('cb-konipay', ScamPrint::match('KONIPAY', 7, -1.0)['id']);
+        $this->assertNull(ScamPrint::signals()->evaluate(['label' => 'PRLV SEPA X', 'type' => 2, 'amount' => -9.99, 'rdate' => '2026-11-01']));
+        $this->assertTrue(ScamPrint::refresh($this->referential(), $now + 60));
+        $this->assertFalse(ScamPrint::refresh($this->referential(), $now + 120));
+        $this->assertSame(2, $this->calls);
+    }
+
     public function testTheHouseholdIsNotifiedOfAFlaggedTransaction()
     {
         ScamPrint::setEnabled(true, $this->referential());

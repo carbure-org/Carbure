@@ -9,6 +9,14 @@
  * @module labModule
  */
 
+/** Translation of the signals computed by the server (Carbure\Lib\ScamSignals) */
+const SUSPICION_SIGNALS = {
+    's-nouveau-creancier-sepa': 'suspicionNewCreditor',
+    's-montant-signature': 'suspicionAmount',
+    's-micro-virement-puis-prelevement': 'suspicionMicroTransfer',
+    's-petit-paiement-puis-recurrent': 'suspicionSecondPayment'
+};
+
 /**
  * Creates the lab mixin for Vue components
  * @param {Function} getApiService - Returns the API service
@@ -82,6 +90,17 @@ export function createLabModule(getApiService) {
                     // The detail is shown without the places to report a fraud
                     this.scamprintInfo = null;
                 }
+            },
+
+            /**
+             * Text of a signal of a suspicious transaction: the signals computed by the server
+             * are translated, the patterns of the referential have a description in French
+             * @param {{id: string, text: string|null}} signal - The signal
+             * @returns {{text: string, lang: string|null}} lang: null for the language of the portal
+             */
+            suspicionSignal(signal) {
+                const key = SUSPICION_SIGNALS[signal.id];
+                return key ? { text: this.t(key), lang: null } : { text: signal.text || signal.id, lang: 'fr' };
             },
 
             /**
