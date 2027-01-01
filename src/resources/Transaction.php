@@ -1072,7 +1072,8 @@ final class Transaction {
 
     /**
      * Transactions as the API returns them: with the ids of their tags and, the lab
-     * option ScamPrint on, the reported scam their label matches (key scam).
+     * option ScamPrint on, the reported scam their label matches (key scam) or what makes
+     * them look like one (key suspicion).
      *
      * @param list<array<string, mixed>> $transactions The rows
      * @return list<array<string, mixed>>

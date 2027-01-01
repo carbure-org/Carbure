@@ -805,6 +805,9 @@
                                             <span v-if="transaction.scam" class="scam-badge" :title="t('scamBadgeTitle')">
                                                 <span class="material-icons" aria-hidden="true">report</span>{{ t('scamBadge') }}
                                             </span>
+                                            <span v-else-if="transaction.suspicion" class="scam-badge" :class="{ 'suspicion-badge': transaction.suspicion.level !== 'alert' }" :title="t('suspicionDetailTitle')">
+                                                <span class="material-icons" aria-hidden="true">{{ transaction.suspicion.level === 'alert' ? 'report' : 'help_outline' }}</span>{{ t(transaction.suspicion.level === 'alert' ? 'suspicionBadgeAlert' : 'suspicionBadgeInformation') }}
+                                            </span>
                                         </div>
                                         <p v-if="transaction.comment" class="transaction-comment" :title="transaction.comment">
                                             <span class="material-icons" aria-hidden="true">chat_bubble_outline</span>
@@ -3728,6 +3731,25 @@
                             <a href="https://github.com/carbure-org/Carbure-scamprint" target="_blank" rel="noopener noreferrer">ScamPrint</a>
                             ({{ transactionDetail.scam.id }})
                         </p>
+                    </section>
+                    <!-- Nobody reported this label, but the transaction looks like a known scam (score of ScamPrint, #695) -->
+                    <section v-else-if="transactionDetail.suspicion" class="scam-detail" :class="{ 'suspicion-detail': transactionDetail.suspicion.level !== 'alert' }" aria-labelledby="suspicion-detail-title">
+                        <h4 id="suspicion-detail-title" class="detail-section-title">
+                            <span class="material-icons" aria-hidden="true">{{ transactionDetail.suspicion.level === 'alert' ? 'report' : 'help_outline' }}</span>{{ t(transactionDetail.suspicion.level === 'alert' ? 'suspicionDetailTitle' : 'suspicionDetailQuestion') }}
+                        </h4>
+                        <p class="scam-detail-intro">{{ t('suspicionDetailIntro') }}</p>
+                        <ul class="scam-detail-links suspicion-signals">
+                            <li v-for="signal in transactionDetail.suspicion.signals" :key="signal.id" :lang="suspicionSignal(signal).lang">{{ suspicionSignal(signal).text }}</li>
+                        </ul>
+                        <template v-if="scamprintInfo && scamprintInfo.resources.length">
+                            <h5 class="scam-detail-subtitle">{{ t('scamReport') }}</h5>
+                            <ul class="scam-detail-links">
+                                <li v-for="resource in scamprintInfo.resources" :key="resource.url">
+                                    <a :href="resource.url" target="_blank" rel="noopener noreferrer">{{ resource.name }}</a>
+                                    <span v-if="resource.usage" lang="fr"> : {{ resource.usage }}</span>
+                                </li>
+                            </ul>
+                        </template>
                     </section>
                     <template v-if="!isViewer">
                     <div class="form-group">

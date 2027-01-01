@@ -2976,6 +2976,16 @@ button .material-icons {
     color: var(--error-color);
 }
 
+/* Only to check: not the colour of an alert */
+.scam-badge.suspicion-badge,
+.suspicion-detail .detail-section-title {
+    color: var(--text-primary);
+}
+
+.scam-detail.suspicion-detail {
+    border-color: var(--divider);
+}
+
 .scam-detail-intro,
 .scam-detail-source {
     color: var(--text-secondary);
