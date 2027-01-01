@@ -191,9 +191,9 @@ CREATE TABLE `category_rule` (
 CREATE TABLE `category_rule_condition` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `rule` int(10) unsigned NOT NULL,
-  `field` enum('label','amount','direction') NOT NULL COMMENT 'What is tested on the transaction',
+  `field` enum('label','amount','direction','account','day') NOT NULL COMMENT 'What is tested on the transaction',
   `operator` enum('contains','starts_with','ends_with','equals','not_contains','=','<>','<','<=','>','>=') NOT NULL,
-  `value` varchar(60) NOT NULL COMMENT 'Label text in upper case, absolute amount (10.50) or direction (debit, credit)',
+  `value` varchar(160) NOT NULL COMMENT 'Label text in upper case, absolute amount (10.50), direction (debit, credit), account (number@bank) or day (1 to 31)',
   PRIMARY KEY (`id`),
   KEY `category_rule_condition_rule` (`rule`),
   CONSTRAINT `fk_category_rule_condition_rule` FOREIGN KEY (`rule`) REFERENCES `category_rule` (`id`) ON DELETE CASCADE
@@ -514,7 +514,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-12-18_user_drop_is_admin'),
 ('2026-12-18_bank_account_balance'),
 ('2026-12-18_balance_alert'),
-('2027-01-01_recurring_series');
+('2027-01-01_recurring_series'),
+('2027-01-01_rule_condition_fields');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;

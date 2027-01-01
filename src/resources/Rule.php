@@ -86,7 +86,7 @@ final class Rule {
      * the first rule to match.
      *
      * @param int                  $category   The category given to the transactions matched
-     * @param array<mixed>         $conditions The conditions: [{field: label|amount|direction, operator, value}]
+     * @param array<mixed>         $conditions The conditions: [{field: label|amount|direction|account|day, operator, value}]
      * @param string|null          $match      all (every condition, default) or any (at least one)
      * @param bool|int|string|null $notify     Notify the household when a new transaction matches ("true"/"false" accepted)
      * @param bool|int|string|null $enabled    False to keep the rule without applying it ("true"/"false" accepted)
@@ -112,7 +112,7 @@ final class Rule {
      *
      * @param int                  $id         The rule
      * @param int                  $category   The category given to the transactions matched
-     * @param array<mixed>         $conditions The conditions: [{field: label|amount|direction, operator, value}]
+     * @param array<mixed>         $conditions The conditions: [{field: label|amount|direction|account|day, operator, value}]
      * @param string|null          $match      all or any (omitted: unchanged)
      * @param bool|int|string|null $notify     Notify the household when a new transaction matches (omitted: unchanged)
      * @param bool|int|string|null $enabled    False to keep the rule without applying it (omitted: unchanged)
@@ -187,7 +187,7 @@ final class Rule {
      * Preview of a rule not saved (administrators): the transactions its conditions match,
      * whatever the other rules, and the most recent of them.
      *
-     * @param array<mixed>    $conditions The conditions: [{field: label|amount|direction, operator, value}]
+     * @param array<mixed>    $conditions The conditions: [{field: label|amount|direction|account|day, operator, value}]
      * @param string|null     $match      all (default) or any
      * @param int|string|null $category   The category of the rule (optional: categorized is then 0)
      * @return array{matching: int, categorized: int, samples: list<array<string, mixed>>} matching (transactions),
@@ -199,15 +199,18 @@ final class Rule {
     {
         $matcher = new RuleMatcher([['id' => 0, 'category' => (int)$category, 'match' => RuleConditions::mode($match ?? 'all'),
             'conditions' => RuleConditions::normalize($conditions)]]);
-        $result = Db::select("SELECT id, date, label, amount, category FROM bank_transaction ORDER BY date DESC, id DESC", "");
+        // The real date is the one shown, and the one the conditions on the day test
+        $result = Db::select("SELECT id, rdate AS date, label, amount, category, bank_name, account_number FROM bank_transaction
+            ORDER BY bank_transaction.date DESC, id DESC", "");
         $count = ['matching' => 0, 'categorized' => 0, 'samples' => []];
         while ($row = $result->fetch_assoc()) {
-            if ($matcher->first((string)$row['label'], $row['amount']) === null) {
+            if ($matcher->firstOf($row) === null) {
                 continue;
             }
             $count['matching']++;
             $count['categorized'] += (int)((string)$row['category'] === (string)$category);
             if (count($count['samples']) < self::SAMPLES) {
+                unset($row['bank_name'], $row['account_number']);
                 $count['samples'][] = $row;
             }
         }
@@ -240,10 +243,10 @@ final class Rule {
     {
         $rule = self::find($id);
         $matcher = self::matcherOf($id, $keyword);
-        $result = Db::select("SELECT label, amount, category FROM bank_transaction", "");
+        $result = Db::select("SELECT label, amount, category, bank_name, account_number, rdate FROM bank_transaction", "");
         $count = ['matching' => 0, 'categorized' => 0];
         while ($row = $result->fetch_assoc()) {
-            if ((int)($matcher->first((string)$row['label'], $row['amount'])['id'] ?? 0) === $id) {
+            if ((int)($matcher->firstOf($row)['id'] ?? 0) === $id) {
                 $count['matching']++;
                 $count['categorized'] += (int)((int)$row['category'] === (int)$rule['category']);
             }
@@ -360,7 +363,9 @@ final class Rule {
         if (!Db::queryOne("SELECT id FROM bank_transaction_category WHERE id = ?", "i", $category)) {
             throw new ApiError("Category not found", 404, 'category_not_found');
         }
-        return ['category' => $category, 'conditions' => RuleConditions::normalize($conditions), 'match' => RuleConditions::mode($match),
+        $conditions = RuleConditions::normalize($conditions);
+        self::requireFields($conditions);
+        return ['category' => $category, 'conditions' => $conditions, 'match' => RuleConditions::mode($match),
             'notify' => filter_var($notify, FILTER_VALIDATE_BOOLEAN) ? 1 : 0, 'enabled' => filter_var($enabled, FILTER_VALIDATE_BOOLEAN) ? 1 : 0];
     }
 
@@ -374,6 +379,21 @@ final class Rule {
     {
         if (!self::ready()) {
             throw new ApiError("The rules with conditions need the pending database migrations", 409, 'rule_migration');
+        }
+    }
+
+    /**
+     * Refuse a condition on the account or the day before the migration 2027-01-01_rule_condition_fields.
+     *
+     * @param list<array{field: string, operator: string, value: string}> $conditions The conditions
+     * @return void
+     * @throws ApiError 409 If the migration is pending
+     */
+    private static function requireFields(array $conditions): void
+    {
+        if (array_intersect(['account', 'day'], array_column($conditions, 'field')) !== []
+            && !Schema::hasEnumValue('category_rule_condition', 'field', 'day')) {
+            throw new ApiError("The conditions on the account and the day need the pending database migrations", 409, 'rule_migration');
         }
     }
 
@@ -643,10 +663,10 @@ final class Rule {
     public static function applyAll(?int $only, bool $keyword = false): int
     {
         $matcher = $only === null ? self::matcher() : self::matcherOf($only, $keyword);
-        $result = Db::select("SELECT id, label, category, amount FROM bank_transaction WHERE " . Transaction::NOT_SPLIT . self::overwritable(), "");
+        $result = Db::select("SELECT id, label, category, amount, bank_name, account_number, rdate FROM bank_transaction WHERE " . Transaction::NOT_SPLIT . self::overwritable(), "");
         $changes = [];
         while ($row = $result->fetch_assoc()) {
-            $rule = $matcher->first((string)$row['label'], $row['amount']);
+            $rule = $matcher->firstOf($row);
             if ($rule === null || ($only !== null && (int)$rule['id'] !== $only) || (int)$rule['category'] === (int)$row['category']) {
                 continue;
             }

@@ -362,7 +362,7 @@ final class Transaction {
      * @param array<string, string|null>  $origin   Account the transactions come from: bank_name (woob
      *                                              backend of a synchronized account), account_number
      *                                              (synchronized or imported)
-     * @return list<array{id: int, label: string, amount: float, uuid: string, date: string|null}> The
+     * @return list<array{id: int, label: string, amount: float, uuid: string, date: string|null, type: int, bank_name: string|null, account_number: string|null}> The
      *              transactions that were not known yet on this account (id, label cleaned, amount,
      *              uuid, real date)
      */
@@ -392,7 +392,7 @@ final class Transaction {
      * @param int                         $userId The user owning the transactions
      * @param array<string, string|null>  $origin    bank_name and account_number of the account they come from
      * @param array<string, true>         $relabeled UUIDs that relabeled a saved transaction (TransactionRelabel): not saved
-     * @return list<array{id: int, label: string, amount: float, uuid: string, date: string|null}> The transactions
+     * @return list<array{id: int, label: string, amount: float, uuid: string, date: string|null, type: int, bank_name: string|null, account_number: string|null}> The transactions
      *              that were not known yet (id, label cleaned, amount, uuid, real date); the deleted ones
      *              are skipped
      */
@@ -417,7 +417,8 @@ final class Transaction {
             $id = self::create($row, $userId, $origin, $known[$uuid] ?? null);
             if ($id !== null) {
                 $created[] = ['id' => $id, 'label' => $row['label'], 'amount' => (float)$row['amount'], 'uuid' => $uuid,
-                    'date' => $row['rdate'] ?? $row['date'] ?? null, 'type' => (int)$row['type']];
+                    'date' => $row['rdate'] ?? $row['date'] ?? null, 'type' => (int)$row['type'],
+                    'bank_name' => $origin['bank_name'] ?? null, 'account_number' => $origin['account_number'] ?? null];
             }
         }
 
@@ -468,7 +469,7 @@ final class Transaction {
         Db::execute("UPDATE bank_transaction SET label = ?, card = ? WHERE split_of = ?", "ssi",
             $row['label'], $row['card'], $unlabeled['id']);
         Changes::touch('transactions');
-        $category = (int)$unlabeled['category'] === 0 ? Category::find($row['label'], null, $row['amount']) : null;
+        $category = (int)$unlabeled['category'] === 0 ? Category::find($origin + $row) : null;
         if ($category !== null) {
             self::setCategory((int)$unlabeled['id'], $category, self::SOURCE_RULE);
         }
@@ -772,7 +773,7 @@ final class Transaction {
     /**
      * Categorize imported transactions with the rules (those still without category).
      *
-     * @param list<array{id: int, label: string, amount: float, uuid: string}> $created The new transactions
+     * @param list<array{id: int, label: string, amount: float, uuid: string, date: string|null, type: int, bank_name: string|null, account_number: string|null}> $created The new transactions
      * @return int The number of transactions categorized
      */
     private static function categorizeImported(array $created): int
@@ -780,7 +781,7 @@ final class Transaction {
         $categorized = 0;
         $keywords = Rule::matcher();
         foreach ($created as $transaction) {
-            $category = Category::find($transaction['label'], $keywords, $transaction['amount']);
+            $category = Category::find($transaction, $keywords);
             if ($category !== null) {
                 Db::execute("UPDATE bank_transaction SET category = ?" . self::sourceSql(self::SOURCE_RULE)
                     . " WHERE id = ? AND category = 0", "ii", $category, $transaction['id']);
@@ -1144,11 +1145,8 @@ final class Transaction {
         // For each transaction found without category
         while ($row = $result->fetch_assoc()) {
 
-            // Get the label
-            $label = (string)$row["label"];
-
             // Get the category
-            $category = Category::find($label, $keywords, $row['amount']);
+            $category = Category::find($row, $keywords);
 
             // A category has been found we update the transaction
             if ($category !== null) {
@@ -1506,7 +1504,7 @@ final class Transaction {
         // Checked before the insert: a refused comment enters nothing
         $comment = self::commentToStore($comment);
         $chosen = $category !== null && $category !== '';
-        $category = $chosen ? self::existingCategory($category) : (Category::find($fields['label'], null, $fields['amount']) ?? 0);
+        $category = $chosen ? self::existingCategory($category) : (Category::find($bank + $fields) ?? 0);
         $source = $chosen ? self::SOURCE_MANUAL : ($category !== 0 ? self::SOURCE_RULE : null);
 
         $id = self::insertRow(['split_of' => null, 'uuid' => self::manualUuid(), 'rdate' => $fields['date'],

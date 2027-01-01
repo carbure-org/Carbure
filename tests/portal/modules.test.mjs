@@ -1532,6 +1532,7 @@ test('rules: keep the existing categories, loaded, switched and reflected in the
         fetchRules: async () => [{ id: 1, category: 3, category_name: 'Énergie', notify: 0, match: 'all', enabled: 1, conditions: [{ field: 'label', operator: 'contains', value: 'EDF' }] }],
         fetchCategories: async () => CATEGORIES,
         fetchRuleSettings: async () => ({ keep_categorized: keep }),
+        fetchAccounts: async () => [],
         updateRuleSettings: async value => {
             sent.push(value);
             if (refuse) {
@@ -2060,6 +2061,37 @@ test('rules: moved up and down, the order saved, refused: put back', async () =>
     await context.moveRuleBy(context.rules[0], 1);
     assert.deepEqual(context.rules.map(r => r.id), [1, 3, 2]);
     assert.equal(toasts.at(-1), 'refused');
+
+    // Dragged by its handle: saved once dropped at another place, not when the gesture is cancelled
+    refuse = false;
+    const drag = async (id, order, cancelled) => {
+        context.draggingRule = id;
+        context.ruleOrderBefore = context.rules;
+        context.rules = order.map(rid => context.rules.find(r => r.id === rid));
+        await context.endRuleDrag(cancelled);
+        return [orders.length, context.rules.map(r => r.id), context.draggingRule];
+    };
+    const sent = orders.length;
+    assert.deepEqual(await drag(2, [2, 1, 3], true), [sent, [1, 3, 2], null]);
+    assert.deepEqual(await drag(2, [1, 3, 2]), [sent, [1, 3, 2], null]);
+    assert.deepEqual(await drag(2, [2, 1, 3]), [sent + 1, [2, 1, 3], null]);
+    assert.equal(context.ruleOrderAnnouncement, 'ruleMoved:{"rule":"LOYER","position":1,"count":3}');
+    assert.deepEqual(await drag(2, [1, 3, 2]), [sent + 2, [1, 3, 2], null]);
+
+    // Conditions on the account (its label, or its number when no more followed) and the day
+    context.ruleAccounts = [{ bankId: '1@bank', label: 'Courant' }];
+    context.accountName = account => `${account.account_number}/${account.bank_name}`;
+    context.bankIdName = id => `old ${id}`;
+    assert.equal(context.ruleConditionText({ field: 'account', operator: '<>', value: '1@bank' }),
+        'ruleSummaryAccount:{"operator":"ruleOperator_is_not","account":"Courant"}');
+    assert.equal(context.ruleConditionText({ field: 'day', operator: '<=', value: '5' }), 'ruleSummaryDay:{"operator":"≤","day":"5"}');
+    assert.deepEqual(context.ruleAccountOptions({ value: '2@bank' }), [{ id: '1@bank', name: 'Courant' }, { id: '2@bank', name: 'old 2@bank' }]);
+    assert.deepEqual(context.ruleAccountOptions({ value: '1@bank' }).length, 1);
+    const condition = emptyCondition();
+    condition.field = 'account';
+    context.changeRuleConditionField(condition);
+    assert.deepEqual(condition, { field: 'account', operator: '=', value: '1@bank' });
+    assert.equal(emptyCondition('day').value, '1');
 
     // Switched off, then on again (applied at once)
     await context.toggleRuleEnabled(context.rules[0]);

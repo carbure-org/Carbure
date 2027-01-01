@@ -693,7 +693,7 @@ final class Mcp {
                 'bank_transaction_category' => 'id, name, parent_category (0 = main category), type: DEBIT (expense), CREDIT (income) or HORS-BUDGET (off-budget: savings, internal transfers)',
                 'bank_transaction_category_keyword' => 'keyword, category, notify, amount: copy of the simple categorization rules (a label containing the keyword, and of this absolute amount when it is not NULL, gets the category)',
                 'category_rule' => 'id, position, category, notify, match_mode (all: every condition, any: at least one), enabled: categorization rules, tried by position then id, the first matching one gives its category',
-                'category_rule_condition' => "rule (category_rule.id), field (label, amount, direction), operator (label: contains, starts_with, ends_with, equals, not_contains; amount, compared in absolute value: =, <>, <, <=, >, >=; direction: =), value (label text in upper case, amount such as 10.50, or debit / credit)",
+                'category_rule_condition' => "rule (category_rule.id), field (label, amount, direction, account, day), operator (label: contains, starts_with, ends_with, equals, not_contains; amount, compared in absolute value: =, <>, <, <=, >, >=; direction: =; account: =, <>; day of the month of rdate: =, <>, <, <=, >, >=), value (label text in upper case, amount such as 10.50, debit / credit, account_number@bank_name, or day 1 to 31)",
                 'budget' => 'category, amount (planned, positive), date (first day of the month)',
                 'bank_account' => 'bank_name, account_number, label (name given to the account)',
                 'bank_backend' => 'name (woob backend), label: bank connections',

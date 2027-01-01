@@ -101,7 +101,7 @@ class CategoryTest extends DatabaseTestCase
 
         $this->assertEquals(0, Db::queryOne("SELECT category FROM bank_transaction WHERE uuid = 'u2'", "")['category']);
         $this->assertEquals(0, Db::queryOne("SELECT COUNT(*) AS n FROM budget WHERE category = 3", "")['n']);
-        $this->assertNull(Category::find('PRLV SEPA EDF '));
+        $this->assertNull(Category::find(['label' => 'PRLV SEPA EDF ']));
     }
 
     public function testValidation()
@@ -238,8 +238,8 @@ class CategoryTest extends DatabaseTestCase
 
     public function testFind()
     {
-        $this->assertEquals(3, Category::find('PRLV SEPA EDF '));
-        $this->assertNull(Category::find('UNKNOWN'));
+        $this->assertEquals(3, Category::find(['label' => 'PRLV SEPA EDF ']));
+        $this->assertNull(Category::find(['label' => 'UNKNOWN']));
     }
     public function testRuleWithAmount()
     {
@@ -272,10 +272,10 @@ class CategoryTest extends DatabaseTestCase
         $this->assertEqualsCanonicalizing([null, '10.00'], array_column($rules, 'amount'));
 
         // Matching: the rules with an amount first, to the cent, whatever the sign
-        $this->assertSame(3, Category::find('PAYPAL EUROPE', null, -10));
-        $this->assertSame(3, Category::find('PAYPAL EUROPE', null, '10.00'));
-        $this->assertSame(1, Category::find('PAYPAL EUROPE', null, -10.01));
-        $this->assertSame(1, Category::find('PAYPAL EUROPE'));
+        $this->assertSame(3, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => -10]));
+        $this->assertSame(3, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => '10.00']));
+        $this->assertSame(1, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => -10.01]));
+        $this->assertSame(1, Category::find(['label' => 'PAYPAL EUROPE']));
 
         // Resynchronize: same result
         Db::query("UPDATE bank_transaction SET category = 0 WHERE uuid LIKE 'p%'");
@@ -334,7 +334,7 @@ class CategoryTest extends DatabaseTestCase
             $rule = Category::createKeyword('PAYPAL', 1);
             $this->assertNull(Category::updateKeyword($rule['id'], 'PAYPAL', 3)['amount']);
             $this->assertSame(['matching' => 0, 'categorized' => 0], Category::countKeyword($rule['id']));
-            $this->assertSame(3, Category::find('PAYPAL', null, 10));
+            $this->assertSame(3, Category::find(['label' => 'PAYPAL', 'amount' => 10]));
             try {
                 Category::createKeyword('SPOTIFY', 1, false, 10);
                 $this->fail('Amount accepted before the migration');

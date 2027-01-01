@@ -22,12 +22,16 @@ final class RuleConditions {
     /** Longest text of a condition on the label (as a keyword rule) */
     public const MAX_LABEL = 60;
 
+    /** Longest account of a condition (number of 100 characters, "@", bank of 50) */
+    public const MAX_ACCOUNT = 151;
+
     /** Modes of a rule: every condition, or at least one */
     public const MATCHES = ['all', 'any'];
 
     /**
      * Check the conditions of a rule and return them normalized: label text trimmed in
-     * upper case, absolute amount with 2 decimals, direction in lower case.
+     * upper case, absolute amount with 2 decimals, direction in lower case, account (bankId)
+     * as given, day of the month without a leading zero.
      *
      * @param mixed $conditions The conditions: [{field, operator, value}, ...]
      * @return list<array{field: string, operator: string, value: string}> The conditions
@@ -64,13 +68,26 @@ final class RuleConditions {
             throw new ApiError("Invalid operator of a condition", 400, 'rule_condition_operator_invalid',
                 ['field' => $field, 'operator' => $operator]);
         }
-        $value = $condition['value'] ?? null;
-        $value = match ($field) {
+        return ['field' => $field, 'operator' => $operator, 'value' => self::value($field, $condition['value'] ?? null)];
+    }
+
+    /**
+     * Check the value of a condition.
+     *
+     * @param string $field The field of the condition (RuleMatcher::FIELDS)
+     * @param mixed  $value Its value
+     * @return string The value normalized
+     * @throws ApiError 400 If it is invalid
+     */
+    private static function value(string $field, mixed $value): string
+    {
+        return match ($field) {
             'label' => self::label($value),
             'amount' => (string)self::amount(is_scalar($value) ? $value : null, false),
+            'account' => self::account($value),
+            'day' => self::day($value),
             default => self::direction($value),
         };
-        return ['field' => $field, 'operator' => $operator, 'value' => $value];
     }
 
     /**
@@ -124,6 +141,39 @@ final class RuleConditions {
             throw new ApiError("The direction must be debit or credit", 400, 'rule_direction_invalid');
         }
         return $direction;
+    }
+
+    /**
+     * Check the value of a condition on the account. An account no more followed is accepted:
+     * its past transactions keep their rule.
+     *
+     * @param mixed $value The bankId of the account ("number@bank")
+     * @return string The account, trimmed
+     * @throws ApiError 400 If it is not a bankId
+     */
+    private static function account(mixed $value): string
+    {
+        $account = trim(is_scalar($value) ? (string)$value : '');
+        if (strlen($account) > self::MAX_ACCOUNT || preg_match('/^.+@[^@]+$/u', $account) !== 1) {
+            throw new ApiError("The account of a condition must be its number and its bank (number@bank)", 400, 'rule_account_invalid');
+        }
+        return $account;
+    }
+
+    /**
+     * Check the value of a condition on the day of the month.
+     *
+     * @param mixed $value The day, 1 to 31
+     * @return string The day
+     * @throws ApiError 400 If it is not a day
+     */
+    private static function day(mixed $value): string
+    {
+        $day = filter_var(ltrim(trim(is_scalar($value) ? (string)$value : ''), '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 31]]);
+        if ($day === false) {
+            throw new ApiError("The day must be between 1 and 31", 400, 'rule_day_invalid');
+        }
+        return (string)$day;
     }
 
     /**

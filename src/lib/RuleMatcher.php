@@ -29,17 +29,22 @@ final class RuleMatcher {
     /** Operators of a condition on the label */
     public const LABEL_OPERATORS = ['contains', 'starts_with', 'ends_with', 'equals', 'not_contains'];
 
-    /** Operators of a condition on the absolute amount */
+    /** Operators of a condition on a number: the absolute amount, the day of the month */
     public const AMOUNT_OPERATORS = ['=', '<>', '<', '<=', '>', '>='];
 
     /** Values of a condition on the direction (operator =) */
     public const DIRECTIONS = ['debit', 'credit'];
+
+    /** Operators of a condition on the account: this one, or any other one */
+    public const ACCOUNT_OPERATORS = ['=', '<>'];
 
     /** Fields of a condition, with their operators */
     public const FIELDS = [
         'label' => self::LABEL_OPERATORS,
         'amount' => self::AMOUNT_OPERATORS,
         'direction' => ['='],
+        'account' => self::ACCOUNT_OPERATORS,
+        'day' => self::AMOUNT_OPERATORS,
     ];
 
     /**
@@ -75,14 +80,15 @@ final class RuleMatcher {
      *
      * @param string                $label  The label of the transaction
      * @param int|float|string|null $amount The amount of the transaction (null: unknown)
+     * @param string|null           $account The account of the transaction (bankId, see accountOf(); null: unknown)
+     * @param string|null           $date    The real date of the transaction (YYYY-MM-DD; null: unknown)
      * @return array<string, mixed>|null The rule, or null if none matches
      */
-    public function first(string $label, int|float|string|null $amount): ?array
+    public function first(string $label, int|float|string|null $amount, ?string $account = null, ?string $date = null): ?array
     {
-        $label = strtoupper($label);
-        $cents = self::cents($amount);
+        $facts = self::facts($label, $amount, $account, $date);
         foreach ($this->rules as $rule) {
-            if (self::test($rule, $label, $cents)) {
+            if (self::test($rule, $facts)) {
                 return $rule;
             }
         }
@@ -90,15 +96,39 @@ final class RuleMatcher {
     }
 
     /**
+     * The first rule that matches a transaction, from its row.
+     *
+     * @param array<string, mixed> $row The transaction: label, amount, bank_name, account_number, rdate (or date)
+     * @return array<string, mixed>|null The rule, or null if none matches
+     */
+    public function firstOf(array $row): ?array
+    {
+        $date = $row['rdate'] ?? $row['date'] ?? null;
+        return $this->first((string)$row['label'], $row['amount'] ?? null, self::accountOf($row), $date === null ? null : (string)$date);
+    }
+
+    /**
+     * The account of a transaction, as the value of a condition (bankId).
+     *
+     * @param array<string, mixed> $row The transaction (bank_name, account_number)
+     * @return string|null "number@bank", or null if the transaction has no account
+     */
+    public static function accountOf(array $row): ?string
+    {
+        $bank = (string)($row['bank_name'] ?? '');
+        $number = (string)($row['account_number'] ?? '');
+        return $bank === '' || $number === '' ? null : "$number@$bank";
+    }
+
+    /**
      * The category given to a transaction by the first rule that matches it.
      *
-     * @param string                $label  The label of the transaction
-     * @param int|float|string|null $amount The amount of the transaction (null: unknown)
+     * @param array<string, mixed> $row The transaction (see firstOf())
      * @return int|null The category, or null if no rule matches
      */
-    public function category(string $label, int|float|string|null $amount): ?int
+    public function category(array $row): ?int
     {
-        $rule = $this->first($label, $amount);
+        $rule = $this->firstOf($row);
         return $rule === null ? null : (int)$rule['category'];
     }
 
@@ -109,11 +139,29 @@ final class RuleMatcher {
      * @param array<string, mixed>  $rule   The rule (match, conditions)
      * @param string                $label  The label of the transaction
      * @param int|float|string|null $amount The amount of the transaction (null: unknown)
+     * @param string|null           $account The account of the transaction (see accountOf(); null: unknown)
+     * @param string|null           $date    The real date of the transaction (YYYY-MM-DD; null: unknown)
      * @return bool True if it matches
      */
-    public static function matches(array $rule, string $label, int|float|string|null $amount): bool
+    public static function matches(array $rule, string $label, int|float|string|null $amount, ?string $account = null, ?string $date = null): bool
     {
-        return self::test(self::compile($rule), strtoupper($label), self::cents($amount));
+        return self::test(self::compile($rule), self::facts($label, $amount, $account, $date));
+    }
+
+    /**
+     * What the conditions test on a transaction.
+     *
+     * @param string                $label   The label
+     * @param int|float|string|null $amount  The amount (null: unknown)
+     * @param string|null           $account The account (null: unknown)
+     * @param string|null           $date    The real date (YYYY-MM-DD; null: unknown)
+     * @return array{label: string, cents: int|null, account: string|null, day: int|null} The label in
+     *         upper case, the signed amount in cents, the account and the day of the month (null: unknown)
+     */
+    private static function facts(string $label, int|float|string|null $amount, ?string $account, ?string $date): array
+    {
+        $day = (int)substr((string)$date, 8, 2);
+        return ['label' => strtoupper($label), 'cents' => self::cents($amount), 'account' => $account, 'day' => $day > 0 ? $day : null];
     }
 
     /**
@@ -147,19 +195,18 @@ final class RuleMatcher {
     /**
      * Check a compiled rule on a transaction.
      *
-     * @param array<string, mixed> $rule  The compiled rule
-     * @param string               $label The label in upper case
-     * @param int|null             $cents The signed amount in cents (null: unknown)
+     * @param array<string, mixed> $rule The compiled rule
+     * @param array{label: string, cents: int|null, account: string|null, day: int|null} $facts The transaction (see facts())
      * @return bool True if it matches
      */
-    private static function test(array $rule, string $label, ?int $cents): bool
+    private static function test(array $rule, array $facts): bool
     {
         if ($rule['conditions'] === []) {
             return false;
         }
         $any = ($rule['match'] ?? 'all') === 'any';
         foreach ($rule['conditions'] as $condition) {
-            if (self::condition($condition, $label, $cents) === $any) {
+            if (self::condition($condition, $facts) === $any) {
                 return $any;
             }
         }
@@ -170,19 +217,48 @@ final class RuleMatcher {
      * Check one condition on a transaction.
      *
      * @param array<string, mixed> $condition The condition (field, operator, value, cents)
-     * @param string               $label     The label in upper case
-     * @param int|null             $cents     The signed amount in cents (null: unknown)
-     * @return bool True if it holds
+     * @param array{label: string, cents: int|null, account: string|null, day: int|null} $facts The transaction (see facts())
+     * @return bool True if it holds (an unknown fact: never)
      */
-    private static function condition(array $condition, string $label, ?int $cents): bool
+    private static function condition(array $condition, array $facts): bool
     {
+        $cents = $facts['cents'];
         $operator = (string)$condition['operator'];
         return match ($condition['field']) {
-            'label' => self::label($operator, $label, (string)$condition['value']),
+            'label' => self::label($operator, $facts['label'], (string)$condition['value']),
             'amount' => $cents !== null && self::compare($operator, abs($cents), (int)$condition['cents']),
-            'direction' => $cents !== null && $cents !== 0 && ($cents < 0 ? 'debit' : 'credit') === $condition['value'],
+            'direction' => self::direction($cents) === $condition['value'],
+            'account' => self::account($operator, $facts['account'], (string)$condition['value']),
+            'day' => $facts['day'] !== null && self::compare($operator, $facts['day'], (int)$condition['value']),
             default => false,
         };
+    }
+
+    /**
+     * Direction of an amount.
+     *
+     * @param int|null $cents The signed amount in cents (null: unknown)
+     * @return string|null debit or credit, null for none
+     */
+    private static function direction(?int $cents): ?string
+    {
+        return match (true) {
+            $cents === null, $cents === 0 => null,
+            default => $cents < 0 ? 'debit' : 'credit',
+        };
+    }
+
+    /**
+     * Check a condition on the account.
+     *
+     * @param string      $operator = or <>
+     * @param string|null $account  The account of the transaction (null: unknown)
+     * @param string      $value    The account of the condition
+     * @return bool True if it holds
+     */
+    private static function account(string $operator, ?string $account, string $value): bool
+    {
+        return $account !== null && ($account === $value) === ($operator === '=');
     }
 
     /**
@@ -206,22 +282,22 @@ final class RuleMatcher {
     }
 
     /**
-     * Compare the absolute amount of a transaction with the one of a condition.
+     * Compare a number of a transaction (its absolute amount in cents, its day) with the one of a condition.
      *
      * @param string $operator =, <>, <, <=, > or >=
-     * @param int    $cents    The absolute amount of the transaction, in cents
-     * @param int    $value    The amount of the condition, in cents
+     * @param int    $number   The number of the transaction
+     * @param int    $value    The number of the condition
      * @return bool True if it holds
      */
-    private static function compare(string $operator, int $cents, int $value): bool
+    private static function compare(string $operator, int $number, int $value): bool
     {
         return match ($operator) {
-            '=' => $cents === $value,
-            '<>' => $cents !== $value,
-            '<' => $cents < $value,
-            '<=' => $cents <= $value,
-            '>' => $cents > $value,
-            '>=' => $cents >= $value,
+            '=' => $number === $value,
+            '<>' => $number !== $value,
+            '<' => $number < $value,
+            '<=' => $number <= $value,
+            '>' => $number > $value,
+            '>=' => $number >= $value,
             default => false,
         };
     }

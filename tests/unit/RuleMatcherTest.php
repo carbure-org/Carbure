@@ -40,6 +40,57 @@ class RuleMatcherTest extends TestCase
         $this->assertSame($expected, RuleMatcher::matches($this->rule([['label', $operator, $value]]), $label, -10));
     }
 
+    public static function accountAndDayCases()
+    {
+        $account = '00040000001@bank';
+        return [
+            'account' => [['account', '=', $account], $account, '2026-10-05', true],
+            'other account' => [['account', '=', $account], '00040000002@bank', '2026-10-05', false],
+            'not this account' => [['account', '<>', $account], '00040000002@bank', '2026-10-05', true],
+            'not this account, this one' => [['account', '<>', $account], $account, '2026-10-05', false],
+            'unknown account' => [['account', '<>', $account], null, '2026-10-05', false],
+            'day' => [['day', '=', '5'], null, '2026-10-05', true],
+            'other day' => [['day', '=', '5'], null, '2026-10-15', false],
+            'first days' => [['day', '<=', '5'], null, '2026-10-03', true],
+            'last days' => [['day', '>', '25'], null, '2026-10-25', false],
+            'unknown day' => [['day', '<>', '5'], null, null, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('accountAndDayCases')]
+    public function testAccountAndDay($condition, $account, $date, $expected)
+    {
+        $this->assertSame($expected, RuleMatcher::matches($this->rule([$condition]), 'VIR', -10, $account, $date));
+    }
+
+    public function testAccountAndDayOfARow()
+    {
+        $matcher = new RuleMatcher([$this->rule([['account', '=', '1@bank'], ['day', '=', '5']])]);
+        $row = ['label' => 'VIR', 'amount' => 1, 'bank_name' => 'bank', 'account_number' => '1', 'date' => '2026-10-07', 'rdate' => '2026-10-05'];
+        $this->assertSame(1, $matcher->category($row), 'The real date, as shown');
+        $this->assertNull($matcher->category(['rdate' => null] + $row));
+        $this->assertNull($matcher->category(['account_number' => null] + $row));
+    }
+
+    public function testNormalizeAccountAndDay()
+    {
+        $day = fn($value) => RuleConditions::normalize([['field' => 'day', 'operator' => '=', 'value' => $value]])[0]['value'];
+        $account = fn($value) => RuleConditions::normalize([['field' => 'account', 'operator' => '=', 'value' => $value]])[0]['value'];
+        $this->assertSame(['5', '31', '1'], [$day(' 05 '), $day(31), $day('1')]);
+        $this->assertSame('a@b@bank', $account(' a@b@bank '));
+        foreach ([[$day, ['0', '32', '-1', '1.5', '', 'x', []], 'rule_day_invalid'],
+            [$account, ['', 'bank', '@bank', '1@', str_repeat('1', 150) . '@b', []], 'rule_account_invalid']] as [$check, $values, $code]) {
+            foreach ($values as $value) {
+                try {
+                    $check($value);
+                    $this->fail(json_encode($value) . ' accepted');
+                } catch (ApiError $e) {
+                    $this->assertSame([400, $code], [$e->getCode(), $e->getErrorCode()]);
+                }
+            }
+        }
+    }
+
     public static function amountCases()
     {
         return [
@@ -99,12 +150,12 @@ class RuleMatcherTest extends TestCase
             $this->rule([['label', 'contains', 'AMAZON']], 'all', 3, 7),
             $this->rule([['direction', '=', 'credit']], 'all', 4, 8),
         ]);
-        $this->assertSame(5, $matcher->category('CB AMAZON', -150));
+        $this->assertSame(5, $matcher->category(['label' => 'CB AMAZON', 'amount' => -150]));
         // The disabled rule is skipped
-        $this->assertSame(7, $matcher->category('CB AMAZON', -15));
-        $this->assertSame(7, $matcher->category('CB AMAZON', 15));
-        $this->assertSame(8, $matcher->category('VIR', 15));
-        $this->assertNull($matcher->category('VIR', -15));
+        $this->assertSame(7, $matcher->category(['label' => 'CB AMAZON', 'amount' => -15]));
+        $this->assertSame(7, $matcher->category(['label' => 'CB AMAZON', 'amount' => 15]));
+        $this->assertSame(8, $matcher->category(['label' => 'VIR', 'amount' => 15]));
+        $this->assertNull($matcher->category(['label' => 'VIR', 'amount' => -15]));
         $this->assertSame([1, 3, 4], array_column($matcher->rules(), 'id'));
         $this->assertSame(3, $matcher->first('cb amazon', '-15.00')['id']);
     }
