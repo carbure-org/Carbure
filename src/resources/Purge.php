@@ -34,7 +34,7 @@ final class Purge {
      * Datasets that refer to each dataset, purged with it
      */
     public const DEPENDENTS = [
-        'categories' => ['rules', 'category_rules', 'budgets', 'transactions'],
+        'categories' => ['rules', 'category_rules', 'budgets', 'transactions', 'recurring_series'],
         // The two forms of the rules (keyword rules, rules with conditions) go together
         'rules' => ['category_rules', 'rule_conditions'],
         'category_rules' => ['rules', 'rule_conditions'],

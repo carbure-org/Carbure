@@ -36,7 +36,7 @@ class BackupTest extends DatabaseTestCase
     {
         $counts = array_column(Backup::get(), 'count', 'name');
         $this->assertSame(['categories' => 5, 'rules' => 3, 'category_rules' => 3, 'rule_conditions' => 3, 'budgets' => 2, 'insights' => 1, 'insight_alerts' => 0, 'transactions' => 5,
-            'deleted_transactions' => 0, 'tags' => 0, 'transaction_tags' => 0, 'balance_alerts' => 0], $counts);
+            'deleted_transactions' => 0, 'tags' => 0, 'transaction_tags' => 0, 'balance_alerts' => 0, 'recurring_series' => 0], $counts);
     }
 
     public function testExport()
@@ -74,6 +74,7 @@ class BackupTest extends DatabaseTestCase
         Db::query("INSERT INTO insight_alert (user_id, insight_id, direction, threshold, notified_month) VALUES
             (" . self::ADMIN . ", 1, 'above', 500, '2026-10-01'), (" . self::USER . ", 1, 'below', 12.5, NULL)");
         // The balance alerts of two users, one on an account not followed
+        Db::query("INSERT INTO recurring_series (label, pattern, direction, frequency, start_date, amount) VALUES ('Loyer', 'VIR LOYER', 'debit', 'monthly', '2026-01-01', 800)");
         Db::query("INSERT INTO balance_alert (user_id, account_number, bank_name, direction, threshold, triggered) VALUES
             (" . self::ADMIN . ", '111', 'bnp', 'below', -200.5, 1), (" . self::USER . ", 'gone', 'bnp', 'above', 9999999999999.99, 0)");
         $backup = $this->export();
@@ -88,7 +89,7 @@ class BackupTest extends DatabaseTestCase
 
         $result = Backup::import($before);
         $this->assertSame(['categories' => 5, 'rules' => 3, 'category_rules' => 3, 'rule_conditions' => 3, 'budgets' => 2, 'insights' => 1, 'insight_alerts' => 2, 'transactions' => 5,
-            'deleted_transactions' => 2, 'tags' => 1, 'transaction_tags' => 2, 'balance_alerts' => 2], $result['imported']);
+            'deleted_transactions' => 2, 'tags' => 1, 'transaction_tags' => 2, 'balance_alerts' => 2, 'recurring_series' => 1], $result['imported']);
         $this->assertSame([['id' => 7, 'name' => 'voyage', 'color' => 'green', 'start_date' => '2026-07-01', 'end_date' => null,
             'created' => '2026-06-30 10:00:00']], $before['tags']);
         $this->assertSame($before, $this->export()['datasets']);

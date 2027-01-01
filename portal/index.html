@@ -436,6 +436,14 @@
                 {{ t('tabTags') }}
             </button>
             <button 
+                class="tab-button" 
+                :class="{ active: activeTab === 'recurring' }"
+                :aria-current="activeTab === 'recurring' ? 'page' : null" 
+                @click="setActiveTab('recurring')">
+                <span class="material-icons" aria-hidden="true">autorenew</span>
+                {{ t('tabRecurring') }}
+            </button>
+            <button 
                 v-if="isAdmin"
                 class="tab-button" 
                 :class="{ active: activeTab === 'rules' }"
@@ -509,6 +517,10 @@
                     <button type="button" :class="{ active: activeTab === 'tags' }"
                             :aria-current="activeTab === 'tags' ? 'page' : null" @click="navigateFromDrawer('tags')">
                         <span class="material-icons" aria-hidden="true">sell</span>{{ t('tabTags') }}
+                    </button>
+                    <button type="button" :class="{ active: activeTab === 'recurring' }"
+                            :aria-current="activeTab === 'recurring' ? 'page' : null" @click="navigateFromDrawer('recurring')">
+                        <span class="material-icons" aria-hidden="true">autorenew</span>{{ t('tabRecurring') }}
                     </button>
                     <button v-if="!isAdmin" type="button" :class="{ active: activeTab === 'agents' }"
                             :aria-current="activeTab === 'agents' ? 'page' : null" @click="navigateFromDrawer('agents')">
@@ -694,6 +706,9 @@
                                     <button type="button" class="btn-secondary btn-recurring-calendar" @click="openRecurringCalendar" :title="t('recurringCalendarHelp')">
                                         <span class="material-icons" aria-hidden="true">calendar_month</span><span class="btn-label">{{ t('recurringCalendarButton') }}</span>
                                     </button>
+                                    <button type="button" class="btn-secondary btn-recurring-calendar" @click="setActiveTab('recurring')">
+                                        <span class="material-icons" aria-hidden="true">tune</span><span class="btn-label">{{ t('recurringManage') }}</span>
+                                    </button>
                                 </div>
                             </section>
                             <!-- Selection of transactions: one tag added to all of them, or all of them deleted; their
@@ -778,8 +793,8 @@
                                         <div class="transaction-label">{{ transaction.label }}</div>
                                         <div class="transaction-date">
                                             {{ formatDate(transaction.rdate || transaction.date) }}
-                                            <span v-if="isRecurring(transaction)" class="recurring-badge" :title="t('recurringBadgeTitle')">
-                                                <span class="material-icons" aria-hidden="true">autorenew</span>{{ t('recurringBadge') }}
+                                            <span v-if="isRecurring(transaction)" class="recurring-badge" :title="t('recurringTitle')">
+                                                <span class="material-icons" aria-hidden="true">autorenew</span>{{ recurringBadge(transaction) }}
                                             </span>
                                             <span v-if="transaction.split_of != null" class="split-badge">
                                                 <span class="material-icons" aria-hidden="true">call_split</span>{{ t('splitPartBadge') }}
@@ -1559,6 +1574,75 @@
                     </div>
                 </div>
 
+                <!-- Recurring series (#408): suggested by the detection, saved with their due dates, ignored -->
+                <div v-else-if="activeTab === 'recurring'" key="recurring" class="tab-panel">
+                    <div class="trends-view">
+                        <section class="trends-card recurring-card">
+                            <div class="panel-header page-header">
+                                <div>
+                                    <h2>{{ t('recurringTitle') }}</h2>
+                                    <p class="rules-help">{{ t('recurringHelp') }}</p>
+                                </div>
+                                <div v-if="!isViewer && recurringList.ready" class="panel-actions">
+                                    <button type="button" class="btn-add btn-add-icon" @click="openRecurringModal()" :title="t('recurringNew')" :aria-label="t('recurringNew')">
+                                        <span class="material-icons" aria-hidden="true">add</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div v-if="loadingRecurringList && !recurringList.series.length && !recurringList.suggestions.length" class="transactions-hint">{{ t('recurringLoading') }}</div>
+                            <div v-else-if="!recurringList.series.length && !recurringList.suggestions.length" class="tags-empty">
+                                <span class="tags-empty-icon" aria-hidden="true"><span class="material-icons">autorenew</span></span>
+                                <p class="tags-empty-title">{{ t('recurringEmpty') }}</p>
+                                <p class="rules-help">{{ t('recurringEmptyHelp') }}</p>
+                            </div>
+                            <template v-if="recurringList.suggestions.length">
+                                <h3 class="accounts-section-title tag-list-title">{{ t('recurringSuggestions') }}<span class="tag-list-count">{{ recurringList.suggestions.length }}</span></h3>
+                                <ul class="tag-list recurring-suggestions" :aria-label="t('recurringSuggestions')">
+                                    <li v-for="series in recurringList.suggestions" :key="series.label + series.amount" class="tag-item recurring-item">
+                                        <span class="recurring-item-name">{{ series.label }}</span>
+                                        <span class="recurring-item-detail">
+                                            <span>{{ t('recurringFrequency_monthly') }} · {{ t('recurringDay', { day: series.day }) }}</span>
+                                            <strong class="tag-total" :class="series.amount >= 0 ? 'positive' : 'negative'">{{ series.variable ? '≈ ' : '' }}{{ formatAmount(series.variable ? series.average : series.amount) }} {{ currencySymbol }}</strong>
+                                        </span>
+                                        <span v-if="!isViewer && recurringList.ready" class="recurring-item-actions">
+                                            <button type="button" class="btn-secondary" @click="ignoreSuggestion(series)" :disabled="savingRecurring" :aria-label="t('recurringIgnoreOf', { name: series.label })">{{ t('ignore') }}</button>
+                                            <button type="button" @click="confirmSuggestion(series)" :disabled="savingRecurring" :aria-label="t('recurringConfirmOf', { name: series.label })">{{ t('recurringConfirm') }}</button>
+                                        </span>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template v-if="savedRecurring.length">
+                                <h3 class="accounts-section-title tag-list-title">{{ t('recurringSavedTitle') }}<span class="tag-list-count">{{ savedRecurring.length }}</span></h3>
+                                <ul class="tag-list recurring-saved" :aria-label="t('recurringSavedTitle')">
+                                    <li v-for="series in savedRecurring" :key="series.id" class="tag-item recurring-item">
+                                        <span class="recurring-item-name">{{ series.label }}</span>
+                                        <span class="recurring-item-detail">
+                                            <span>{{ t('recurringFrequency_' + series.frequency) }}</span>
+                                            <strong v-if="recurringAmount(series) !== null" class="tag-total" :class="recurringAmount(series) >= 0 ? 'positive' : 'negative'">{{ series.amount === null ? '≈ ' : '' }}{{ formatAmount(recurringAmount(series)) }} {{ currencySymbol }}</strong>
+                                        </span>
+                                        <span v-if="series.late" class="recurring-item-due recurring-item-late"><span class="material-icons" aria-hidden="true">warning</span>{{ t('recurringLateSince', { date: formatDate(series.late) }) }}</span>
+                                        <span class="recurring-item-due"><span class="material-icons" aria-hidden="true">{{ series.next ? 'event' : 'event_busy' }}</span>{{ series.next ? t('recurringNext', { date: formatDate(series.next) }) : t('recurringEnded') }}</span>
+                                        <div v-if="!isViewer" class="device-actions tag-item-actions">
+                                            <button class="btn-icon btn-icon-edit" @click="openRecurringModal(series)" :title="t('recurringEdit')" :aria-label="t('recurringEditOf', { name: series.label })"><span class="material-icons" aria-hidden="true">edit</span></button>
+                                            <button class="btn-icon btn-icon-delete" @click="removeRecurring(series)" :title="t('recurringDelete')" :aria-label="t('recurringDeleteOf', { name: series.label })"><span class="material-icons" aria-hidden="true">delete</span></button>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </template>
+                            <template v-if="ignoredRecurring.length">
+                                <h3 class="accounts-section-title tag-list-title">{{ t('recurringIgnoredTitle') }}<span class="tag-list-count">{{ ignoredRecurring.length }}</span></h3>
+                                <ul class="tag-list recurring-ignored" :aria-label="t('recurringIgnoredTitle')">
+                                    <li v-for="series in ignoredRecurring" :key="series.id" class="tag-item tag-item-archived recurring-item">
+                                        <span class="recurring-item-name">{{ series.label }}</span>
+                                        <span v-if="!isViewer" class="recurring-item-actions">
+                                            <button type="button" class="btn-secondary" @click="removeRecurring(series)" :aria-label="t('recurringRestoreOf', { name: series.label })">{{ t('recurringRestore') }}</button>
+                                        </span>
+                                    </li>
+                                </ul>
+                            </template>
+                        </section>
+                    </div>
+                </div>
                 <!-- Tags of a project limited in time: list, then the summary of one -->
                 <div v-else-if="activeTab === 'tags'" key="tags" class="tab-panel">
                     <div class="trends-view">
@@ -3684,6 +3768,9 @@
                     <button type="button" class="btn-secondary btn-icon-only" @click="openSplit" :disabled="savingTransaction" :title="t('splitHelp')" :aria-label="t('splitButton')">
                         <span class="material-icons" aria-hidden="true">call_split</span>
                     </button>
+                    <button v-if="!isRecurring(transactionDetail)" type="button" class="btn-secondary btn-icon-only" @click="markRecurring" :disabled="savingTransaction" :title="t('recurringMark')" :aria-label="t('recurringMark')">
+                        <span class="material-icons" aria-hidden="true">autorenew</span>
+                    </button>
                     </template>
                     <button class="btn-secondary" @click="closeTransactionModal">
                         <span class="material-icons" aria-hidden="true">{{ isViewer ? 'close' : 'cancel' }}</span>
@@ -3741,6 +3828,79 @@
                         {{ t('cancel') }}
                     </button>
                     <button @click="saveTag" :disabled="savingTag || !tagForm.name.trim() || !tagForm.start_date">
+                        <span class="material-icons" aria-hidden="true">check_circle</span>
+                        {{ t('save') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recurring series: how to find it, its frequency, due date and amount -->
+        <div v-if="showRecurringModal" class="modal-overlay" @click.self="closeRecurringModal" @keydown.esc="closeRecurringModal">
+            <div class="modal modal-form modal-recurring" role="dialog" aria-modal="true" aria-labelledby="recurring-modal-title">
+                <div class="modal-header">
+                    <span class="material-icons" aria-hidden="true">autorenew</span>
+                    <h3 id="recurring-modal-title">{{ recurringForm.id === null ? t('recurringNew') : t('recurringEdit') }}</h3>
+                    <button class="modal-close" @click="closeRecurringModal" :aria-label="t('close')">
+                        <span class="material-icons" aria-hidden="true">close</span>
+                    </button>
+                </div>
+                <div class="modal-body manual-form">
+                    <div class="form-group">
+                        <label for="recurring-label">{{ t('tagName') }}</label>
+                        <input id="recurring-label" type="text" v-model="recurringForm.label" maxlength="100" required />
+                    </div>
+                    <fieldset class="manual-direction">
+                        <legend class="visually-hidden">{{ t('manualDirection') }}</legend>
+                        <label><input type="radio" value="debit" v-model="recurringForm.direction" /> {{ t('manualExpense') }}</label>
+                        <label><input type="radio" value="credit" v-model="recurringForm.direction" /> {{ t('manualIncome') }}</label>
+                    </fieldset>
+                    <div class="form-group">
+                        <label for="recurring-match">{{ t('recurringMatch') }}</label>
+                        <select id="recurring-match" v-model="recurringForm.match">
+                            <option value="contains">{{ t('recurringMatch_contains') }}</option>
+                            <option value="label">{{ t('recurringMatch_label') }}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="recurring-pattern">{{ t('recurringPattern') }}</label>
+                        <input id="recurring-pattern" type="text" v-model="recurringForm.pattern" maxlength="300" required />
+                    </div>
+                    <div class="manual-row">
+                        <div class="form-group">
+                            <label for="recurring-frequency">{{ t('recurringFrequency') }}</label>
+                            <select id="recurring-frequency" v-model="recurringForm.frequency">
+                                <option v-for="f in recurringFrequencies" :key="f" :value="f">{{ t('recurringFrequency_' + f) }}</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="recurring-amount">{{ t('manualAmount', { currency: currencySymbol }) }}</label>
+                            <input id="recurring-amount" type="number" step="0.01" min="0" inputmode="decimal" v-model="recurringForm.amount" aria-describedby="recurring-amount-help" />
+                            <small id="recurring-amount-help">{{ t('recurringAmountHelp') }}</small>
+                        </div>
+                    </div>
+                    <div class="manual-row">
+                        <div class="form-group">
+                            <label for="recurring-start">{{ t(recurringForm.frequency === 'once' ? 'recurringDue' : 'recurringStart') }}</label>
+                            <input id="recurring-start" type="date" v-model="recurringForm.start_date" required />
+                        </div>
+                        <div v-if="recurringForm.frequency !== 'once'" class="form-group">
+                            <label for="recurring-end">{{ t('tagEnd') }}</label>
+                            <input id="recurring-end" type="date" v-model="recurringForm.end_date" :min="recurringForm.start_date" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>{{ t('categoryLabel') }}</label>
+                        <category-picker leaves-only v-model="recurringForm.category" :categories="ruleCategories" :t="t" with-default :amount="recurringForm.direction === 'credit' ? 1 : -1"
+                                         :icon-for="categoryIcon" :color-for="categoryColor"></category-picker>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-secondary" @click="closeRecurringModal">
+                        <span class="material-icons" aria-hidden="true">cancel</span>
+                        {{ t('cancel') }}
+                    </button>
+                    <button @click="saveRecurring" :disabled="savingRecurring || !recurringForm.label.trim() || !recurringForm.pattern.trim() || !recurringForm.start_date">
                         <span class="material-icons" aria-hidden="true">check_circle</span>
                         {{ t('save') }}
                     </button>

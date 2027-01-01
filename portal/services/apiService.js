@@ -196,6 +196,42 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
+     * Fetches the saved recurring series and the ones suggested by the detection
+     * @returns {Promise<{ready: boolean, series: Array, suggestions: Array}>}
+     */
+    async function fetchRecurringList() {
+        const data = await request(`${baseUrl}/recurring`, {}, 'Failed to fetch the recurring series');
+        return { ready: data?.ready === true, series: data?.series || [], suggestions: data?.suggestions || [] };
+    }
+
+    /**
+     * Saves a recurring series
+     * @param {Object} series - Series: {label, pattern, match, direction, category, frequency, start_date, end_date, amount, status}
+     * @returns {Promise<Object>} The series
+     */
+    async function createRecurring(series) {
+        return request(`${baseUrl}/recurring`, { method: 'POST', body: JSON.stringify(series) }, 'Failed to save the recurring series');
+    }
+
+    /**
+     * Modifies a recurring series
+     * @param {Object} series - Series, with its id
+     * @returns {Promise<Object>} The series
+     */
+    async function updateRecurring(series) {
+        return request(`${baseUrl}/recurring`, { method: 'PUT', body: JSON.stringify(series) }, 'Failed to modify the recurring series');
+    }
+
+    /**
+     * Deletes a recurring series
+     * @param {number} id - Series id
+     * @returns {Promise<void>}
+     */
+    async function deleteRecurring(id) {
+        await request(`${baseUrl}/recurring?id=${encodeURIComponent(id)}`, { method: 'DELETE' }, 'Failed to delete the recurring series');
+    }
+
+    /**
      * Fetches the transactions of a category (sub-categories included) for a month
      * @param {number} month - Month (1-12)
      * @param {number} year - Year
@@ -1760,6 +1796,10 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         fetchChanges,
         fetchTransactions,
         fetchRecurring,
+        fetchRecurringList,
+        createRecurring,
+        updateRecurring,
+        deleteRecurring,
         fetchBudget,
         fetchOAuthClient,
         approveOAuth,

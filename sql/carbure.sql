@@ -412,6 +412,26 @@ CREATE TABLE `balance_alert` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- Table `recurring_series`: recurring series confirmed, added by hand or ignored by the
+-- household; the others are found by the detection (GET /transaction/recurring)
+
+CREATE TABLE `recurring_series` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `label` varchar(100) NOT NULL COMMENT 'Name shown',
+  `pattern` varchar(300) NOT NULL COMMENT 'Label of a transaction of the series, or text that its labels contain',
+  `match_mode` enum('label','contains') NOT NULL DEFAULT 'label' COMMENT 'label: same label without its numbers, contains: the label contains the pattern',
+  `direction` enum('debit','credit') NOT NULL,
+  `category` tinyint(3) unsigned DEFAULT NULL COMMENT 'Category shown while nothing is received (NULL: the one of the last transaction)',
+  `frequency` enum('monthly','quarterly','half_yearly','yearly','once') NOT NULL DEFAULT 'monthly',
+  `start_date` date NOT NULL COMMENT 'First due date: gives the day and, for the other frequencies, the months',
+  `end_date` date DEFAULT NULL COMMENT 'Nothing is expected after it (NULL: still running)',
+  `amount` decimal(10,2) unsigned DEFAULT NULL COMMENT 'Amount expected, without its sign (NULL: variable)',
+  `status` enum('confirmed','ignored') NOT NULL DEFAULT 'confirmed' COMMENT 'ignored: not a recurring transaction, no more suggested',
+  `created` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Table `data_change`: change markers of the household data, one version per kind of
 -- data bumped by every write, so that the clients reload only what changed (GET /changes)
 
@@ -493,7 +513,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`) VALUES
 ('2026-11-29_category_rule'),
 ('2026-12-18_user_drop_is_admin'),
 ('2026-12-18_bank_account_balance'),
-('2026-12-18_balance_alert');
+('2026-12-18_balance_alert'),
+('2027-01-01_recurring_series');
 
 SET FOREIGN_KEY_CHECKS = 1;
 COMMIT;

@@ -138,7 +138,7 @@ final class McpAnalysis {
         // the history of their amounts over the whole period
         $since = max($period['from'], SpendingAnalysis::shift($period['to'], 1 - SpendingAnalysis::RECURRING_MONTHS)) . '-01';
         $recent = array_values(array_filter($rows, fn($row) => $row['date'] >= $since));
-        $series = array_slice(Transaction::findRecurring($recent, $period['to'] . '-01'), 0, SpendingAnalysis::MAX_RESULTS);
+        $series = array_slice(Transaction::findRecurring(Recurring::withoutIgnored($recent), $period['to'] . '-01'), 0, SpendingAnalysis::MAX_RESULTS);
         return SpendingAnalysis::recurringHistory($series, $rows, self::names());
     }
 

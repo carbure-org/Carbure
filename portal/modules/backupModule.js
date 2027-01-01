@@ -31,7 +31,8 @@ export const BACKUP_DATASETS = {
     deleted_transactions: { icon: 'delete_sweep', label: 'backupDatasetDeleted' },
     tags: { icon: 'sell', label: 'backupDatasetTags' },
     transaction_tags: { icon: 'label', label: 'backupDatasetTransactionTags' },
-    balance_alerts: { icon: 'account_balance_wallet', label: 'backupDatasetBalanceAlerts' }
+    balance_alerts: { icon: 'account_balance_wallet', label: 'backupDatasetBalanceAlerts' },
+    recurring_series: { icon: 'autorenew', label: 'tabRecurring' }
 };
 
 /** Files offered by the file picker */

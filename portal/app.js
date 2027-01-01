@@ -18,6 +18,7 @@ import { createSearchModule } from './modules/searchModule.js';
 import { createSplitModule } from './modules/splitModule.js';
 import { createManualModule } from './modules/manualModule.js';
 import { createTagsModule } from './modules/tagsModule.js';
+import { createRecurringModule } from './modules/recurringModule.js';
 import { createBudgetModule } from './modules/budgetModule.js';
 import { createInsightsModule } from './modules/insightsModule.js';
 import { createUserModule } from './modules/userModule.js';
@@ -110,6 +111,7 @@ const app = createApp({
         createSplitModule(() => apiService),
         createManualModule(() => apiService),
         createTagsModule(() => apiService),
+        createRecurringModule(() => apiService),
         createBudgetModule(() => budgetStore, () => apiService),
         createInsightsModule(() => apiService),
         createUserModule(() => apiService),
@@ -547,6 +549,9 @@ const app = createApp({
                 case 'tags':
                     this.tagSummary = null;
                     this.loadTags();
+                    break;
+                case 'recurring':
+                    this.loadRecurringList();
                     break;
                 case 'rules':
                     this.loadRules();
