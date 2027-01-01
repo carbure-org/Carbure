@@ -11178,3 +11178,60 @@ button.rule-chip.rule-chip-add {
         padding-left: 30px;
     }
 }
+
+/* ----- Recurring tab (#408): cards of the tags, stacked, with the due dates ----- */
+.recurring-item {
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+}
+
+.recurring-item-name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.recurring-saved .recurring-item-name {
+    padding-right: 76px;
+}
+
+.recurring-item-detail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 10px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.recurring-item-due {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.recurring-item-due .material-icons {
+    font-size: 16px;
+}
+
+.recurring-item-late {
+    color: var(--error-color);
+    font-weight: 500;
+}
+
+.recurring-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.recurring-item-actions button {
+    padding: 6px 14px;
+    font-size: 14px;
+}

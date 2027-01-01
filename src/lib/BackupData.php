@@ -146,6 +146,14 @@ final class BackupData {
                 'threshold' => 'decimal:13', 'triggered' => 'bool:0'],
             'drop_unknown_users' => true,
         ],
+        // Added with the migration 2027-01-01_recurring_series: the recurring series saved
+        'recurring_series' => [
+            'table' => 'recurring_series',
+            'key' => 'id',
+            'columns' => ['id' => 'int:4294967295', 'label' => 'name:100', 'pattern' => 'name:300', 'match_mode' => 'enum:label|contains',
+                'direction' => 'enum:debit|credit', 'category' => '?int:255', 'frequency' => 'enum:monthly|quarterly|half_yearly|yearly|once',
+                'start_date' => 'date', 'end_date' => '?date', 'amount' => '?decimal', 'status' => 'enum:confirmed|ignored', 'created' => 'datetime'],
+        ],
     ];
 
     /**

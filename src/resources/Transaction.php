@@ -217,7 +217,8 @@ final class Transaction {
 
     /**
      * Recurring transactions of a month: the ones found about once a month at about the
-     * same day (salary, rent, subscriptions, bills), from the label without its numbers.
+     * same day (salary, rent, subscriptions, bills), from the label without its numbers,
+     * and the series saved by the household, with their own frequency (Recurring).
      *
      * @param int|string|null $month  The month (current month by default)
      * @param int|string|null $year   The year (current year by default)
@@ -226,22 +227,16 @@ final class Transaction {
      *               average, variable (amount changing by more than 10 %), day (usual day
      *               of the month), months (number of months seen), last (date of the last
      *               one), ids (its transactions of the month), date (the one of its first
-     *               transaction of the month, null if none) and status: "received", or
-     *               "expected" when it is not in the month yet
+     *               transaction of the month, null if none), status: "received", or
+     *               "expected" when it is not in the month yet, source: "detected" or "saved",
+     *               id (of the saved series, else null) and frequency
      */
     #[ApiRoute('/transaction/recurring', method: 'GET')]
     public static function recurring(int|string|null $month = null, int|string|null $year = null, int|string $months = 6): array
     {
         $months = max(2, min(24, (int)$months));
         [$first, $to] = Month::range($month, $year);
-        $from = date('Y-m-d', Month::timestamp("$first -$months months"));
-
-        // A split transaction counts once, with the amount of the bank
-        $sql = "SELECT t.id, t.date, t.type, t.label, t.category, " . self::BANK_AMOUNT . " AS amount
-                FROM bank_transaction t WHERE t.split_of IS NULL AND t.date >= ? AND t.date < ? ORDER BY t.date, t.id";
-        $rows = Db::select($sql, "ss", $from, $to)->fetch_all(MYSQLI_ASSOC);
-
-        return self::findRecurring($rows, $first);
+        return Recurring::month($first, $to, $months);
     }
 
     /**

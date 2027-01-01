@@ -45,6 +45,7 @@ final class Backup {
         ['category_rule', 'category', 'category_rules'],
         ['budget', 'category', 'budgets'],
         ['bank_transaction', 'category', 'transactions'],
+        ['recurring_series', 'category', 'recurring_series'],
     ];
 
     /**
@@ -168,7 +169,8 @@ final class Backup {
      * The datasets whose table is there: without insight_alerts before the migration
      * 2026-11-03_insight_alert, without category_rules and rule_conditions before the
      * migration 2026-11-29_category_rule, without balance_alerts before the migrations
-     * 2026-12-18_balance_alert and 2026-12-18_bank_account_balance.
+     * 2026-12-18_balance_alert and 2026-12-18_bank_account_balance, without recurring_series
+     * before the migration 2027-01-01_recurring_series.
      *
      * @param list<string> $names The datasets
      * @return list<string> The datasets available, in the same order
@@ -176,7 +178,7 @@ final class Backup {
     public static function available(array $names): array
     {
         $ready = ['insight_alerts' => InsightAlert::ready(...), 'category_rules' => Rule::ready(...), 'rule_conditions' => Rule::ready(...),
-            'balance_alerts' => BalanceAlert::ready(...)];
+            'balance_alerts' => BalanceAlert::ready(...), 'recurring_series' => Recurring::ready(...)];
         return array_values(array_filter($names, fn(string $name): bool => !isset($ready[$name]) || $ready[$name]()));
     }
 
@@ -476,7 +478,7 @@ final class Backup {
                 continue;
             }
             $missing = Db::select("SELECT DISTINCT t.`$column` AS id FROM `$table` t
-                LEFT JOIN bank_transaction_category c ON c.id = t.`$column` WHERE c.id IS NULL ORDER BY id LIMIT 10", "")->fetch_all(MYSQLI_ASSOC);
+                LEFT JOIN bank_transaction_category c ON c.id = t.`$column` WHERE c.id IS NULL AND t.`$column` IS NOT NULL ORDER BY id LIMIT 10", "")->fetch_all(MYSQLI_ASSOC);
             if ($missing !== []) {
                 $ids = implode(', ', array_column($missing, 'id'));
                 throw new ApiError("The $name refer to categories that do not exist: $ids. "

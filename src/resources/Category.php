@@ -182,6 +182,9 @@ final class Category {
 
         Db::execute("UPDATE bank_transaction SET category = 0" . Transaction::sourceSql(null) . " WHERE category = ?", "i", $id);
         Db::execute("DELETE FROM budget WHERE category = ?", "i", $id);
+        if (Recurring::ready()) {
+            Db::execute("UPDATE recurring_series SET category = NULL WHERE category = ?", "i", $id);
+        }
         Db::execute("DELETE FROM bank_transaction_category WHERE id = ?", "i", $id);
 
         return true;
