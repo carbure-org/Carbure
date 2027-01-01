@@ -1383,7 +1383,7 @@ final class Bank {
      * Notify the household of the new transactions matching a rule marked
      * "notify" (one notification per transaction and user).
      *
-     * @param array<array<string, mixed>> $transactions The new transactions (label, amount)
+     * @param array<array<string, mixed>> $transactions The new transactions (label, amount, bank_name, account_number, date)
      * @return int The number of notifications sent
      */
     public static function alertRuleMatches(array $transactions): int
@@ -1402,7 +1402,7 @@ final class Bank {
         $sent = 0;
         foreach ($transactions as $transaction) {
             // One notification per transaction, even if several rules match
-            $rule = $rules->first((string)$transaction['label'], $transaction['amount'] ?? null);
+            $rule = $rules->firstOf($transaction);
             if ($rule !== null) {
                 $sent += self::notifyRuleMatch($users, $transaction, Rule::title($rule));
             }

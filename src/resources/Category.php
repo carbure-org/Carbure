@@ -462,16 +462,16 @@ final class Category {
     }
 
     /**
-     * Get the category of a transaction based on its label and amount: the first rule
-     * that matches (see Carbure\Lib\RuleMatcher).
+     * Get the category the rules give to a transaction: the one of the first rule that
+     * matches (see Carbure\Lib\RuleMatcher).
      *
-     * @param string                $label  The label of the transaction
-     * @param RuleMatcher|null      $rules  The rules already loaded (loaded when null)
-     * @param int|float|string|null $amount The amount of the transaction (null: the rules on the amount or the direction do not match)
+     * @param array<string, mixed> $transaction The transaction: label, amount, bank_name, account_number, rdate (or
+     *                                          date); what is missing is unknown, its conditions do not match
+     * @param RuleMatcher|null     $rules       The rules already loaded (loaded when null)
      * @return int|null The category id or null if not found
      */
-    public static function find(string $label, ?RuleMatcher $rules = null, int|float|string|null $amount = null): ?int
+    public static function find(array $transaction, ?RuleMatcher $rules = null): ?int
     {
-        return ($rules ?? Rule::matcher())->category($label, $amount);
+        return ($rules ?? Rule::matcher())->category($transaction);
     }
 }

@@ -2003,8 +2003,11 @@
                             <div v-else-if="displayedRules.length === 0" class="transactions-hint">{{ t('noRules') }}</div>
                             <!-- By priority: the rules in their order, the first one that matches a transaction gives its category -->
                             <ol v-else class="rules-list">
-                                <li v-for="{ rule, index } in displayedRules" :key="rule.id" class="rule-row"
-                                    :class="{ 'rule-row-disabled': !ruleEnabled(rule), 'rule-row-notify': Number(rule.notify) }">
+                                <li v-for="{ rule, index } in displayedRules" :key="rule.id" class="rule-row" :data-rule-id="rule.id"
+                                    :class="{ 'rule-row-dragging': draggingRule === rule.id, 'rule-row-disabled': !ruleEnabled(rule), 'rule-row-notify': Number(rule.notify) }">
+                                    <!-- Mouse and touch only: the buttons of the row move it with the keyboard -->
+                                    <span v-if="rules.length > 1 && !ruleFilter.trim()" class="material-icons rule-drag" aria-hidden="true" :title="t('ruleDrag')"
+                                          @pointerdown="startRuleDrag($event, rule)">drag_indicator</span>
                                     <span class="rule-position" aria-hidden="true">{{ index + 1 }}</span>
                                     <!-- Named by its content (WCAG 2.5.3): the hidden name holds the visible texts -->
                                     <button type="button" class="rule-open" @click="openRuleModal(rule)">
@@ -4554,7 +4557,7 @@
                                     <div class="form-group rule-condition-field">
                                         <label :for="'rule-condition-field-' + index">{{ t('ruleConditionField') }}</label>
                                         <select :id="'rule-condition-field-' + index" v-model="condition.field" @change="changeRuleConditionField(condition)">
-                                            <option v-for="field in ['label', 'amount', 'direction']" :key="field" :value="field">{{ t('ruleField_' + field) }}</option>
+                                            <option v-for="field in ['label', 'amount', 'direction', 'account', 'day']" :key="field" :value="field">{{ t('ruleField_' + field) }}</option>
                                         </select>
                                     </div>
                                     <div v-if="condition.field !== 'direction'" class="form-group rule-condition-operator">
@@ -4565,10 +4568,16 @@
                                     </div>
                                     <div class="form-group rule-condition-value">
                                         <label :for="'rule-condition-value-' + index">
-                                            {{ condition.field === 'amount' ? t('ruleConditionAmount', { currency: currencySymbol }) : condition.field === 'direction' ? t('ruleConditionDirection') : t('ruleConditionValue') }}
+                                            {{ t({ amount: 'ruleConditionAmount', direction: 'ruleConditionDirection', account: 'ruleConditionAccount', day: 'ruleConditionDay' }[condition.field] || 'ruleConditionValue', { currency: currencySymbol }) }}
                                         </label>
                                         <select v-if="condition.field === 'direction'" :id="'rule-condition-value-' + index" v-model="condition.value">
                                             <option v-for="direction in ['debit', 'credit']" :key="direction" :value="direction">{{ t('ruleDirectionOption_' + direction) }}</option>
+                                        </select>
+                                        <select v-else-if="condition.field === 'account'" :id="'rule-condition-value-' + index" v-model="condition.value">
+                                            <option v-for="account in ruleAccountOptions(condition)" :key="account.id" :value="account.id">{{ account.name }}</option>
+                                        </select>
+                                        <select v-else-if="condition.field === 'day'" :id="'rule-condition-value-' + index" v-model="condition.value">
+                                            <option v-for="day in 31" :key="day" :value="String(day)">{{ day }}</option>
                                         </select>
                                         <input v-else :id="'rule-condition-value-' + index" type="text" v-model="condition.value"
                                                :class="{ 'rule-keyword': condition.field === 'label' }"

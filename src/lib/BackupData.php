@@ -78,8 +78,8 @@ final class BackupData {
         'rule_conditions' => [
             'table' => 'category_rule_condition',
             'key' => 'id',
-            'columns' => ['id' => 'int:4294967295', 'rule' => 'int:4294967295', 'field' => 'enum:label|amount|direction',
-                'operator' => 'enum:contains|starts_with|ends_with|equals|not_contains|=|<>|<|<=|>|>=', 'value' => 'name:60'],
+            'columns' => ['id' => 'int:4294967295', 'rule' => 'int:4294967295', 'field' => 'enum:label|amount|direction|account|day',
+                'operator' => 'enum:contains|starts_with|ends_with|equals|not_contains|=|<>|<|<=|>|>=', 'value' => 'name:160'],
         ],
         'budgets' => [
             'table' => 'budget',

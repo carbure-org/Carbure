@@ -7125,6 +7125,24 @@ button.transaction-detail-similar .material-icons {
     border-top: 1px solid var(--divider);
 }
 
+/* The handle moving the rule (mouse, touch); 24 px wide at least to be grabbed */
+.rule-drag.material-icons {
+    font-size: 24px;
+    color: var(--text-secondary);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.rule-row-dragging {
+    background: color-mix(in srgb, var(--primary-color) 10%, var(--background));
+    user-select: none;
+}
+
+.rule-row-dragging .rule-drag {
+    cursor: grabbing;
+}
+
 .rule-position {
     min-width: 2ch;
     font-variant-numeric: tabular-nums;

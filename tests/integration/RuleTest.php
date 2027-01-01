@@ -124,8 +124,8 @@ class RuleTest extends DatabaseTestCase
         $this->assertSame([1, 2], [$this->category('u1'), $this->category('u5')]);
         $this->assertSame(['matching' => 1, 'categorized' => 1], Rule::count((int)$big['id']));
         $this->assertSame(['matching' => 1, 'categorized' => 1], Category::countKeyword(1));
-        $this->assertSame(1, Category::find('CB SUPERMARCHE', null, -80));
-        $this->assertSame(2, Category::find('CB SUPERMARCHE', null, -8));
+        $this->assertSame(1, Category::find(['label' => 'CB SUPERMARCHE', 'amount' => -80]));
+        $this->assertSame(2, Category::find(['label' => 'CB SUPERMARCHE', 'amount' => -8]));
         // The keyword table keeps the simple rules in their order
         $this->assertSame(['1', '2', '3'], array_column($this->keywordTable(), 'id'));
     }
@@ -137,8 +137,8 @@ class RuleTest extends DatabaseTestCase
         $this->assertSame([1, 1], [(int)$big['position'], $big['applied']]);
         $this->assertSame([(string)$big['id'], '1', '2', '3'], array_column(Rule::get(), 'id'));
         $this->assertSame([1, 2], [$this->category('u1'), $this->category('u5')]);
-        $this->assertSame(1, Category::find('CB SUPERMARCHE', null, -80));
-        $this->assertSame(2, Category::find('CB SUPERMARCHE', null, -8));
+        $this->assertSame(1, Category::find(['label' => 'CB SUPERMARCHE', 'amount' => -80]));
+        $this->assertSame(2, Category::find(['label' => 'CB SUPERMARCHE', 'amount' => -8]));
 
         // A second one goes after it, still before the rules without amount
         $small = Rule::create(3, [$this->condition('amount', '=', '50'), $this->condition('label', 'contains', 'EDF')]);
@@ -192,6 +192,45 @@ class RuleTest extends DatabaseTestCase
         $this->assertSame([2, 0], [$any['matching'], $any['categorized']]);
         // Nothing saved
         $this->assertCount(3, Rule::get());
+    }
+
+    public function testConditionsOnTheAccountAndTheDay()
+    {
+        Db::execute("UPDATE bank_transaction SET label = 'VIR EPARGNE', rdate = '2026-10-05', date = '2026-10-07', bank_name = 'bank', account_number = '00040000001', category = 0 WHERE uuid = ?", "s", 'u5');
+        $account = '00040000001@bank';
+        $conditions = [$this->condition('account', '=', $account), $this->condition('day', '<=', '05')];
+        $preview = Rule::preview($conditions);
+        $this->assertSame([1, '2026-10-05'], [$preview['matching'], $preview['samples'][0]['date']], 'The real date');
+        $this->assertSame(0, Rule::preview([$this->condition('account', '=', $account), $this->condition('day', '>', '5')])['matching']);
+
+        $rule = Rule::create(3, $conditions);
+        $this->assertSame([1, 3], [$rule['applied'], $this->category('u5')]);
+        $this->assertSame([$this->condition('account', '=', $account), $this->condition('day', '<=', '5')], Rule::find((int)$rule['id'])['conditions']);
+        $this->assertSame(1, Rule::count((int)$rule['id'])['matching']);
+        // Not a keyword rule; kept by a backup
+        $this->assertCount(3, $this->keywordTable());
+        $backup = json_decode($this->callRoute('GET', '/backup/export', ['datasets' => 'category_rules,rule_conditions']), true)['datasets'];
+        $before = Rule::get();
+        Backup::import($backup);
+        $this->assertSame($before, Rule::get());
+    }
+
+    public function testBeforeTheirMigrationTheAccountAndTheDayAreRefused()
+    {
+        $restore = (string)Db::queryOne("SHOW CREATE TABLE category_rule_condition", "")['Create Table'];
+        preg_match("/`field` (enum\(.*?\))/", $restore, $type);
+        Db::query("ALTER TABLE category_rule_condition MODIFY `field` enum('label','amount','direction') NOT NULL");
+        Schema::forget();
+        try {
+            $this->assertSame('BIO', Rule::create(1, [$this->condition('label', 'contains', 'BIO')])['conditions'][0]['value']);
+            Rule::create(1, [$this->condition('day', '=', '5')]);
+            $this->fail('Saved before the migration');
+        } catch (ApiError $e) {
+            $this->assertSame([409, 'rule_migration'], [$e->getCode(), $e->getErrorCode()]);
+        } finally {
+            Db::query("ALTER TABLE category_rule_condition MODIFY `field` $type[1] NOT NULL COMMENT 'What is tested on the transaction'");
+            Schema::forget();
+        }
     }
 
     public function testRoutes()
@@ -275,7 +314,7 @@ class RuleTest extends DatabaseTestCase
             // Before the migration: the same rules, read from the keyword table
             $before = Rule::get();
             $this->assertSame(['8', '9', '1', '2', '3', '7'], array_column($before, 'id'));
-            $this->assertSame(3, Category::find('PAYPAL EUROPE', null, -10));
+            $this->assertSame(3, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => -10]));
             try {
                 Rule::create(1, [$this->condition('label', 'contains', 'X')]);
                 $this->fail('Rule written before the migration');
@@ -293,8 +332,8 @@ class RuleTest extends DatabaseTestCase
             $this->assertSame(array_column($before, 'conditions'), array_column($after, 'conditions'));
             $this->assertSame([$this->condition('label', 'contains', 'PAYPAL'), $this->condition('amount', '=', '10.00')], $after[0]['conditions']);
             $this->assertSame(['1', '0'], [(string)$after[5]['notify'], (string)$after[0]['notify']]);
-            $this->assertSame(3, Category::find('PAYPAL EUROPE', null, -10));
-            $this->assertSame(1, Category::find('PAYPAL EUROPE', null, -11));
+            $this->assertSame(3, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => -10]));
+            $this->assertSame(1, Category::find(['label' => 'PAYPAL EUROPE', 'amount' => -11]));
         } finally {
             Schema::forget();
         }

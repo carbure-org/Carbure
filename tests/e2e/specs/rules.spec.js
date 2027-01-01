@@ -306,6 +306,47 @@ test('changes the order of the rules with the keyboard, saved for the household'
     await expect(summaries(page)).toHaveText(['SALAIRE', 'SUPERMARCHE', 'LOYER', 'RESTAURANT']);
 });
 
+test('drags a rule by its handle to another place, saved for the household (#694)', async ({ adminPage: page, api }) => {
+    await openTab(page, tr('tabRules'));
+    await byPriority(page);
+    await row(page, 'SALAIRE', 'Salaire').scrollIntoViewIfNeeded();
+    const handle = await row(page, 'SALAIRE', 'Salaire').locator('.rule-drag').boundingBox();
+    const target = await page.locator('.rule-row').first().boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, target.y + 4, { steps: 12 });
+    await expect(page.locator('.rule-row-dragging')).toHaveCount(1);
+    expect(await contrastProblems(page, tr('ruleDrag'))).toEqual([]);
+    await page.mouse.up();
+    await expect(page.locator('.rule-row-dragging')).toHaveCount(0);
+    await expect(summaries(page)).toHaveText(['SALAIRE', 'SUPERMARCHE', 'RESTAURANT', 'LOYER']);
+    await expect.poll(async () => (await (await api.get('/api/rule')).json()).map(r => r.conditions[0].value))
+        .toEqual(['SALAIRE', 'SUPERMARCHE', 'RESTAURANT', 'LOYER']);
+    // No handle while the list is filtered: the order of a part of the rules means nothing
+    await page.getByPlaceholder(tr('ruleFilterPlaceholder')).fill('SAL');
+    await expect(page.locator('.rule-drag')).toHaveCount(0);
+});
+
+test('a rule on the account and the day of the month (#694)', async ({ adminPage: page, api }) => {
+    const [account] = await (await api.get('/api/bank')).json();
+    await openTab(page, tr('tabRules'));
+    await page.getByRole('button', { name: tr('addRuleTitle') }).click();
+    const modal = page.getByRole('dialog', { name: tr('addRuleTitle') });
+    await condition(modal, 1).getByLabel(tr('ruleConditionField')).selectOption('account');
+    await condition(modal, 1).getByLabel(tr('ruleConditionAccount')).selectOption(account.bankId);
+    await modal.getByRole('button', { name: tr('ruleConditionAdd') }).click();
+    await condition(modal, 2).getByLabel(tr('ruleConditionField')).selectOption('day');
+    await condition(modal, 2).getByLabel(tr('ruleConditionOperator')).selectOption('<=');
+    await condition(modal, 2).getByLabel(tr('ruleConditionDay')).selectOption('31');
+    await expect(modal.locator('.rule-count')).toBeVisible();
+    expect(await contrastProblems(page, tr('addRuleTitle'))).toEqual([]);
+    await pickCategory(modal, 'Supermarché');
+    await modal.getByRole('button', { name: tr('save') }).click();
+    await expect(page.getByRole('button', { name: new RegExp(`${tr('ruleSummaryDay', { operator: '≤', day: 31 })}`) })).toBeVisible();
+    const saved = (await (await api.get('/api/rule')).json()).at(-1);
+    expect(saved.conditions).toEqual([{ field: 'account', operator: '=', value: account.bankId }, { field: 'day', operator: '<=', value: 31 }]);
+});
+
 test('disables a rule and enables it again from the list, with the keyboard', async ({ adminPage: page, api }) => {
     await openTab(page, tr('tabRules'));
     await byPriority(page);

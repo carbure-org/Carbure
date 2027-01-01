@@ -16,7 +16,7 @@ namespace Carbure\Lib;
 final class Schema {
 
     /**
-     * Answers already read: "table", "table.column" or "table.column null" => there or not
+     * Answers already read: "table", "table.column" "table.column null" or "table.column 'value'" => there or not
      * @var array<string, bool>
      */
     private static array $known = [];
@@ -57,6 +57,21 @@ final class Schema {
     {
         return self::$known["$table.$column null"] ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND IS_NULLABLE = 'YES'", "ss", $table, $column) !== null;
+    }
+
+    /**
+     * Whether an enum column accepts a value.
+     *
+     * @param string $table  The table
+     * @param string $column The column
+     * @param string $value  The value
+     * @return bool
+     */
+    public static function hasEnumValue(string $table, string $column, string $value): bool
+    {
+        return self::$known["$table.$column '$value'"] ??= Db::queryOne("SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND LOCATE(?, COLUMN_TYPE) > 0", "sss",
+            $table, $column, "'$value'") !== null;
     }
 
     /**

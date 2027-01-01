@@ -3,7 +3,7 @@
  *
  * Manages the automatic categorization rules (API /rule): a rule gives its category to
  * the transactions that match all (or at least one) of its conditions on the label, the
- * absolute amount and the direction. The rules are tried in their order: the first one
+ * absolute amount, the direction, the account and the day of the month. The rules are tried in their order: the first one
  * that matches wins.
  *
  * @module rulesModule
@@ -13,7 +13,9 @@
 export const RULE_FIELDS = {
     label: ['contains', 'starts_with', 'ends_with', 'equals', 'not_contains'],
     amount: ['=', '<>', '<', '<=', '>', '>='],
-    direction: ['=']
+    direction: ['='],
+    account: ['=', '<>'],
+    day: ['=', '<>', '<', '<=', '>', '>=']
 };
 
 /** Values of a condition on the direction */
@@ -22,8 +24,14 @@ export const RULE_DIRECTIONS = ['debit', 'credit'];
 /** Most conditions in a rule (Carbure\Lib\RuleConditions::MAX_CONDITIONS) */
 export const MAX_RULE_CONDITIONS = 10;
 
+/** Distance to the top or the bottom of the window where a dragged rule scrolls the page (px) */
+const DRAG_SCROLL_EDGE = 70;
+
 /** Delay before the preview of the transactions matched, after the last change (ms) */
 export const RULE_PREVIEW_DELAY = 400;
+
+/** Name of the translation of an account operator */
+const ACCOUNT_OPERATOR_NAMES = { '=': 'is', '<>': 'is_not' };
 
 /** Name of the translation of an amount operator (a key cannot hold "<") */
 const AMOUNT_OPERATOR_NAMES = { '=': 'eq', '<>': 'ne', '<': 'lt', '<=': 'le', '>': 'gt', '>=': 'ge' };
@@ -42,11 +50,11 @@ export function ruleAmountText(amount) {
 
 /**
  * A new condition of a field, with its first operator
- * @param {string} [field] - label, amount or direction
+ * @param {string} [field] - Field (RULE_FIELDS)
  * @returns {{field: string, operator: string, value: string}}
  */
 export function emptyCondition(field = 'label') {
-    return { field, operator: RULE_FIELDS[field][0], value: field === 'direction' ? RULE_DIRECTIONS[0] : '' };
+    return { field, operator: RULE_FIELDS[field][0], value: { direction: RULE_DIRECTIONS[0], day: '1' }[field] ?? '' };
 }
 
 /**
@@ -190,12 +198,13 @@ export function ruleCategoryGroups(entries, categories, locale, keepEmpty = fals
 
 /**
  * Translation key of an operator, as offered in the editor
- * @param {string} field - label, amount or direction
+ * @param {string} field - Field (RULE_FIELDS)
  * @param {string} operator - The operator
  * @returns {string}
  */
 export function ruleOperatorKey(field, operator) {
-    return 'ruleOperator_' + (field === 'amount' ? AMOUNT_OPERATOR_NAMES[operator] : operator);
+    const names = { amount: AMOUNT_OPERATOR_NAMES, day: AMOUNT_OPERATOR_NAMES, account: ACCOUNT_OPERATOR_NAMES }[field];
+    return 'ruleOperator_' + (names ? names[operator] : operator);
 }
 
 /**
@@ -209,6 +218,8 @@ export function createRulesModule(getApiService) {
             return {
                 rules: [],
                 ruleCategories: [],
+                // Followed accounts, offered by the conditions on the account: [{bankId, label…}]
+                ruleAccounts: [],
                 loadingRules: false,
                 ruleFilter: '',
                 // category: grouped as the categories; priority: in their order of application
@@ -229,6 +240,9 @@ export function createRulesModule(getApiService) {
                 // Rule being moved or switched on/off (its id)
                 movingRule: null,
                 togglingRule: null,
+                // Rule dragged by its handle (its id) and the order before it
+                draggingRule: null,
+                ruleOrderBefore: [],
                 // Announced to the screen readers when a rule moves
                 ruleOrderAnnouncement: '',
                 // The rules leave the categorized transactions of the history alone
@@ -394,7 +408,7 @@ export function createRulesModule(getApiService) {
 
             /**
              * Operators of a field of a condition
-             * @param {string} field - label, amount or direction
+             * @param {string} field - Field (RULE_FIELDS)
              * @returns {string[]}
              */
             ruleOperators(field) {
@@ -403,7 +417,7 @@ export function createRulesModule(getApiService) {
 
             /**
              * Translation key of an operator (see ruleOperatorKey())
-             * @param {string} field - label, amount or direction
+             * @param {string} field - Field (RULE_FIELDS)
              * @param {string} operator - The operator
              * @returns {string}
              */
@@ -421,6 +435,31 @@ export function createRulesModule(getApiService) {
             },
 
             /**
+             * Name of the account of a condition: its label, else its number and its bank
+             * (an account no more followed)
+             * @param {string} bankId - Account "<number>@<bank>"
+             * @returns {string}
+             */
+            ruleAccountName(bankId) {
+                const account = this.ruleAccounts.find(a => a.bankId === bankId);
+                return account ? account.label || this.accountName(account) : this.bankIdName(bankId);
+            },
+
+            /**
+             * Accounts offered by a condition: the followed ones, and the one of the condition
+             * when it is no more followed
+             * @param {Object} condition - {value}
+             * @returns {Array<{id: string, name: string}>}
+             */
+            ruleAccountOptions(condition) {
+                const ids = this.ruleAccounts.map(a => a.bankId);
+                if (condition.value && !ids.includes(condition.value)) {
+                    ids.push(condition.value);
+                }
+                return ids.map(id => ({ id, name: this.ruleAccountName(id) }));
+            },
+
+            /**
              * Text of a condition ("label contains « AMAZON »", "amount > 50,00 €", "debit")
              * @param {Object} condition - {field, operator, value}
              * @returns {string}
@@ -428,6 +467,12 @@ export function createRulesModule(getApiService) {
             ruleConditionText(condition) {
                 if (condition.field === 'direction') {
                     return this.t('ruleDirection_' + condition.value);
+                }
+                if (condition.field === 'account') {
+                    return this.t('ruleSummaryAccount', { operator: this.t(ruleOperatorKey('account', condition.operator)), account: this.ruleAccountName(condition.value) });
+                }
+                if (condition.field === 'day') {
+                    return this.t('ruleSummaryDay', { operator: AMOUNT_OPERATOR_SIGNS[condition.operator] || condition.operator, day: condition.value });
                 }
                 if (condition.field === 'amount') {
                     return this.t('ruleSummaryAmount', { operator: AMOUNT_OPERATOR_SIGNS[condition.operator] || condition.operator, amount: this.ruleMoney(condition.value) });
@@ -473,10 +518,11 @@ export function createRulesModule(getApiService) {
                 this.loadingRules = true;
                 try {
                     let settings;
-                    [this.rules, this.ruleCategories, settings] = await Promise.all([
+                    [this.rules, this.ruleCategories, settings, this.ruleAccounts] = await Promise.all([
                         apiService.fetchRules(),
                         apiService.fetchCategories(),
-                        apiService.fetchRuleSettings()
+                        apiService.fetchRuleSettings(),
+                        apiService.fetchAccounts()
                     ]);
                     this.keepCategorized = !!settings.keep_categorized;
                 } catch (error) {
@@ -554,13 +600,14 @@ export function createRulesModule(getApiService) {
             },
 
             /**
-             * A condition changes of field: its first operator, its value emptied (debit for a direction)
+             * A condition changes of field: its first operator, its value emptied (debit for a
+             * direction, the first account for an account)
              * @param {Object} condition - The condition of the form
              */
             changeRuleConditionField(condition) {
                 const fresh = emptyCondition(condition.field);
                 condition.operator = fresh.operator;
-                condition.value = fresh.value;
+                condition.value = condition.field === 'account' ? this.ruleAccounts[0]?.bankId ?? '' : fresh.value;
             },
 
             /**
@@ -710,14 +757,100 @@ export function createRulesModule(getApiService) {
                 }
                 const before = this.rules;
                 this.rules = moved;
-                this.movingRule = rule.id;
                 const position = from + step;
                 // At the top (or the bottom), the button just used is disabled: the other one takes the focus
                 const focused = step < 0 ? (position > 0 ? 'up' : 'down') : (position < moved.length - 1 ? 'down' : 'up');
                 this.$nextTick(() => document.getElementById(`rule-move-${focused}-${rule.id}`)?.focus());
+                await this.saveRuleOrder(rule, before);
+            },
+
+            /**
+             * Starts dragging a rule by its handle (mouse, pen or finger): the rule follows the
+             * pointer in the list, and the order is saved when it is dropped. The keyboard and
+             * the screen readers have the buttons (see moveRuleBy())
+             * @param {PointerEvent} event - pointerdown on the handle
+             * @param {Object} rule - The rule dragged
+             */
+            startRuleDrag(event, rule) {
+                if (event.button > 0 || this.draggingRule !== null || this.movingRule !== null) {
+                    return;
+                }
+                event.preventDefault();
+                this.draggingRule = rule.id;
+                this.ruleOrderBefore = this.rules;
+                let pointer = { x: event.clientX, y: event.clientY };
+                const move = e => {
+                    pointer = { x: e.clientX, y: e.clientY };
+                    this.dragRuleTo(pointer.x, pointer.y);
+                };
+                // A long list: the page scrolls while the pointer stays near its top or its bottom
+                const scroll = setInterval(() => {
+                    const step = pointer.y < DRAG_SCROLL_EDGE ? -12 : pointer.y > window.innerHeight - DRAG_SCROLL_EDGE ? 12 : 0;
+                    if (step !== 0) {
+                        window.scrollBy(0, step);
+                        this.dragRuleTo(pointer.x, pointer.y);
+                    }
+                }, 30);
+                const end = e => {
+                    clearInterval(scroll);
+                    window.removeEventListener('pointermove', move);
+                    window.removeEventListener('pointerup', end);
+                    window.removeEventListener('pointercancel', end);
+                    this.endRuleDrag(e.type === 'pointercancel');
+                };
+                window.addEventListener('pointermove', move);
+                window.addEventListener('pointerup', end);
+                window.addEventListener('pointercancel', end);
+            },
+
+            /**
+             * Moves the dragged rule to the place of the rule under the pointer, once the
+             * pointer is past its middle (the rows have different heights: no flicker)
+             * @param {number} x - Pointer abscissa (client)
+             * @param {number} y - Pointer ordinate (client)
+             */
+            dragRuleTo(x, y) {
+                const row = document.elementFromPoint(x, y)?.closest('.rule-row[data-rule-id]');
+                if (!row || Number(row.dataset.ruleId) === Number(this.draggingRule)) {
+                    return;
+                }
+                const from = this.rules.findIndex(r => Number(r.id) === Number(this.draggingRule));
+                const to = this.rules.findIndex(r => Number(r.id) === Number(row.dataset.ruleId));
+                const { top, height } = row.getBoundingClientRect();
+                if (from < to ? y > top + height / 2 : y < top + height / 2) {
+                    this.rules = moveRule(this.rules, from, to);
+                }
+            },
+
+            /**
+             * Drops the dragged rule: saves the order when it changed
+             * @param {boolean} [cancelled] - The gesture was interrupted: the order before is shown again
+             * @returns {Promise<void>}
+             */
+            async endRuleDrag(cancelled = false) {
+                const before = this.ruleOrderBefore;
+                const rule = this.rules.find(r => Number(r.id) === Number(this.draggingRule));
+                this.draggingRule = null;
+                if (cancelled) {
+                    this.rules = before;
+                } else if (rule && this.rules.some((r, index) => r.id !== before[index]?.id)) {
+                    await this.saveRuleOrder(rule, before);
+                }
+            },
+
+            /**
+             * Saves the order of the rules shown for the household (PUT /rule/order) and
+             * announces the new place of the rule moved; refused, the order before is shown again
+             * @param {Object} rule - The rule moved
+             * @param {Object[]} before - The rules in their order before
+             * @returns {Promise<void>}
+             */
+            async saveRuleOrder(rule, before) {
+                this.movingRule = rule.id;
                 try {
-                    this.rules = await getApiService().setRuleOrder(moved.map(r => Number(r.id)));
-                    this.ruleOrderAnnouncement = this.t('ruleMoved', { rule: this.ruleLabel(rule), position: position + 1, count: moved.length });
+                    this.rules = await getApiService().setRuleOrder(this.rules.map(r => Number(r.id)));
+                    const position = this.rules.findIndex(r => Number(r.id) === Number(rule.id)) + 1;
+                    this.ruleOrderAnnouncement = this.t('ruleMoved', { rule: this.ruleLabel(rule), position, count: this.rules.length });
                 } catch (error) {
                     this.rules = before;
                     this.showToast(this.apiErrorText(error));
