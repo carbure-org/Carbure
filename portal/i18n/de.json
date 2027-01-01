@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Browser widerrufen",
     "mfaReset": "Zwei-Faktor-Authentifizierung zurücksetzen",
     "mfaResetConfirm": "Die Zwei-Faktor-Authentifizierung von {username} zurücksetzen, zum Beispiel nach dem Verlust des Telefons?",
-    "mfaResetWarning": "Die App, die Wiederherstellungscodes und die vertrauenswürdigen Browser werden entfernt. Wenn die Zwei-Faktor-Authentifizierung verlangt wird, wird bei der nächsten Anmeldung eine neue App eingerichtet.",
+    "mfaResetWarning": "Die App, die Wiederherstellungscodes, die vertrauenswürdigen Browser und die Mobilgeräte werden entfernt, und die Sitzungen werden geschlossen. Wenn die Zwei-Faktor-Authentifizierung verlangt wird, wird bei der nächsten Anmeldung eine neue App eingerichtet.",
     "mfaResetButton": "Zurücksetzen",
     "mfaResetDone": "Zwei-Faktor-Authentifizierung von {username} zurückgesetzt",
     "sessionsTitle": "Offene Sitzungen",

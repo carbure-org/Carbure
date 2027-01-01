@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Navegador revogado",
     "mfaReset": "Repor a autenticação de dois fatores",
     "mfaResetConfirm": "Repor a autenticação de dois fatores de {username}, por exemplo após a perda do telemóvel?",
-    "mfaResetWarning": "A app, os códigos de recuperação e os navegadores de confiança são removidos. Se a autenticação de dois fatores for exigida, configurará uma nova app no próximo início de sessão.",
+    "mfaResetWarning": "A app, os códigos de recuperação, os navegadores de confiança e os dispositivos móveis são removidos, e as sessões são terminadas. Se a autenticação de dois fatores for exigida, configurará uma nova app no próximo início de sessão.",
     "mfaResetButton": "Repor",
     "mfaResetDone": "Autenticação de dois fatores de {username} reposta",
     "sessionsTitle": "Sessões abertas",

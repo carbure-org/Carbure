@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Navigateur révoqué",
     "mfaReset": "Réinitialiser la double authentification",
     "mfaResetConfirm": "Réinitialiser la double authentification de {username}, par exemple après la perte de son téléphone ?",
-    "mfaResetWarning": "Son application, ses codes de secours et ses navigateurs de confiance sont supprimés. Si la double authentification est imposée, il configurera une nouvelle application à sa prochaine connexion.",
+    "mfaResetWarning": "Son application, ses codes de secours, ses navigateurs de confiance et ses appareils mobiles sont supprimés, et ses sessions sont fermées. Si la double authentification est imposée, il configurera une nouvelle application à sa prochaine connexion.",
     "mfaResetButton": "Réinitialiser",
     "mfaResetDone": "Double authentification de {username} réinitialisée",
     "sessionsTitle": "Sessions ouvertes",

@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Browser revocato",
     "mfaReset": "Reimposta l'autenticazione a due fattori",
     "mfaResetConfirm": "Reimpostare l'autenticazione a due fattori di {username}, ad esempio dopo la perdita del telefono?",
-    "mfaResetWarning": "La sua app, i suoi codici di recupero e i suoi browser attendibili vengono rimossi. Se l'autenticazione a due fattori è richiesta, configurerà una nuova app al prossimo accesso.",
+    "mfaResetWarning": "La sua app, i suoi codici di recupero, i suoi browser attendibili e i suoi dispositivi mobili vengono rimossi, e le sue sessioni vengono chiuse. Se l'autenticazione a due fattori è richiesta, configurerà una nuova app al prossimo accesso.",
     "mfaResetButton": "Reimposta",
     "mfaResetDone": "Autenticazione a due fattori di {username} reimpostata",
     "sessionsTitle": "Sessioni aperte",
