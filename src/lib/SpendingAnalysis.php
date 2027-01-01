@@ -234,11 +234,17 @@ final class SpendingAnalysis {
     }
 
     /**
+     * Words of letters and digits long enough to be a reference (8 characters at least, 3
+     * digits at least): the SEPA mandate a bank adds to a direct debit
+     * (NNFR12ZZZ123456M98765), not a payee with a number (EDF-123456, LECLERC75, SPOTIFY*P12AB34).
+     */
+    private const REFERENCE = '/(?:^|[^\p{L}\d])\K(?=[\p{L}\d]*\p{L})(?=(?:\p{L}*\d){3})[\p{L}\d]{8,}/u';
+
+    /**
      * Key of the series of a transaction: its direction and its label without numbers
-     * (references, dates) nor references mixing letters and digits (the SEPA mandate a
-     * bank adds to a direct debit: NNFR12ZZZ123456M98765), as the detection of the
-     * recurring transactions groups them. A label made of such references only keeps
-     * their letters.
+     * (references, dates) nor references of letters and digits (see REFERENCE), as the
+     * detection of the recurring transactions groups them. A label made of such
+     * references only keeps their letters.
      *
      * @param string           $label  The label
      * @param float|int|string $amount The amount (its sign gives the direction)
@@ -246,7 +252,7 @@ final class SpendingAnalysis {
      */
     public static function seriesKey(string $label, float|int|string $amount): string
     {
-        $words = preg_replace('/\S*(?:\p{L}\S*\d|\d\S*\p{L})\S*/u', ' ', $label) ?? $label;
+        $words = preg_replace(self::REFERENCE, ' ', $label) ?? $label;
         $name = self::lettersOf($words);
         if ($name === '') {
             $name = self::lettersOf($label);
