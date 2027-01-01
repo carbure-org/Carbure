@@ -11,6 +11,7 @@
 
 namespace Carbure\Lib;
 
+use Closure;
 use Error;
 use Exception;
 
@@ -20,6 +21,12 @@ final class Woob {
      * Seconds of silence from woob before sending an SSE heartbeat
      */
     private const HEARTBEAT_INTERVAL = 15;
+
+    /** Seconds of silence after which woob may be waiting for the answer to a question */
+    private const QUESTION_SILENCE = 1;
+
+    /** Error of a call whose bank asked a code (SMS...) that nobody gave in time */
+    public const CODE_NOT_GIVEN = 'The code asked by the bank was not given';
 
     /**
      * Options of woob for each level of woob_logging (woob 3.7: -d, -v, -q, warnings by
@@ -530,7 +537,8 @@ final class Woob {
 
     /**
      * Whether a woob error is a validation in the bank app that woob waited for in vain:
-     * not done in time (AppValidationExpired: 10 minutes with creditmutuel) or cancelled.
+     * not done in time (AppValidationExpired: 10 minutes with creditmutuel) or cancelled,
+     * or a code asked by the bank that the user did not give (CODE_NOT_GIVEN).
      * Some modules (creditmutuel) start it even without a terminal, when the bank asks
      * it again despite a validation still valid for woob (#470).
      *
@@ -539,7 +547,7 @@ final class Woob {
      */
     public static function appValidationFailed(?string $error): bool
     {
-        return (bool)preg_match('/app validation has (expired|been cancelled)/i', (string)$error);
+        return (bool)preg_match('/app validation has (expired|been cancelled)|' . self::CODE_NOT_GIVEN . '/i', (string)$error);
     }
 
     /**
@@ -560,10 +568,11 @@ final class Woob {
      * @param callable|null $onMessage   Receives each message of woob (interactive mode)
      * @param callable|null $onDebug     Receives each line of the debug logs of woob (woob_debug)
      * @param callable|null $onCommand   Receives the system command run (shown in the sync log)
+     * @param Closure|null  $onQuestion  Answers the questions of the bank (interactive mode, see WoobDialog)
      * @return list<mixed>|null The transaction data or null if no data
      * @throws Exception If woob fails, or reports an error without returning data
      */
-    public static function getBankData(string $type, string $bankId, bool $interactive = false, ?callable $onMessage = null, ?callable $onDebug = null, ?callable $onCommand = null): ?array
+    public static function getBankData(string $type, string $bankId, bool $interactive = false, ?callable $onMessage = null, ?callable $onDebug = null, ?callable $onCommand = null, ?Closure $onQuestion = null): ?array
     {
         $command = self::buildCommand($type, $bankId);
         Logger::debug("Calling woob : $command");
@@ -573,7 +582,7 @@ final class Woob {
 
         $stderr = '';
         $stdout = self::executeWithHeartbeat($command, $stderr, true, $interactive ? $onMessage : null,
-            Config::value('woob_debug') ? $onDebug : null, $interactive);
+            Config::value('woob_debug') ? $onDebug : null, $interactive, $onQuestion);
         $data = self::parseOutput($type, $stdout);
         self::failOnEmptyWithError($data, $stderr, "woob returned no data");
 
@@ -590,10 +599,11 @@ final class Woob {
      * @param string|null   $backend     Only the accounts of this woob backend (-b), else of every one
      * @param bool          $interactive Allow woob to ask a two-factor authentication
      * @param callable|null $onMessage   Receives each message of woob (interactive mode)
+     * @param Closure|null  $onQuestion  Answers the questions of the bank (interactive mode, see WoobDialog)
      * @return list<array<mixed>> The accounts: id ("<account>@<backend>"), label, balance, currency...
      * @throws Exception If woob fails or returns nothing while reporting an error
      */
-    public static function listAccounts(?string $backend = null, bool $interactive = false, ?callable $onMessage = null): array
+    public static function listAccounts(?string $backend = null, bool $interactive = false, ?callable $onMessage = null, ?Closure $onQuestion = null): array
     {
         $woob_path = self::path();
         $only = $backend === null ? self::readableOnly() : ' -b ' . escapeshellarg($backend) . self::readableOnly($backend);
@@ -602,7 +612,7 @@ final class Woob {
 
         // Plain JSON request: no Server-Sent Events heartbeat in the output, unless streamed
         $stderr = '';
-        $stdout = self::executeWithHeartbeat($command, $stderr, $interactive, $interactive ? $onMessage : null, null, $interactive);
+        $stdout = self::executeWithHeartbeat($command, $stderr, $interactive, $interactive ? $onMessage : null, null, $interactive, $onQuestion);
         $accounts = self::parseOutput('accounts', $stdout);
         self::failOnEmptyWithError($accounts, $stderr, "woob returned no account");
 
@@ -622,11 +632,12 @@ final class Woob {
      * @param callable|null $onMessage   Receives each message of woob (interactive mode)
      * @param callable|null $onDebug     Receives each line of the debug logs of woob (woob_debug)
      * @param callable|null $onCommand   Receives the system command run (shown in the sync log)
+     * @param Closure|null  $onQuestion  Answers the questions of the bank (interactive mode, see WoobDialog)
      * @return array<mixed> The account as listed by woob: id, balance, currency (when the bank
      *               gives them)
      * @throws Exception If woob fails, or the account is not in the list
      */
-    public static function findAccount(string $bankId, bool $interactive = false, ?callable $onMessage = null, ?callable $onDebug = null, ?callable $onCommand = null): array
+    public static function findAccount(string $bankId, bool $interactive = false, ?callable $onMessage = null, ?callable $onDebug = null, ?callable $onCommand = null, ?Closure $onQuestion = null): array
     {
         $backend = substr((string)strrchr($bankId, '@'), 1);
         if (str_starts_with($bankId, '-') || !preg_match(self::BACKEND_NAME, $backend)) {
@@ -642,7 +653,7 @@ final class Woob {
 
         $stderr = '';
         $stdout = self::executeWithHeartbeat($command, $stderr, true, $interactive ? $onMessage : null,
-            Config::value('woob_debug') ? $onDebug : null, $interactive);
+            Config::value('woob_debug') ? $onDebug : null, $interactive, $onQuestion);
         $accounts = self::parseOutput('accounts', $stdout) ?? [];
         self::failOnEmptyWithError($accounts, $stderr, "woob returned no account");
 
@@ -1383,10 +1394,12 @@ final class Woob {
      * @param callable|null $onError   Receives each line of the error output
      * @param bool          $terminal  Give woob a pseudo-terminal as standard output: woob
      *                                 only starts a two-factor authentication on a terminal
+     * @param Closure|null  $onQuestion Answers the questions of the bank (see WoobDialog), none if null
      * @return string The stdout output of the command
-     * @throws Exception If the process fails to start or exits with a non-zero code
+     * @throws Exception If the process fails to start or exits with a non-zero code,
+     *                   or a question of the bank had no answer
      */
-    private static function executeWithHeartbeat(string $command, string &$stderr = '', bool $heartbeat = true, ?callable $onMessage = null, ?callable $onError = null, bool $terminal = false): string
+    private static function executeWithHeartbeat(string $command, string &$stderr = '', bool $heartbeat = true, ?callable $onMessage = null, ?callable $onError = null, bool $terminal = false, ?Closure $onQuestion = null): string
     {
         $descriptors = [
             0 => ['pipe', 'r'],
@@ -1400,43 +1413,54 @@ final class Woob {
             throw new Exception("Failed to start woob process");
         }
 
-        fclose($pipes[0]);
-
-        $output = self::readOutputs([1 => $pipes[1], 2 => $pipes[2]], $heartbeat, [1 => $onMessage, 2 => $onError]);
+        // Without anyone to answer, the input of woob is closed at once
+        $dialog = new WoobDialog($pipes[0], $terminal ? $onQuestion : null);
+        $output = self::readOutputs([1 => $pipes[1], 2 => $pipes[2]], $heartbeat, [1 => $onMessage, 2 => $onError], $dialog);
+        $dialog->close();
 
         // The terminal turns each "\n" into "\r\n" (a raw "\r" never appears in JSON)
         $stdout = $terminal ? str_replace("\r\n", "\n", $output[1]) : $output[1];
         $stderr = $output[2];
-        self::checkExitCode(proc_close($process), $stdout, $stderr);
+        $code = proc_close($process);
+        if ($dialog->isUnanswered()) {
+            throw new Exception(self::CODE_NOT_GIVEN);
+        }
+        self::checkExitCode($code, $stdout, $stderr);
 
         return $stdout;
     }
 
     /**
      * Read stdout and stderr of a process until both are closed, sending a heartbeat
-     * each time woob stays silent for HEARTBEAT_INTERVAL seconds.
+     * each time woob stays silent for HEARTBEAT_INTERVAL seconds, and answering its questions.
      *
      * @param array<int, resource>       $open      The pipes to read: 1 (stdout), 2 (stderr)
      * @param bool                       $heartbeat Send SSE heartbeats while waiting
      * @param array<int, callable|null>  $callbacks Receive the lines of each pipe (or null)
+     * @param WoobDialog                 $dialog    Answers the questions of woob
      * @return array<int, string> The output of each pipe: 1 (stdout), 2 (stderr)
      */
-    private static function readOutputs(array $open, bool $heartbeat, array $callbacks): array
+    private static function readOutputs(array $open, bool $heartbeat, array $callbacks, WoobDialog $dialog): array
     {
         $output = [1 => '', 2 => ''];
         $pending = [1 => '', 2 => ''];
+        $silence = 0;
 
         while (!empty($open)) {
             $read = array_values($open);
             $write = null;
             $except = null;
 
-            if (stream_select($read, $write, $except, self::HEARTBEAT_INTERVAL) === 0) {
-                if ($heartbeat) {
+            $wait = $dialog->isOpen() ? self::QUESTION_SILENCE : self::HEARTBEAT_INTERVAL;
+            if (stream_select($read, $write, $except, $wait) === 0) {
+                $silence = $dialog->answer($output, $pending) ? 0 : $silence + $wait;
+                if ($heartbeat && $silence >= self::HEARTBEAT_INTERVAL) {
                     Webservice::sendHeartbeat();
+                    $silence = 0;
                 }
                 continue;
             }
+            $silence = 0;
 
             // In the order of the pipes, as given back by stream_select()
             foreach ($open as $index => $pipe) {

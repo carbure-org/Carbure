@@ -869,6 +869,119 @@ class BankTest extends DatabaseTestCase
     }
 
     /**
+     * Synchronize an account of a bank that asks a code, the user answering (null: gives up) after
+     * 2 seconds; returns the SSE output. A callable runs instead at each second waited.
+     */
+    private function syncWithCode(string $account, string|callable|null $code, bool|string|null $questions = 'true'): string
+    {
+        $seconds = 0;
+        Bank::$sleep = function () use (&$seconds, $code) {
+            $seconds++;
+            $this->assertSame(1, preg_match('/^data: Bank question [^:]+: (.+)$/m', ob_get_contents(), $match));
+            $question = json_decode($match[1], true);
+            if (is_callable($code)) {
+                $code($question, $seconds);
+            } elseif ($seconds === 2) {
+                ob_start();
+                $this->assertSame('true', $this->callRoute('POST', '/bank/question', ['id' => $question['id'], 'code' => $code]));
+                ob_end_clean();
+            }
+        };
+        ob_start();
+        try {
+            Bank::getSync(null, $account, 'true', $questions);
+        } finally {
+            $output = ob_get_clean();
+            Bank::$sleep = null;
+        }
+        $this->assertSame([], glob(sys_get_temp_dir() . '/carbure-bank-*'), 'No code left on the disk');
+        return $output;
+    }
+
+    public function testTheCodeAskedByABankIsGivenByTheUser()
+    {
+        $this->loginAs(self::ADMIN);
+        foreach (['otp' => ['Saisissez le code reçu par SMS', false], 'otpmasked' => ['Code du boîtier', true]] as $bank => [$text, $hidden]) {
+            Bank::create('DEMO0000001', $bank);
+            $output = $this->syncWithCode("DEMO0000001@$bank", ' 123456 ');
+            $this->assertSame(1, preg_match("/^data: Bank question DEMO0000001@$bank: (.+)$/m", $output, $match));
+            $question = json_decode($match[1], true);
+            $this->assertSame([$text, $hidden, 300], [$question['text'], $question['hidden'], $question['timeout']]);
+            $this->assertStringContainsString('(history): 3 received', $output);
+            $this->assertStringContainsString('Synchronization complete', $output);
+            $this->assertStringNotContainsString('123456', $output);
+        }
+    }
+
+    public function testAWrongCodeOrNoneFailsTheSynchronization()
+    {
+        $this->loginAs(self::ADMIN);
+        Bank::create('DEMO0000001', 'otp');
+        // Refused by the bank; woob asks to configure the bank again: no
+        $output = $this->syncWithCode('DEMO0000001@otp', '000000');
+        $this->assertStringContainsString('Error syncing DEMO0000001@otp: Error while calling woob (exit code: 1): Error(otp): Code incorrect', $output);
+        $this->assertStringNotContainsString('Reconfigured', $output);
+        // The user gives up, or never answers
+        $given = 'Error syncing DEMO0000001@otp: ' . Woob::CODE_NOT_GIVEN;
+        $this->assertStringContainsString($given, $this->syncWithCode('DEMO0000001@otp', null));
+        $waited = 0;
+        $output = $this->syncWithCode('DEMO0000001@otp', function ($question, $seconds) use (&$waited) {
+            $waited = $seconds;
+        });
+        $this->assertStringContainsString($given, $output);
+        $this->assertSame(300, $waited);
+        $this->assertTrue(Woob::needsTwoFactor(Woob::CODE_NOT_GIVEN));
+        // A client that cannot answer: no question, the synchronization fails at once
+        $output = $this->syncWithCode('DEMO0000001@otp', fn() => $this->fail('Waited'), null);
+        $this->assertStringNotContainsString('Bank question', $output);
+        $this->assertStringContainsString('Error syncing DEMO0000001@otp', $output);
+    }
+
+    public function testAQuestionIsAnsweredOnceByItsUserOnly()
+    {
+        $this->loginAs(self::ADMIN);
+        Bank::create('DEMO0000001', 'otp');
+        $refused = function (string $id, ?string $code): array {
+            try {
+                Bank::answerQuestion($id, $code);
+            } catch (ApiError $e) {
+                return [$e->getCode(), $e->getErrorCode()];
+            }
+            return [];
+        };
+        $output = $this->syncWithCode('DEMO0000001@otp', function ($question) use ($refused) {
+            foreach (['', "12\n34", str_repeat('1', 101)] as $code) {
+                $this->assertSame([400, 'bank_code_invalid'], $refused($question['id'], $code));
+            }
+            $this->assertSame([404, 'bank_question_not_found'], $refused(str_repeat('0', 32), '123456'));
+            $this->assertSame([404, 'bank_question_not_found'], $refused('../' . $question['id'], '123456'));
+            $this->loginAs(self::USER);
+            $this->assertSame([404, 'bank_question_not_found'], $refused($question['id'], '123456'));
+            $this->loginAs(self::ADMIN);
+            $this->assertSame([], $refused($question['id'], '123456'));
+            $this->assertSame([404, 'bank_question_not_found'], $refused($question['id'], '654321'));
+        });
+        $this->assertStringContainsString('Synchronization complete', $output);
+    }
+
+    public function testDiscoverInteractiveAsksTheCode()
+    {
+        $this->loginAs(self::ADMIN);
+        Bank::$sleep = function () {
+            preg_match('/^data: Bank question otp: (.+)$/m', ob_get_contents(), $match);
+            Bank::answerQuestion(json_decode($match[1], true)['id'], '123456');
+        };
+        ob_start();
+        try {
+            Bank::discoverInteractive('otp', 'true');
+        } finally {
+            $output = ob_get_clean();
+            Bank::$sleep = null;
+        }
+        $this->assertStringContainsString('data: Accounts [{"bankId":"DEMO0000001@otp"', $output);
+    }
+
+    /**
      * Run the synchronization of one account for the scheduler (sync token), with the
      * waits replaced: returns the SSE output and the number of seconds waited.
      */

@@ -452,8 +452,56 @@ test('sync: a validation in the bank app not done in time asks a strong authenti
     assert.ok(needsTwoFactor('Error(cm): You have to run bank in interactive mode to perform a two-factor authentication'));
     assert.ok(needsTwoFactor('woob returned no account: Error(creditmutuel): The app validation has expired'));
     assert.ok(needsTwoFactor('Error(cm): The app validation has been cancelled'));
+    assert.ok(needsTwoFactor('The code asked by the bank was not given'));
     assert.ok(!needsTwoFactor('Error(bnp): BrowserIncorrectPassword'));
     assert.ok(!needsTwoFactor(null));
+});
+
+test('sync: the code asked by the bank is given to it, or the user gives up (#703)', async () => {
+    const { createSyncModule, parseBankQuestion } = await import('../../portal/modules/syncModule.js');
+    assert.equal(parseBankQuestion('Bank message 1@cm: Code'), null);
+    assert.equal(parseBankQuestion('Bank question 1@cm: {broken}'), null);
+    const sent = [];
+    const toasts = [];
+    let refuse = false;
+    const during = [];
+    const api = {
+        answerBankQuestion: async (id, code) => {
+            sent.push([id, code]);
+            if (refuse) {
+                throw new Error('The bank does not wait for this code any more');
+            }
+        },
+        syncBanks: async (onMessage, account, interactive) => {
+            assert.equal(interactive, true);
+            onMessage('Syncing 1@cm (accounts)...');
+            onMessage('Bank question 1@cm: {"id":"ab12","text":"Code reçu par SMS","hidden":false}');
+            during.push(context.bankQuestion.id, context.syncLog.at(-1));
+            await context.answerBankQuestion();
+            assert.deepEqual(sent, [], 'No code typed yet');
+            context.bankCode = ' 123456 ';
+            await context.answerBankQuestion();
+            during.push(context.bankQuestion, context.bankCode);
+            onMessage('Synchronization complete');
+        }
+    };
+    const module = createSyncModule(() => api);
+    const context = {
+        ...module.data(), $nextTick: () => {}, loadPeriods: () => {}, showToast: message => toasts.push(message), apiErrorText: error => error.message, syncErrors: []
+    };
+    for (const [name, method] of Object.entries(module.methods)) {
+        context[name] = method.bind(context);
+    }
+    await context.startSync('1@cm', true);
+    assert.deepEqual(during, ['ab12', 'Bank message 1@cm: Code reçu par SMS', null, '']);
+    assert.deepEqual(sent, [['ab12', '123456']]);
+    assert.equal(context.syncStatus, 'success');
+
+    // Gives up; refused (too late): told, the field stays until the synchronization goes on
+    context.askBankQuestion({ id: 'cd34', text: 'Code', hidden: false });
+    refuse = true;
+    await context.answerBankQuestion(true);
+    assert.deepEqual([sent.at(-1), toasts.length, context.bankQuestion.id], [['cd34', null], 1, 'cd34']);
 });
 
 test('sync: the debug logs of woob are not steps nor transactions', async () => {
@@ -544,7 +592,7 @@ test('accounts: a bank asking a strong authentication is listed again interactiv
         discoverBankAccounts: async () => {
             throw new Error('Error while calling woob (exit code: 1): Error(cm): You have to run bank in interactive mode to perform a two-factor authentication');
         },
-        discoverBankAccountsInteractive: async (backend, onMessage, signal) => {
+        discoverBankAccountsInteractive: async (backend, onMessage, onQuestion, signal) => {
             assert.equal(backend, 'cm');
             assert.ok(signal instanceof AbortSignal);
             onMessage('Validez dans votre application');
@@ -570,7 +618,7 @@ test('accounts: a bank asking a strong authentication is listed again interactiv
 test('accounts: closing the modal stops woob waiting for the approval of the bank', async () => {
     let signal = null;
     const context = await accountsContext({
-        discoverBankAccountsInteractive: (backend, onMessage, abort) => new Promise((resolve, reject) => {
+        discoverBankAccountsInteractive: (backend, onMessage, onQuestion, abort) => new Promise((resolve, reject) => {
             signal = abort;
             abort.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
         }),

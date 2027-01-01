@@ -628,12 +628,13 @@ export function createAccountsModule(getApiService) {
                 } finally {
                     this.discovering = false;
                     this.discoverAbort = null;
+                    this.bankQuestion = null;
                 }
             },
 
             /**
              * Accounts of a bank that asks a two-factor authentication: woob waits for the
-             * approval in the bank app, its messages are shown in the modal
+             * approval in the bank app or the code it sent, its messages are shown in the modal
              * @param {string} backend - woob backend (bank connection)
              * @returns {Promise<Array>} Accounts found by woob
              */
@@ -642,7 +643,8 @@ export function createAccountsModule(getApiService) {
                 this.discoverAbort = new AbortController();
                 return getApiService().discoverBankAccountsInteractive(backend, message => {
                     this.discoverMessage = message;
-                }, this.discoverAbort.signal);
+                    this.bankQuestion = null;
+                }, question => this.askBankQuestion(question), this.discoverAbort.signal);
             },
 
             /**

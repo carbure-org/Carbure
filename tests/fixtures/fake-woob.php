@@ -35,6 +35,10 @@
  *                          like woob after waiting for it (creditmutuel, #470)
  * - account "2fa@bank"   : asks a two-factor authentication, only possible when the output
  *                          is a terminal (like woob); otherwise fails with code 1
+ * - bank "otp" (bank list -b otp): on a terminal, asks the code received by SMS like woob
+ *                          (BrowserQuestion: no end of line, answer on the standard input);
+ *                          123456 is right, any other one is refused. "otpmasked": the same,
+ *                          asked on the error output like woob for a hidden answer
  * - other accounts       : one JSON array of transactions per line, like woob -f json
  * - with --debug          : the bank commands also write debug logs on stderr, like woob
  *
@@ -246,6 +250,29 @@ if (($argv[1] ?? '') === 'bank' && $type === 'list') {
         // carbure-fake-woob-validated (30 s at most), as woob waits for the bank app
         for ($i = 0; is_file(fake_woob_file('2fa-wait')) && !is_file(fake_woob_file('validated')) && $i < 300; $i++) {
             usleep(100000);
+        }
+    }
+    // A bank that asks a code (#703): woob writes the question without an end of line, and its
+    // data just after it
+    if (in_array($backend, ['otp', 'otpmasked'], true)) {
+        if (!stream_isatty(STDOUT)) {
+            fwrite(STDERR, "Error($backend): You have to run bank in interactive mode to perform a two-factor authentication\n");
+            exit(1);
+        }
+        fwrite($backend === 'otp' ? STDOUT : STDERR, $backend === 'otp' ? "[code] Saisissez le code\nreçu par SMS: " : "[code] Code du boîtier (hidden input): ");
+        $code = fgets(STDIN);
+        if ($code === false) {
+            fwrite(STDERR, "EOFError\n");
+            exit(1);
+        }
+        if (trim($code) !== '123456') {
+            fwrite(STDERR, "Error($backend): Code incorrect\n");
+            echo 'Do you want to reconfigure this backend? (Y/n): ';
+            $answer = fgets(STDIN);
+            if ($answer !== "n\n") {
+                fwrite(STDERR, $answer === false ? "EOFError\n" : "Reconfigured\n");
+            }
+            exit(1);
         }
     }
     if ($backend === 'forbidden') {

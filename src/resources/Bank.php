@@ -13,6 +13,7 @@ namespace Carbure\Resources;
 
 use Carbure\Lib\ApiError;
 use Carbure\Lib\ApiRoute;
+use Carbure\Lib\BankQuestion;
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
 use Carbure\Lib\Jwt;
@@ -33,6 +34,12 @@ final class Bank {
 
     /** Pause of the waits between two attempts, in seconds (null: sleep(); replaced by the tests) */
     public static ?Closure $sleep = null;
+
+    /** Seconds the user has to give the code asked by the bank */
+    private const ANSWER_TIMEOUT = 300;
+
+    /** The user who answers the questions of the bank during this request (?questions=true), null for none */
+    private static ?int $answering = null;
 
     /** bank_name of a manual account: not a woob backend, never synchronized, its transactions
      *  are entered by hand (a bank woob does not support, cash) */
@@ -805,12 +812,16 @@ final class Bank {
      * <JSON list>" (same format as GET /bank/discover) or "Discovery failed: <cause>" (also
      * "synchronization in progress": never while a synchronization runs woob).
      *
+     * With questions=true, a code asked by the bank (SMS...) is sent as "Bank question
+     * <backend>: <JSON>" (see ask()), to answer with POST /bank/question.
+     *
      * @param string $backend Name of the woob backend (bank connection)
+     * @param bool|string|null $questions "true": the client can answer the questions of the bank
      * @return void
      * @throws Error If the backend name is invalid (400)
      */
     #[ApiRoute('/bank/discover/interactive', method: 'GET', stream: true, admin: true)]
-    public static function discoverInteractive(string $backend): void
+    public static function discoverInteractive(string $backend, bool|string|null $questions = null): void
     {
         if (!preg_match(Woob::BACKEND_NAME, $backend)) {
             throw new ApiError("Invalid bank name (lowercase letters, digits, - and _)", 400, 'bank_name_invalid');
@@ -823,13 +834,16 @@ final class Bank {
             Webservice::sendProgress("Discovery failed: synchronization in progress");
             return;
         }
+        self::$answering = self::answeringUser(true, $questions);
         try {
-            $accounts = Woob::listAccounts($backend, true, fn(string $message) => Webservice::sendProgress("Bank message $backend: $message"));
+            $accounts = Woob::listAccounts($backend, true, fn(string $message) => Webservice::sendProgress("Bank message $backend: $message"),
+                self::answers($backend));
             Webservice::sendProgress("Accounts " . json_encode(self::discovered($accounts), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
         } catch (Exception $e) {
             Logger::error("Discovery of the accounts of $backend failed: " . $e->getMessage());
             Webservice::sendProgress("Discovery failed: " . $e->getMessage());
         } finally {
+            self::$answering = null;
             Db::query("SELECT RELEASE_LOCK('bank_sync')");
         }
     }
@@ -953,7 +967,9 @@ final class Bank {
      *
      * In interactive mode (a user in the portal, one account), woob may start a
      * two-factor authentication: its messages ("validate in your bank app") are sent
-     * as "Bank message <account>: <message>" while it waits for the validation.
+     * as "Bank message <account>: <message>" while it waits for the validation. With
+     * questions=true, a code asked by the bank (SMS...) is sent as "Bank question <account>:
+     * <JSON>" (see ask()), to answer with POST /bank/question.
      *
      * With woob_debug enabled, an administrator also receives the debug logs of woob
      * (error output) as "Woob debug <account>: <line>", to diagnose a failing bank.
@@ -972,11 +988,13 @@ final class Bank {
      * @param string|null $account     Synchronize only this account (account_number@bank_name)
      * @param bool|string|null $interactive "true": allow a two-factor authentication (needs
      *                                      $account); parsed as a boolean ("false" is false)
+     * @param bool|string|null $questions "true": the client can answer the questions of the bank
+     *                                    (interactive mode)
      * @return void
      * @throws Error If unauthorized, the account is not followed or the interactive mode not allowed
      */
     #[ApiRoute('/bank/sync', method: 'GET', public: true, stream: true)]
-    public static function getSync(?string $token = null, ?string $account = null, bool|string|null $interactive = null): void
+    public static function getSync(?string $token = null, ?string $account = null, bool|string|null $interactive = null, bool|string|null $questions = null): void
     {
         $user = self::checkSyncAccess($token);
 
@@ -1003,6 +1021,8 @@ final class Bank {
         }
 
         try {
+            self::$answering = self::answeringUser($interactive, $questions);
+
             // At least one account synchronized: the transactions may need categories
             $synced = false;
 
@@ -1013,6 +1033,7 @@ final class Bank {
 
             self::finishSync($synced);
         } finally {
+            self::$answering = null;
             Db::query("SELECT RELEASE_LOCK('bank_sync')");
         }
     }
@@ -1533,11 +1554,12 @@ final class Bank {
 
     /**
      * Callbacks of a woob call during a synchronization, sent in the progress: the messages
-     * of the bank, the debug logs of woob (only when asked) and the command run.
+     * of the bank, the debug logs of woob (only when asked), the command run and the answers to
+     * the questions of the bank (only when the client can give them).
      *
      * @param string $bankId The bank id (account_number@bank_name)
      * @param bool   $debug  Send the debug logs of woob in the progress
-     * @return array{0: callable, 1: callable|null, 2: callable} onMessage, onDebug, onCommand
+     * @return array{0: callable, 1: callable|null, 2: callable, 3: Closure|null} onMessage, onDebug, onCommand, onQuestion
      */
     private static function woobCallbacks(string $bankId, bool $debug): array
     {
@@ -1545,6 +1567,81 @@ final class Bank {
             fn($message) => Webservice::sendProgress("Bank message $bankId: $message"),
             $debug ? fn($line) => Webservice::sendProgress("Woob debug $bankId: $line") : null,
             fn($command) => Webservice::sendProgress("Woob command $bankId: $command"),
+            self::answers($bankId),
         ];
+    }
+
+    /**
+     * The user who answers the questions of the bank during this request.
+     *
+     * @param bool             $interactive Interactive mode
+     * @param bool|string|null $questions   "true": the client can answer them
+     * @return int|null The authenticated user, null for none
+     */
+    private static function answeringUser(bool $interactive, bool|string|null $questions): ?int
+    {
+        return $interactive && filter_var($questions, FILTER_VALIDATE_BOOLEAN) ? (int)Jwt::getUserIdFromToken() : null;
+    }
+
+    /**
+     * What answers the questions of a bank during this request.
+     *
+     * @param string $name The account or the bank connection, named in the question
+     * @return Closure|null Null when the client cannot answer
+     */
+    private static function answers(string $name): ?Closure
+    {
+        $userId = self::$answering;
+        return $userId === null ? null : fn(string $text, bool $hidden): ?string => self::ask($userId, $name, $text, $hidden);
+    }
+
+    /**
+     * Ask the user the code the bank waits for, and wait for it (ANSWER_TIMEOUT seconds at
+     * most): sent in the progress as "Bank question <name>: {id, text, hidden, timeout}".
+     *
+     * @param int    $userId The user who synchronizes
+     * @param string $name   The account or the bank connection
+     * @param string $text   The question of the bank ("Code received by SMS")
+     * @param bool   $hidden The code must not be shown while it is typed
+     * @return string|null The code, null if the user gave up or did not answer in time
+     */
+    private static function ask(int $userId, string $name, string $text, bool $hidden): ?string
+    {
+        $id = BankQuestion::open($userId);
+        try {
+            Webservice::sendProgress("Bank question $name: " . json_encode(['id' => $id, 'text' => $text, 'hidden' => $hidden,
+                'timeout' => self::ANSWER_TIMEOUT], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+            $sleep = self::$sleep ?? fn(int $s) => sleep($s);
+            for ($i = 1; $i <= self::ANSWER_TIMEOUT; $i++) {
+                $sleep(1);
+                $answer = BankQuestion::answerOf($id);
+                if ($answer !== null) {
+                    return $answer['code'];
+                }
+                if ($i % 5 === 0) {
+                    Webservice::sendHeartbeat();
+                }
+            }
+            return null;
+        } finally {
+            BankQuestion::close($id);
+        }
+    }
+
+    /**
+     * Answer the question of a bank received during an interactive synchronization, or an
+     * interactive listing of accounts, of the same user: the code received by SMS...
+     *
+     * @param string      $id   The id of the question
+     * @param string|null $code The code; null to give up (the synchronization fails at once)
+     * @return bool True once given
+     * @throws Error 400 If the code is invalid; 404 if the bank does not wait for it (any more)
+     */
+    #[ApiRoute('/bank/question', method: 'POST', changes: [])]
+    public static function answerQuestion(string $id, ?string $code = null): bool
+    {
+        User::requireWriter();
+        BankQuestion::answer($id, (int)Jwt::getUserIdFromToken(), $code);
+        return true;
     }
 }

@@ -203,7 +203,7 @@ test('syncBanks asks the interactive mode for one account only', async () => {
 
     await api.syncBanks(() => {}, '1@bnp', true);
     await api.syncBanks(() => {}, null, true);
-    assert.equal(calls[0].url, `${BASE}/bank/sync?account=1%40bnp&interactive=true`);
+    assert.equal(calls[0].url, `${BASE}/bank/sync?account=1%40bnp&interactive=true&questions=true`);
     assert.equal(calls[1].url, `${BASE}/bank/sync`);
 });
 
@@ -224,12 +224,15 @@ test('the accounts of one bank connection are asked to woob with its name', asyn
 
 test('the accounts of a bank asking a strong authentication: its messages, then the accounts', async () => {
     const stream = 'data: Bank message cm: Validez dans votre application\n\n: heartbeat\n\n'
+        + 'data: Bank question cm: {"id":"ab12","text":"Code reçu par SMS","hidden":false,"timeout":300}\n\n'
         + 'data: Accounts [{"bankId":"1@cm","label":"Compte chèques"}]\n\n';
     const calls = mockFetch(() => new Response(new Blob([stream]).stream(), { status: 200 }));
     const messages = [];
 
-    const accounts = await createApiService(BASE, 't').discoverBankAccountsInteractive('cm', message => messages.push(message));
-    assert.equal(calls[0].url, `${BASE}/bank/discover/interactive?backend=cm`);
+    const questions = [];
+    const accounts = await createApiService(BASE, 't').discoverBankAccountsInteractive('cm', message => messages.push(message), question => questions.push(question));
+    assert.equal(calls[0].url, `${BASE}/bank/discover/interactive?backend=cm&questions=true`);
+    assert.deepEqual(questions, [{ name: 'cm', id: 'ab12', text: 'Code reçu par SMS', hidden: false }]);
     assert.deepEqual(messages, ['Validez dans votre application']);
     assert.deepEqual(accounts, [{ bankId: '1@cm', label: 'Compte chèques' }]);
 });
