@@ -84,6 +84,20 @@ class RecurringTest extends DatabaseTestCase
         $this->assertCount(1, $this->month());
     }
 
+    public function testEverySeriesGivesTheKeyOfItsTransactions()
+    {
+        // The series_key of GET /transaction/search (#736): detected, saved on a label; none for a text
+        $this->edf();
+        $this->assertSame('-PRLV SEPA EDF', $this->month()['PRLV SEPA EDF 123']['key']);
+        $this->assertSame($this->month()['PRLV SEPA EDF 123']['key'], Transaction::search('EDF')[0]['series_key']);
+
+        Recurring::create('Électricité', 'prlv sepa edf 1', 'debit', '2026-09-05');
+        $this->assertSame('-PRLV SEPA EDF', $this->month()['Électricité']['key']);
+
+        Recurring::create('Ravalement', 'SYNDIC', 'debit', '2026-10-25', 'contains', 'once', amount: 1200);
+        $this->assertNull($this->month()['Ravalement']['key']);
+    }
+
     public function testAQuarterlySeriesAddedByHandIsExpectedInItsMonthsOnly()
     {
         $this->transaction('2026-07-10', "CB L\\'EAU DU LAC", -90, 3);

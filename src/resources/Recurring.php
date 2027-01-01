@@ -223,7 +223,21 @@ final class Recurring {
             'id' => $saved['id'],
             'frequency' => $saved['frequency'],
             'source' => 'saved',
+            'key' => self::keyOf($saved),
         ];
+    }
+
+    /**
+     * Key of a saved series, as SpendingAnalysis::seriesKey() gives it to its transactions
+     * (series_key of GET /transaction/search).
+     *
+     * @param array<string, mixed> $saved The series
+     * @return string|null The key; null for a series found by a text contained in the label
+     */
+    private static function keyOf(array $saved): ?string
+    {
+        $key = $saved['match'] === 'contains' ? '' : RecurringInput::key($saved['pattern'], $saved['direction']);
+        return $key === '' ? null : $key;
     }
 
     /**

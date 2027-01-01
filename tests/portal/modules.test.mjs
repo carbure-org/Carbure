@@ -269,6 +269,29 @@ test('recurring transactions: ids, filter and expected series', () => {
     assert.equal(transactions.computed.recurringTotal.call({ recurringCalendar }), 2236.51);
 });
 
+test('recurring transactions: a search result of another month in a series of the month (#736)', () => {
+    const recurring = [
+        { label: 'PRLV LOYER AGENCE', key: '-PRLV LOYER AGENCE', ids: [3], status: 'received' },
+        // Answer of a server without the key: only its ids count
+        { label: 'VIR SALAIRE ACME', ids: [1], status: 'received' },
+    ];
+    const context = { recurring };
+    context.recurringIds = transactions.computed.recurringIds.call(context);
+    context.recurringKeys = transactions.computed.recurringKeys.call(context);
+    assert.deepEqual([...context.recurringKeys], ['-PRLV LOYER AGENCE']);
+    const isRecurring = transactions.methods.isRecurring.bind(context);
+
+    // Of the month, by its id
+    assert.equal(isRecurring({ id: 3 }), true);
+    assert.equal(isRecurring({ id: 1 }), true);
+    // Found by a search in another month: by the key of its series
+    assert.equal(isRecurring({ id: 40, series_key: '-PRLV LOYER AGENCE' }), true);
+    // Another series, a part of a split transaction (no key), a row of the month list (no key)
+    assert.equal(isRecurring({ id: 41, series_key: '-CB SUPERMARCHE CASINO' }), false);
+    assert.equal(isRecurring({ id: 42, series_key: null }), false);
+    assert.equal(isRecurring({ id: 2 }), false);
+});
+
 test('recurring transactions: their bar folded by default, unfolded remembered, folded without its filter (#465)', () => {
     const stored = {};
     globalThis.localStorage = { getItem: key => stored[key] ?? null, setItem: (key, value) => { stored[key] = value; } };

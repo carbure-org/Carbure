@@ -2,6 +2,7 @@
 
 use Carbure\Lib\ApiError;
 use Carbure\Lib\Config;
+use Carbure\Lib\SpendingAnalysis;
 use Carbure\Resources\Transaction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -225,6 +226,24 @@ class TransactionTest extends TestCase
         $this->assertNull($netflix['date']);
 
         $this->assertSame([-400.0, 400.0], [$debit['amount'], $credit['amount']]);
+    }
+
+    public function testRecurringWhenTheBankAddsAReference()
+    {
+        // The bank adds the SEPA mandate to the label from August: still the same series (#736)
+        $rows = $this->recurringRows([
+            ['PRLV EXEMPLE SA 111 MENM3840 IMPOT', -260, 16, [4, 3, 2]],
+            ['PRLV EXEMPLE SA 111 MENM3840 IMPOT NNFR46ZZZ005002M3840 ;FR46ZZZ005002', -260, 17, [1, 0]],
+        ]);
+
+        $series = Transaction::findRecurring($rows, '2026-10-01');
+
+        $this->assertCount(1, $series);
+        $this->assertSame(5, $series[0]['months']);
+        $this->assertSame('received', $series[0]['status']);
+        // Its key: the series_key of the transactions found by GET /transaction/search
+        $this->assertSame('-PRLV EXEMPLE SA IMPOT', $series[0]['key']);
+        $this->assertSame($series[0]['key'], SpendingAnalysis::seriesKey($rows[0]['label'], $rows[0]['amount']));
     }
 
     public function testRecurringAroundTheEndOfTheMonth()

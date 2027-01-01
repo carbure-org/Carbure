@@ -234,8 +234,17 @@ final class SpendingAnalysis {
     }
 
     /**
+     * Words of letters and digits long enough to be a reference (8 characters at least, 3
+     * digits at least): the SEPA mandate a bank adds to a direct debit
+     * (NNFR12ZZZ123456M98765), not a payee with a number (EDF-123456, LECLERC75, SPOTIFY*P12AB34).
+     */
+    private const REFERENCE = '/(?:^|[^\p{L}\d])\K(?=[\p{L}\d]*\p{L})(?=(?:\p{L}*\d){3})[\p{L}\d]{8,}/u';
+
+    /**
      * Key of the series of a transaction: its direction and its label without numbers
-     * (references, dates), as the detection of the recurring transactions groups them.
+     * (references, dates) nor references of letters and digits (see REFERENCE), as the
+     * detection of the recurring transactions groups them. A label made of such
+     * references only keeps their letters.
      *
      * @param string           $label  The label
      * @param float|int|string $amount The amount (its sign gives the direction)
@@ -243,8 +252,23 @@ final class SpendingAnalysis {
      */
     public static function seriesKey(string $label, float|int|string $amount): string
     {
-        $name = trim(preg_replace('/[^\p{L}]+/u', ' ', preg_replace('/\d+/', '', $label) ?? '') ?? '');
+        $words = preg_replace(self::REFERENCE, ' ', $label) ?? $label;
+        $name = self::lettersOf($words);
+        if ($name === '') {
+            $name = self::lettersOf($label);
+        }
         return $name === '' ? '' : ((float)$amount < 0 ? '-' : '+') . $name;
+    }
+
+    /**
+     * Words of a label without its numbers (see seriesKey()).
+     *
+     * @param string $label The label
+     * @return string Its letters, words separated by one space
+     */
+    private static function lettersOf(string $label): string
+    {
+        return trim(preg_replace('/[^\p{L}]+/u', ' ', preg_replace('/\d+/', '', $label) ?? '') ?? '');
     }
 
     /**

@@ -196,6 +196,34 @@ class SpendingAnalysisTest extends TestCase
         $this->assertSame('-CB NETFLIX COM', SpendingAnalysis::seriesKey('CB NETFLIX.COM 12', -13.49));
         $this->assertSame('+VIR SALAIRE ACME', SpendingAnalysis::seriesKey('VIR SALAIRE ACME 03/2026', '2500.00'));
         $this->assertSame('', SpendingAnalysis::seriesKey('123 456', -5));
+        // References mixing letters and digits are left out: the SEPA mandate a bank adds (#736)
+        $before = 'EXEMPLE SA PRELEVEMENT 840031 111 MENM384007 ABONNEMENT';
+        $after = $before . ' NNFR46ZZZ005002M3840 ;FR46ZZZ005002 ;1E0670000M3840';
+        $this->assertSame('-EXEMPLE SA PRELEVEMENT ABONNEMENT', SpendingAnalysis::seriesKey($before, -260));
+        $this->assertSame(SpendingAnalysis::seriesKey($before, -260), SpendingAnalysis::seriesKey($after, -69));
+        $this->assertSame(
+            '-DIRECTION GENERALE DES FINANCES PRéLèVEMENT SOLDE IMPOT REVENUS N DE FACTURE',
+            SpendingAnalysis::seriesKey('DIRECTION GENERALE DES FINANCES PRéLèVEMENT SOLDE IMPOT REVENUS 2025 N DE FACTURE 2684003 '
+                . 'NNFR46ZZZ0050021A17C4G555618PAS2A26;FR46ZZZ005002 ;280670000BBR2684003 084003 03', -265)
+        );
+        // The payee is kept when the bank sticks a number to it: different series keep different keys
+        $kept = [
+            'PRLV EDF-123456' => '-PRLV EDF',
+            'PRLV SFR-987654' => '-PRLV SFR',
+            'VIR LOYER-10/2026' => '-VIR LOYER',
+            'CB SPOTIFY*P12AB34' => '-CB SPOTIFY PAB',
+            'CB LECLERC75' => '-CB LECLERC',
+            'PRLV SEPA EDF MDT/1234' => '-PRLV SEPA EDF MDT',
+            // Short or with few digits: not a reference
+            'PRéLèVEMENT IMPOT 2A26' => '-PRéLèVEMENT IMPOT A',
+            'CB FNAC PARIS12EME' => '-CB FNAC PARISEME',
+            'TF1' => '-TF',
+        ];
+        foreach ($kept as $label => $key) {
+            $this->assertSame($key, SpendingAnalysis::seriesKey($label, -10), $label);
+        }
+        // A label made of references only keeps their letters
+        $this->assertSame('+NNFRZZZM', SpendingAnalysis::seriesKey('NNFR46ZZZ005002M3840', 5));
     }
 
     public function testRecurringWithThePriceIncrease()
