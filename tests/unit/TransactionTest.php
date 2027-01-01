@@ -22,6 +22,23 @@ class TransactionTest extends TestCase
         $this->assertSame('PRLV SEPA EDF ECH/010126 ', Transaction::cleanLabel('PRLV SEPA EDF ECH/010126 MDT/123'));
     }
 
+    /**
+     * The reference that Boursorama changes at each synchronization is removed by the sample
+     * configuration: the label, thus the UUID, stays the same (#605).
+     */
+    public function testSampleConfigurationKeepsTheLabelOfALoanInstalmentStable()
+    {
+        $rules = Config::get('regex_label');
+        $sample = parse_ini_file(__DIR__ . '/../../conf/prod.sample.ini');
+        try {
+            Config::set('regex_label', $sample['regex_label']);
+            $this->assertSame('ECH PRET:1234567890', Transaction::cleanLabel('ECH PRET:1234567890, +KX1X2X3X4'));
+            $this->assertSame('ECH PRET:1234567890', Transaction::cleanLabel('ECH PRET:1234567890, SCT98765'));
+        } finally {
+            Config::set('regex_label', $rules);
+        }
+    }
+
     public function testLabelOfWoobWhenRawIsEmpty()
     {
         // Module filling label but not raw (banquepopulaire, #328): same UUID as with raw
