@@ -9,8 +9,8 @@ const I18N_GLOBALS = ['t', 'currentLocale', 'intlLocale', 'setLocale', 'loadLoca
     'serverVersion', 'serverDemo', 'serverCurrency'];
 
 export default [
-    // Third-party libraries, served as they are published
-    { ignores: ['portal/vendor/**', 'swagger/vendor/**', 'tests/e2e/node_modules/**', 'tests/e2e/playwright-report/**', 'tests/e2e/test-results/**', 'tools/eslint/node_modules/**'] },
+    // Third-party libraries, served as they are published, and the generated render functions
+    { ignores: ['portal/vendor/**', 'portal/templates.js', 'swagger/vendor/**', 'tests/e2e/node_modules/**', 'tests/e2e/playwright-report/**', 'tests/e2e/test-results/**', 'tools/eslint/node_modules/**'] },
 
     js.configs.recommended,
 

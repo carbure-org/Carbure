@@ -94,6 +94,11 @@ jobs:
           npm ci --prefix tools/eslint --no-audit --no-fund
           npm run --prefix tools/eslint lint
 
+      - name: Compiled templates of the portal up to date
+        run: |
+          npm ci --prefix tools/templates --no-audit --no-fund
+          npm run --prefix tools/templates check
+
       - name: Portal unit tests
         run: node --test 'tests/portal/*.test.mjs'
 

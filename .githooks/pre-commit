@@ -50,13 +50,22 @@ for file in $(echo "$files" | grep -E '^portal/.*\.js$'); do
 done
 
 # ESLint on the staged JavaScript of the portal and of its tests (see tools/eslint)
-js=$(echo "$files" | grep -E '^(portal|tests/portal|tests/e2e)/.*\.m?js$' | grep -v '^portal/vendor/')
+js=$(echo "$files" | grep -E '^(portal|tests/portal|tests/e2e)/.*\.m?js$' | grep -vE '^portal/(vendor/|templates\.js$)')
 if [ -n "$js" ]; then
     if [ -x tools/eslint/node_modules/.bin/eslint ]; then
         # shellcheck disable=SC2086
         tools/eslint/node_modules/.bin/eslint -c tools/eslint/eslint.config.mjs $js || status=1
     else
         echo "pre-commit: ESLint not installed, JavaScript lint skipped (run: npm ci --prefix tools/eslint)" >&2
+    fi
+fi
+
+# The compiled templates of the portal (see tools/templates)
+if echo "$files" | grep -qE '^portal/(index\.html|templates\.js|components/.*\.js)$'; then
+    if [ -d tools/templates/node_modules ]; then
+        npm run --silent --prefix tools/templates check || status=1
+    else
+        echo "pre-commit: templates compiler not installed, check of portal/templates.js skipped (run: npm ci --prefix tools/templates)" >&2
     fi
 fi
 

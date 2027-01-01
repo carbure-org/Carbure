@@ -16,6 +16,9 @@ tests/e2e/node_modules
 
 # ESLint (tools/eslint: lint of the portal JavaScript)
 tools/eslint/node_modules
+
+# Compiler of the templates of the portal (tools/templates)
+tools/templates/node_modules
 tests/e2e/test-results/
 tests/e2e/playwright-report/
 tests/e2e/.data/
