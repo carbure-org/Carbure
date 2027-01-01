@@ -8,6 +8,25 @@
  */
 
 /**
+ * Question of a bank in a message of a synchronization, or of the listing of its accounts:
+ * "Bank question <account or bank>: {id, text, hidden}"
+ * @param {string} message - The message received
+ * @returns {{name: string, id: string, text: string, hidden: boolean}|null} null for any other message
+ */
+export function parseBankQuestion(message) {
+    const match = message.match(/^Bank question (.+?): (\{.*\})$/);
+    if (!match) {
+        return null;
+    }
+    try {
+        const { id, text, hidden } = JSON.parse(match[2]);
+        return { name: match[1], id: String(id), text: String(text), hidden: hidden === true };
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Creates a sync module mixin for Vue components
  * @param {Function} getApiService - Function that returns the API service instance
  * @returns {Object} Vue mixin with sync data and methods
@@ -26,7 +45,12 @@ export function createSyncModule(getApiService) {
                 syncLog: [],
                 syncStartedAt: null,
                 syncDuration: null,
-                showSyncLog: false
+                showSyncLog: false,
+                // Code asked by the bank (SMS...) during a synchronization or the listing of its
+                // accounts: {id, text, hidden}, null for none
+                bankQuestion: null,
+                bankCode: '',
+                sendingBankCode: false
             };
         },
 
@@ -134,14 +158,15 @@ export function createSyncModule(getApiService) {
         methods: {
             /**
              * Whether a synchronization error asks a two-factor authentication, which
-             * woob only starts in interactive mode: refused without a terminal, or a
-             * validation in the bank app not done in time or cancelled (#470). Same
+             * woob only starts in interactive mode: refused without a terminal, a
+             * validation in the bank app not done in time or cancelled (#470), or a code
+             * not given (#703). Same
              * rule as Woob::needsTwoFactor() on the API.
              * @param {string|null} error - Error of a synchronization step
              * @returns {boolean}
              */
             needsTwoFactor(error) {
-                return /interactive mode to perform a two-factor authentication|app validation has (expired|been cancelled)/i.test(error || '');
+                return /interactive mode to perform a two-factor authentication|app validation has (expired|been cancelled)|code asked by the bank was not given/i.test(error || '');
             },
 
             /**
@@ -155,6 +180,43 @@ export function createSyncModule(getApiService) {
                 const module = typeof this.backendModule === 'function' ? this.backendModule(backend) : backend;
                 return 'https://gitlab.com/search?group_id=11540390&project_id=25520182&scope=work_items'
                     + `&search=${encodeURIComponent(module)}&sort=created_desc`;
+            },
+
+            /**
+             * Shows the field of the code asked by the bank, focused
+             * @param {{id: string, text: string, hidden: boolean}} question - The question
+             */
+            askBankQuestion(question) {
+                this.bankQuestion = question;
+                this.bankCode = '';
+                this.sendingBankCode = false;
+                this.$nextTick(() => document.querySelector('.bank-question input')?.focus());
+            },
+
+            /**
+             * Gives the code typed to the bank, or gives up (the synchronization then fails)
+             * @param {boolean} [cancel] - Give up
+             * @returns {Promise<void>}
+             */
+            async answerBankQuestion(cancel = false) {
+                const question = this.bankQuestion;
+                const code = this.bankCode.trim();
+                if (!question || this.sendingBankCode || (!cancel && code === '')) {
+                    return;
+                }
+                this.sendingBankCode = true;
+                try {
+                    await getApiService().answerBankQuestion(question.id, cancel ? null : code);
+                    // Another question may have arrived since
+                    if (this.bankQuestion?.id === question.id) {
+                        this.bankQuestion = null;
+                    }
+                } catch (error) {
+                    this.showToast(this.apiErrorText(error));
+                } finally {
+                    this.bankCode = '';
+                    this.sendingBankCode = false;
+                }
             },
 
             /**
@@ -193,7 +255,14 @@ export function createSyncModule(getApiService) {
 
                 try {
                     await getApiService().syncBanks(message => {
-                        this.syncLog.push(message);
+                        const question = parseBankQuestion(message);
+                        if (question) {
+                            this.askBankQuestion(question);
+                        } else {
+                            this.bankQuestion = null;
+                        }
+                        // The log shows the question, not its id
+                        this.syncLog.push(question ? `Bank message ${question.name}: ${question.text}` : message);
                         this.$nextTick(() => {
                             const log = document.querySelector('.sync-log');
                             if (log) {
@@ -214,6 +283,7 @@ export function createSyncModule(getApiService) {
                     this.syncLog.push(`Error: ${error.message}`);
                     this.syncStatus = 'error';
                 } finally {
+                    this.bankQuestion = null;
                     this.syncDuration = Math.round((Date.now() - this.syncStartedAt) / 1000);
                     // New months may have transactions now
                     this.loadPeriods();

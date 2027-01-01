@@ -8,6 +8,7 @@
  */
 
 import { parseChangesHeader } from '../modules/changesModule.js';
+import { parseBankQuestion } from '../modules/syncModule.js';
 
 /**
  * Error of a failed request: the message of the API ({"error": "…"}, in English), with
@@ -1108,16 +1109,27 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     }
 
     /**
+     * Gives the code asked by a bank during an interactive synchronization or listing (SMS...)
+     * @param {string} id - The question ({id} of parseBankQuestion())
+     * @param {string|null} code - The code, null to give up
+     * @returns {Promise<void>}
+     */
+    async function answerBankQuestion(id, code) {
+        await request(`${baseUrl}/bank/question`, { method: 'POST', body: JSON.stringify({ id, code }) }, 'Failed to send the code');
+    }
+
+    /**
      * Accounts of one bank connection, with a two-factor authentication allowed: woob may
      * ask a validation in the bank app first (Server-Sent Events, can take minutes)
      * @param {string} backend - Bank connection (woob backend)
      * @param {Function} onMessage - Called with each message of the bank
+     * @param {Function} onQuestion - Called with each question of the bank ({id, text, hidden}), see answerBankQuestion()
      * @param {AbortSignal|null} signal - Stops the request (the modal is closed)
      * @returns {Promise<Array>} Array of {bankId, account_number, bank_name, label, balance, currency, followed}
      * @throws {Error} If the request fails, woob fails or the answer ends without the accounts
      */
-    async function discoverBankAccountsInteractive(backend, onMessage, signal = null) {
-        const response = await authFetch(`${baseUrl}/bank/discover/interactive?backend=${encodeURIComponent(backend)}`, { headers: getHeaders(), signal });
+    async function discoverBankAccountsInteractive(backend, onMessage, onQuestion, signal = null) {
+        const response = await authFetch(`${baseUrl}/bank/discover/interactive?backend=${encodeURIComponent(backend)}&questions=true`, { headers: getHeaders(), signal });
         if (!response.ok || !response.body) {
             throw responseError(response.status, await response.text().catch(() => ''), `Failed to query woob (${response.status})`);
         }
@@ -1125,11 +1137,14 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         let accounts = null;
         let failure = null;
         await readEvents(response, data => {
+            const question = parseBankQuestion(data);
             const bankMessage = data.match(/^Bank message .+?: (.*)$/);
             if (data.startsWith('Accounts ')) {
                 accounts = JSON.parse(data.slice('Accounts '.length));
             } else if (data.startsWith('Discovery failed: ')) {
                 failure = data.slice('Discovery failed: '.length);
+            } else if (question) {
+                onQuestion(question);
             } else if (bankMessage) {
                 onMessage(bankMessage[1]);
             }
@@ -1156,7 +1171,7 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
     async function syncBanks(onMessage, account = null, interactive = false) {
         let query = account ? `?account=${encodeURIComponent(account)}` : '';
         if (account && interactive) {
-            query += '&interactive=true';
+            query += '&interactive=true&questions=true';
         }
         const response = await authFetch(`${baseUrl}/bank/sync${query}`, { headers: getHeaders() });
 
@@ -1860,6 +1875,7 @@ export function createApiService(baseUrl, authenticated = false, onUnauthorized 
         deleteBankAccount,
         discoverBankAccounts,
         discoverBankAccountsInteractive,
+        answerBankQuestion,
         fetchBankBackends,
         fetchBankModules,
         fetchBankModuleFields,

@@ -2219,6 +2219,17 @@
                                 <span class="material-icons inline-icon" aria-hidden="true">phonelink_lock</span>
                                 {{ t('sync2faWaiting') }}
                             </p>
+                            <!-- The bank asks a code (SMS...): given to woob, which waits for it (#703) -->
+                            <form v-if="bankQuestion" class="bank-question" @submit.prevent="answerBankQuestion()">
+                                <label for="sync-bank-code">{{ bankQuestion.text }}</label>
+                                <div class="bank-question-row">
+                                    <input id="sync-bank-code" v-model="bankCode" :type="bankQuestion.hidden ? 'password' : 'text'" autocomplete="one-time-code" maxlength="100"
+                                           autocapitalize="off" spellcheck="false" required aria-describedby="sync-bank-code-help" />
+                                    <button type="submit" class="btn-primary" :disabled="sendingBankCode || !bankCode.trim()">{{ t('bankCodeSend') }}</button>
+                                    <button type="button" class="btn-secondary" :disabled="sendingBankCode" @click="answerBankQuestion(true)">{{ t('cancel') }}</button>
+                                </div>
+                                <small id="sync-bank-code-help">{{ t('bankCodeHelp') }}</small>
+                            </form>
                             <div class="sync-steps">
                                 <div v-for="acc in syncSteps.accounts" :key="acc.id" class="sync-account">
                                     <div class="sync-account-name">
@@ -4848,6 +4859,17 @@
                             <span class="material-icons inline-icon" aria-hidden="true">sms</span>
                             {{ discoverMessage }}
                         </p>
+                        <!-- The bank asks a code (SMS...): given to woob, which waits for it (#703) -->
+                        <form v-if="bankQuestion" class="bank-question" @submit.prevent="answerBankQuestion()">
+                            <label for="discover-bank-code">{{ bankQuestion.text }}</label>
+                            <div class="bank-question-row">
+                                <input id="discover-bank-code" v-model="bankCode" :type="bankQuestion.hidden ? 'password' : 'text'" autocomplete="one-time-code" maxlength="100"
+                                       autocapitalize="off" spellcheck="false" required aria-describedby="discover-bank-code-help" />
+                                <button type="submit" class="btn-primary" :disabled="sendingBankCode || !bankCode.trim()">{{ t('bankCodeSend') }}</button>
+                                <button type="button" class="btn-secondary" :disabled="sendingBankCode" @click="answerBankQuestion(true)">{{ t('cancel') }}</button>
+                            </div>
+                            <small id="discover-bank-code-help">{{ t('bankCodeHelp') }}</small>
+                        </form>
                     </template>
                     <div v-else-if="discoverError" class="sync-step-error discover-error" role="alert">
                         {{ discoverError }}

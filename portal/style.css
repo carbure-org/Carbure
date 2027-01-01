@@ -7125,6 +7125,37 @@ button.transaction-detail-similar .material-icons {
     border-top: 1px solid var(--divider);
 }
 
+/* The code asked by a bank during a synchronization */
+.bank-question {
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--border-radius-md);
+}
+
+.bank-question label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.bank-question-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bank-question-row input {
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+.bank-question small {
+    display: block;
+    margin-top: 8px;
+    color: var(--text-secondary);
+}
+
 /* The handle moving the rule (mouse, touch); 24 px wide at least to be grabbed */
 .rule-drag.material-icons {
     font-size: 24px;

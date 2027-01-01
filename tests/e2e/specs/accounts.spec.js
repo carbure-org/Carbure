@@ -1,5 +1,6 @@
 // Accounts tab (administrators): followed bank accounts and synchronization (fake woob)
 const { test, expect, tr, openTab, escapeRegExp, woobFile, trustWoobRepository } = require('../fixtures');
+const { contrastProblems } = require('../a11y');
 const fs = require('fs');
 
 /** Row of a followed account, by its bank id (account_number@bank) */
@@ -267,6 +268,35 @@ test('approves the strong authentication asked by a bank', async ({ adminPage: p
     await page.getByRole('button', { name: tr('syncShowLog') }).click();
     await expect(page.locator('.sync-log')).toContainText('Bank message 2fa@bank: Veuillez valider la connexion dans votre application bancaire.');
     await expect(account(page, '2fa@bank').locator('.account-sync-state')).toHaveText(tr('lastSync_OK'));
+});
+
+test('gives the code asked by a bank during its synchronization (#703)', async ({ adminPage: page, api }) => {
+    const created = await api.post('/api/bank', { data: { account_number: 'DEMO0000001', bank_name: 'otp' } });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    await openTab(page, tr('tabAccounts'));
+    const row = account(page, 'DEMO0000001@otp');
+    await row.getByRole('button', { name: tr('syncAccount') }).click();
+    await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_error'));
+    await row.getByRole('button', { name: tr('sync2faButton') }).click();
+
+    const code = page.getByLabel('Saisissez le code reçu par SMS');
+    await expect(code).toBeFocused();
+    await expect(code).toHaveAccessibleDescription(tr('bankCodeHelp'));
+    expect(await contrastProblems(page, tr('bankCodeSend'))).toEqual([]);
+    await code.fill('123456');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_success'));
+    await expect(code).toHaveCount(0);
+    await expect(row.locator('.account-sync-state')).toHaveText(tr('lastSync_OK'));
+
+    // Given up: the synchronization fails at once, and may be started again
+    await row.getByRole('button', { name: tr('syncAccount') }).click();
+    await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_error'));
+    await row.getByRole('button', { name: tr('sync2faButton') }).click();
+    await expect(code).toBeFocused();
+    await page.locator('.bank-question').getByRole('button', { name: tr('cancel') }).click();
+    await expect(page.locator('.sync-status')).toContainText(tr('syncStatus_error'));
+    await expect(row.getByRole('button', { name: tr('sync2faButton') })).toBeVisible();
 });
 
 test('stops following an account', async ({ adminPage: page }) => {
