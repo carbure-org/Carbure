@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Navegador revocado",
     "mfaReset": "Restablecer la autenticación en dos pasos",
     "mfaResetConfirm": "¿Restablecer la autenticación en dos pasos de {username}, por ejemplo tras la pérdida de su teléfono?",
-    "mfaResetWarning": "Se eliminan su app, sus códigos de recuperación y sus navegadores de confianza. Si se exige la autenticación en dos pasos, configurará una app nueva en su próximo inicio de sesión.",
+    "mfaResetWarning": "Se eliminan su app, sus códigos de recuperación, sus navegadores de confianza y sus dispositivos móviles, y se cierran sus sesiones. Si se exige la autenticación en dos pasos, configurará una app nueva en su próximo inicio de sesión.",
     "mfaResetButton": "Restablecer",
     "mfaResetDone": "Autenticación en dos pasos de {username} restablecida",
     "sessionsTitle": "Sesiones abiertas",

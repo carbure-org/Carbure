@@ -2,6 +2,7 @@
 
 use Carbure\Lib\Config;
 use Carbure\Lib\Db;
+use Carbure\Lib\Jwt;
 use Carbure\Lib\MfaChallenge;
 use Carbure\Lib\Schema;
 use Carbure\Lib\Totp;
@@ -484,6 +485,9 @@ class MfaTest extends DatabaseTestCase
         $this->enroll(self::USER);
         TrustedBrowser::trust(self::USER);
 
+        $this->loginAs(self::USER);
+        $this->assertAdminOnly(['POST /user/mfa/reset']);
+
         $this->loginAs(self::ADMIN);
         $this->callRoute('POST', '/user/mfa/reset', ['id' => self::USER]);
 
@@ -497,9 +501,30 @@ class MfaTest extends DatabaseTestCase
         } catch (Error $e) {
             $this->assertSame(404, $e->getCode());
         }
+    }
 
-        $this->loginAs(self::USER);
-        $this->assertAdminOnly(['POST /user/mfa/reset']);
+    /**
+     * A lost phone is no longer a known device after the reset, and its open session cannot
+     * register it again (#702).
+     */
+    public function testResetForgetsTheDevicesAndClosesTheSessions()
+    {
+        $this->enforce();
+        $secret = $this->enroll(self::USER);
+        $device = ['name' => 'iPhone perdu', 'token' => str_repeat('c', 64)];
+        $challenge = User::login('user', 'userpass', $device, true);
+        $session = Mfa::login($challenge['mfa_token'], Totp::code($secret, time()), false, $device);
+        $this->assertNotNull(Jwt::authenticate($session['token']));
+
+        $this->loginAs(self::ADMIN);
+        $this->callRoute('POST', '/user/mfa/reset', ['id' => self::USER]);
+
+        $this->assertSame(0, (int)Db::queryOne("SELECT COUNT(*) AS c FROM devices WHERE user_id = 2", "")['c']);
+        $this->assertContains($device['token'], FakePushRelay::released());
+        $this->assertNull(Jwt::authenticate($session['token']));
+        $this->assertSame('enroll', User::login('user', 'userpass', $device, true)['mfa']);
+        // The devices of the others are kept
+        $this->assertNotNull(Db::queryOne("SELECT id FROM devices WHERE token = ?", "s", self::DEVICE_TOKEN));
     }
 
     public function testSecondStepThroughTheApi()

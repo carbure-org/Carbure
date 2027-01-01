@@ -117,6 +117,20 @@ final class Device {
     }
 
     /**
+     * Forget every mobile app installation of a user (reset of his second factor): none is
+     * a known device any more, each comes back at its next login.
+     *
+     * @param int $userId The user
+     * @return void
+     */
+    public static function forgetAll(int $userId): void
+    {
+        $devices = Db::select("SELECT token FROM devices WHERE user_id = ?", "i", $userId)->fetch_all(MYSQLI_ASSOC);
+        Db::execute("DELETE FROM devices WHERE user_id = ?", "i", $userId);
+        PushRelay::release(self::pushTokens($devices));
+    }
+
+    /**
      * Push tokens of devices, those without a token left out.
      *
      * @param list<array<string, mixed>> $devices Rows of devices (token)

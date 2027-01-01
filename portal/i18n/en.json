@@ -1252,7 +1252,7 @@
     "mfaBrowserRevoked": "Browser revoked",
     "mfaReset": "Reset two-factor authentication",
     "mfaResetConfirm": "Reset the two-factor authentication of {username}, for instance after a lost phone?",
-    "mfaResetWarning": "Their app, recovery codes and trusted browsers are removed. If two-factor authentication is required, they will set up a new app at their next login.",
+    "mfaResetWarning": "Their app, recovery codes, trusted browsers and mobile devices are removed, and their sessions are closed. If two-factor authentication is required, they will set up a new app at their next login.",
     "mfaResetButton": "Reset",
     "mfaResetDone": "Two-factor authentication of {username} reset",
     "sessionsTitle": "Open sessions",

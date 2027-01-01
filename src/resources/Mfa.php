@@ -242,8 +242,11 @@ final class Mfa {
 
     /**
      * Reset the two-factor authentication of a user who lost his phone (administrators):
-     * his authenticator, recovery codes and trusted browsers are removed; he registers a
-     * new authenticator at his next login if the administrator enforces it.
+     * his authenticator, recovery codes, trusted browsers and devices are removed, so that
+     * the lost phone is no longer a known device; he registers a new authenticator at his
+     * next login if the administrator enforces it. His sessions are closed too: the app of
+     * the lost phone would register its device again. An administrator who resets his own
+     * second factor stays signed in.
      *
      * @param int $id The user
      * @return bool True if reset
@@ -256,8 +259,14 @@ final class Mfa {
         if (!Db::queryOne("SELECT id FROM users WHERE id = ?", "i", $id)) {
             throw new ApiError("User not found", 404, 'user_not_found');
         }
+        $admin = Jwt::getUserIdFromToken();
+        // The sessions first: a phone still signed in cannot register again in between
+        if ($id !== $admin) {
+            Jwt::revokeSessions($id);
+        }
         self::remove($id);
-        Logger::warn("Two-factor authentication of user $id reset by user " . Jwt::getUserIdFromToken());
+        Device::forgetAll($id);
+        Logger::warn("Two-factor authentication of user $id reset by user $admin");
         return true;
     }
 
