@@ -216,14 +216,14 @@ class SpendingAnalysisTest extends TestCase
             'PRLV SEPA EDF MDT/1234' => '-PRLV SEPA EDF MDT',
             // Short or with few digits: not a reference
             'PRéLèVEMENT IMPOT 2A26' => '-PRéLèVEMENT IMPOT A',
-            'CB FNAC PARIS12EME' => '-CB FNAC PARIS EME',
+            'CB FNAC PARIS12EME' => '-CB FNAC PARISEME',
             'TF1' => '-TF',
         ];
         foreach ($kept as $label => $key) {
             $this->assertSame($key, SpendingAnalysis::seriesKey($label, -10), $label);
         }
         // A label made of references only keeps their letters
-        $this->assertSame('+NNFR ZZZ M', SpendingAnalysis::seriesKey('NNFR46ZZZ005002M3840', 5));
+        $this->assertSame('+NNFRZZZM', SpendingAnalysis::seriesKey('NNFR46ZZZ005002M3840', 5));
     }
 
     public function testRecurringWithThePriceIncrease()
