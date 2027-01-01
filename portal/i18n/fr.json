@@ -1132,6 +1132,7 @@
     "emptyMessage": "Aucune transaction pour cette période",
     "emptyImportHint": "Importez un relevé téléchargé depuis votre banque (OFX, QIF, CSV, CAMT.053), même sans compte synchronisé.",
     "transactionTypes": {
+        "0": "Inconnu",
         "1": "Virement",
         "2": "Prélèvement",
         "3": "Chèque",

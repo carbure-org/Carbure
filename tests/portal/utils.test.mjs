@@ -2,7 +2,8 @@
 import './setup.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatAmount, currencySymbol, formatDate, formatShortDate, getTransactionIcon, getInsightIcon, isDebugMode } from '../../portal/utils/formatters.js';
+import { readFileSync } from 'node:fs';
+import { formatAmount, currencySymbol, formatDate, formatShortDate, getTransactionIcon, transactionTypeKey, getInsightIcon, isDebugMode } from '../../portal/utils/formatters.js';
 import { materialIconFor, cssColorFor, badgeStyle, CATEGORY_ICONS, CATEGORY_COLORS } from '../../portal/utils/categoryIcons.js';
 
 const spaces = text => text.replace(/\s/g, ' ');
@@ -38,6 +39,26 @@ test('getTransactionIcon: icon of the type of operation', () => {
     assert.equal(getTransactionIcon(7), 'credit_card');
     assert.equal(getTransactionIcon('1'), 'compare_arrows');
     assert.equal(getTransactionIcon(99), 'payment');
+});
+
+test('transactionTypeKey: name of the type, the unknown one for a type without a name', () => {
+    assert.equal(transactionTypeKey(2), 'transactionTypes.2');
+    assert.equal(transactionTypeKey('12'), 'transactionTypes.12');
+    assert.equal(transactionTypeKey(0), 'transactionTypes.0');
+    // Woob types Carbure does not name, missing or broken values
+    for (const type of [10, 11, 13, 99, -1, 1.5, '', ' ', null, undefined, 'abc']) {
+        assert.equal(transactionTypeKey(type), 'transactionTypes.0', String(type));
+    }
+});
+
+test('transactionTypeKey: every key it gives has a name in every locale', () => {
+    for (const locale of ['fr', 'en', 'de', 'es', 'it', 'pt']) {
+        const types = JSON.parse(readFileSync(new URL(`../../portal/i18n/${locale}.json`, import.meta.url), 'utf8')).transactionTypes;
+        for (let type = -1; type <= 20; type++) {
+            const key = transactionTypeKey(type).split('.')[1];
+            assert.ok(types[key], `${locale}: transactionTypes.${key}`);
+        }
+    }
 });
 
 test('getInsightIcon: icon from the name, a default one otherwise', () => {

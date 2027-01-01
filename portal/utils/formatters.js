@@ -88,6 +88,21 @@ export function getTransactionIcon(type) {
     return icons[type] || 'payment';
 }
 
+/** Types of transaction that have a name (transactionTypes.<type> in i18n/), 0 = unknown */
+const NAMED_TRANSACTION_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12];
+
+/**
+ * Gets the translation key of the name of a transaction type: the one of the unknown
+ * type (0) for a type without a name (a file import that could not tell it, or a woob
+ * type that Carbure does not name)
+ * @param {number|string} type - Transaction type ID
+ * @returns {string} Translation key
+ */
+export function transactionTypeKey(type) {
+    const known = NAMED_TRANSACTION_TYPES.includes(Number(type)) && String(type).trim() !== '';
+    return `transactionTypes.${known ? Number(type) : 0}`;
+}
+
 /**
  * Gets Material icon name for insight type
  * @param {string} name - Insight name

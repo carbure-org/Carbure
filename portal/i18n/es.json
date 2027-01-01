@@ -1132,6 +1132,7 @@
     "emptyMessage": "Ninguna transacción en este período",
     "emptyImportHint": "Importa un extracto descargado de tu banco (OFX, QIF, CSV, CAMT.053), incluso sin cuenta sincronizada.",
     "transactionTypes": {
+        "0": "Desconocido",
         "1": "Transferencia",
         "2": "Domiciliación",
         "3": "Cheque",
